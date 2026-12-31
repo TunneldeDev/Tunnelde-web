@@ -49,4 +49,16 @@ h1,h2,h3,h4 {line-height:1.23;text-wrap:balance}
 .skip-nav:focus {transform:translateY(0)}
 @media(max-width:1000px) { .shell {width:calc(100% - 56px)} }
 @media(max-width:640px) { .shell {width:calc(100% - 36px)} }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+/* Keep inherited text and its surface on the same palette for the whole switch. */
+:root[data-switching-theme] *,
+:root[data-switching-theme] *::before,
+:root[data-switching-theme] *::after {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

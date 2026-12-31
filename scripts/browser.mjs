@@ -156,6 +156,40 @@ async function checkNavigation(page) {
   }
 }
 
+async function checkThemeSwitch(page) {
+  await page.goto(roots.site + '/zh-cn/');
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    await page.emulateMedia({ reducedMotion });
+    const frames = await page.evaluate(async () => {
+      const heading = document.querySelector('.plug-grid h3');
+      const card = heading.closest('a');
+      const button = document.querySelector('.intro .cta.secondary');
+      const sample = () => ({
+        text: getComputedStyle(heading).color,
+        surface: getComputedStyle(card).backgroundColor,
+        actionText: getComputedStyle(button).color,
+        actionSurface: getComputedStyle(button).backgroundColor,
+      });
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const readings = [];
+      for (const mode of ['light', 'dark']) {
+        await frame();
+        document.querySelector('[data-theme-choice="' + mode + '"]').click();
+        const initial = sample();
+        await frame();
+        await frame();
+        const settled = sample();
+        readings.push({ initial, settled });
+      }
+      return readings;
+    });
+    for (const { initial, settled } of frames) assert.deepEqual(initial, settled, reducedMotion);
+    assert.notEqual(frames[0].initial.text, frames[1].initial.text);
+    assert.notEqual(frames[0].initial.surface, frames[1].initial.surface);
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-switching-theme'));
+  }
+}
+
 async function audit(page, catalog) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 840 });
@@ -210,6 +244,7 @@ try {
     for (const [name, run] of [
       ['Video, chapters and subtitles', () => checkFilm(page, requests)],
       ['Navigation, downloads and 404', () => checkNavigation(page)],
+      ['Immediate theme contrast with and without reduced motion', () => checkThemeSwitch(page)],
       ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
       ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots, catalog)],
