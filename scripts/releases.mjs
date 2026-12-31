@@ -2,16 +2,11 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import semver from 'semver';
+import { filenames, hasCompleteInstallers } from '../apps/site/src/lib/installers.mjs';
 
 const repo = 'TunneldeDev/Tunnelde';
 const releaseBase = 'https://github.com/' + repo + '/releases';
-export const filenames = {
-  windows: 'x64-setup.exe',
-  armMac: 'aarch64.dmg',
-  intelMac: 'x64.dmg',
-  linux: 'amd64.AppImage',
-  deb: 'amd64.deb',
-};
+export { filenames, hasCompleteInstallers };
 
 export function release(row) {
   const tag = row?.tag_name;
@@ -71,8 +66,8 @@ export function release(row) {
 
 export function collect(latest, recent) {
   const stable = release(latest);
-  if (!stable || stable.beta || Object.keys(stable.assets).length !== 5)
-    throw new Error('The stable release is missing required installers');
+  if (!stable || stable.beta || !hasCompleteInstallers(stable.assets))
+    throw new Error('The stable release is missing required installers or SHA-256');
   const releases = [
     ...new Map(
       [...recent, latest]
@@ -82,10 +77,11 @@ export function collect(latest, recent) {
     ).values(),
   ].sort((a, b) => semver.rcompare(a.version, b.version));
   const beta = releases.find((r) => r.beta && semver.gt(r.version, stable.version)) ?? null;
-  if (beta && Object.keys(beta.assets).length !== 5)
-    throw new Error('Beta assets are incomplete for ' + beta.tag);
+  if (beta && !hasCompleteInstallers(beta.assets))
+    throw new Error('Beta assets are incomplete (missing installer or SHA-256) for ' + beta.tag);
   const history = releases.slice(0, 30);
-  if (!history.some((item) => item.tag === stable.tag)) history.push(stable);
+  for (const channel of [beta, stable])
+    if (channel && !history.some(({ tag }) => tag === channel.tag)) history.push(channel);
   return { stable, beta, history };
 }
 

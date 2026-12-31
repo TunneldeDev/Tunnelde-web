@@ -11,7 +11,7 @@ import {
 import { githubFile, githubJson } from '../apps/hub/scripts/github.mjs';
 import { hubRepository, matchesCommit, matchesDigest } from '../apps/hub/scripts/pins.mjs';
 import { sha256, verifySnapshot } from '../apps/hub/scripts/snapshot.mjs';
-import { readReleases } from './releases.mjs';
+import { hasCompleteInstallers, readReleases } from './releases.mjs';
 import { inconsistentSites, readMarker, writeMarkers } from './site-status.mjs';
 
 const json = async (file) => JSON.parse(await readFile(file, 'utf8'));
@@ -47,17 +47,18 @@ export function checkDispatch({ action, client_payload: payload }, inputs, docs)
 
 export function releaseInputs(releases) {
   const { stable, beta, history } = releases;
-  for (const row of [stable, beta].filter(Boolean)) {
-    if (
-      Object.keys(row.assets).length !== 5 ||
-      Object.values(row.assets).some((a) => !matchesDigest(a.digest))
-    )
-      throw new Error('Missing installer SHA-256 for ' + row.tag);
-  }
-  return {
-    releases: hash(releases),
-    installers: Object.fromEntries(history.map(({ tag, assets }) => [tag, hash(assets)])),
-  };
+  if (!hasCompleteInstallers(stable?.assets))
+    throw new Error('Missing installer or SHA-256 for ' + (stable?.tag ?? 'stable'));
+  if (beta && !hasCompleteInstallers(beta.assets))
+    throw new Error('Missing installer or SHA-256 for ' + beta.tag);
+  const incompleteInstallers = [];
+  const installers = Object.fromEntries(
+    history.map(({ tag, assets }) => {
+      if (!hasCompleteInstallers(assets)) incompleteInstallers.push(tag);
+      return [tag, hash(assets)];
+    }),
+  );
+  return { releases: hash(releases), installers, incompleteInstallers };
 }
 
 export async function probe() {
@@ -90,6 +91,22 @@ function compareVersion(name, before, after) {
   if (semver.lt(after, before)) throw new Error('Refusing downgrade of ' + name);
 }
 
+function verifiedInstallers(previous, { installers, incompleteInstallers }) {
+  // Older markers hashed every release, including incomplete sets. Only an
+  // exact match for that tag proves it was already incomplete at migration.
+  const verified = previous?.pins?.installers;
+  const pins = { ...(verified ?? previous?.inputs.installers) };
+  const incomplete = new Set(incompleteInstallers);
+  for (const [tag, digest] of Object.entries(installers)) {
+    const partial = incomplete.has(tag);
+    if (Object.hasOwn(pins, tag) && (pins[tag] !== digest || (verified && partial)))
+      throw new Error('Published installers changed for ' + tag);
+    if (partial) delete pins[tag];
+    else pins[tag] = digest;
+  }
+  return pins;
+}
+
 export function changed(previous, inputs) {
   if (!previous) return true;
   const old = previous.inputs;
@@ -103,14 +120,14 @@ export function changed(previous, inputs) {
     if (before.tag === after.tag && before.sha !== after.sha)
       throw new Error('Moved tag ' + before.tag);
   }
-  for (const [tag, digest] of Object.entries(inputs.installers)) {
-    if (old.installers[tag] && old.installers[tag] !== digest)
-      throw new Error('Published installers changed for ' + tag);
-  }
+  verifiedInstallers(previous, inputs);
   if (old.hub.sha === inputs.hub.sha && old.hub.registry !== inputs.hub.registry)
     throw new Error('Hub registry changed under an existing commit');
   // A main commit that only touches other files does not change the registry.
-  return !isDeepStrictEqual({ ...old, hub: old.hub.registry }, { ...inputs, hub: inputs.hub.registry });
+  return (
+    !previous.pins ||
+    !isDeepStrictEqual({ ...old, hub: old.hub.registry }, { ...inputs, hub: inputs.hub.registry })
+  );
 }
 
 export async function liveSnapshot(request = fetch) {
@@ -143,14 +160,20 @@ async function prepare() {
 }
 
 export function verifyPins({ previous, inputs }, releases, docs, hub, entries) {
-  const { releases: digest } = releaseInputs(releases);
+  const observed = releaseInputs(releases);
   if (
-    digest !== inputs.releases ||
+    observed.releases !== inputs.releases ||
+    !isDeepStrictEqual(observed.installers, inputs.installers) ||
+    !isDeepStrictEqual(observed.incompleteInstallers, inputs.incompleteInstallers) ||
     hub.revision !== inputs.hub.sha ||
     hub.registry !== inputs.hub.registry
   )
     throw new Error('Sources changed during sync');
-  const snapshot = { schema: 1, inputs, docs: {}, plugins: {} };
+  const pins = {
+    installers: verifiedInstallers(previous, observed),
+    plugins: { ...(previous?.pins?.plugins ?? previous?.plugins) },
+  };
+  const snapshot = { schema: 1, inputs, docs: {}, plugins: {}, pins };
   for (const { channel, tag, sha, digest } of docs) {
     const ref = inputs[channel];
     if (
@@ -162,17 +185,18 @@ export function verifyPins({ previous, inputs }, releases, docs, hub, entries) {
     snapshot.docs[channel] = digest;
   }
   for (const { id, version, url, sha256 } of entries) {
-    const before = previous?.plugins[id];
+    const before = Object.hasOwn(pins.plugins, id) ? pins.plugins[id] : undefined;
     const next = {
       version,
       digest: hash([url, sha256, hub.manifests[id], id === 'quick-commands' ? hub.quickReadmes : null]),
     };
     if (before) {
       compareVersion(id, before.version, version);
-      if (before.version === version && before.digest !== next.digest)
+      if (semver.eq(before.version, version) && before.digest !== next.digest)
         throw new Error('Changed plugin under an existing version: ' + id);
     }
     snapshot.plugins[id] = next;
+    pins.plugins[id] = next;
   }
   return snapshot;
 }

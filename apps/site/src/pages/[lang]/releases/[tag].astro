@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpRight } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
 import { langs, local, type Lang } from '@tunnelde/ui/links';
 import Installers from '../../../components/Installers.astro';
+import { hasCompleteInstallers } from '../../../lib/installers.mjs';
 import { history, dateLabel, choose, type DesktopRelease } from '../../../lib/site';
 import { translatedNotes } from '../../../lib/translated-notes.mjs';
 import { translation } from '@tunnelde/ui/dictionary';
@@ -52,7 +53,7 @@ const description = t(
         <ArrowUpRight size={17} />
       </a>
     </div>
-    {Object.keys(release.assets).length === 5 && <Installers {release} {lang} />}
+    {hasCompleteInstallers(release.assets) && <Installers {release} {lang} />}
   </div>
 </Frame>
 <style>
