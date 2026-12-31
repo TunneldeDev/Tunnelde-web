@@ -140,6 +140,22 @@ async function checkHub(page, root, { ids, id, term, query, themes }) {
     JSON.parse(link.closest('[data-search-entry]').dataset.searchEntry),
   );
   assert.equal(entry.id, id);
+  const toggle = page.getByRole('button', { name: /^筛选/ });
+  const panel = page.locator('#plugin-filters');
+  await toggle.waitFor();
+  assert.equal(await panel.isVisible(), false);
+  const title = await detail.boundingBox();
+  assert.ok(
+    title.y + title.height < page.viewportSize().height,
+    'First mobile plugin is below the fold',
+  );
+  await toggle.press('Enter');
+  await panel.waitFor();
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => document.activeElement.matches('[data-category]'));
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
   await page.keyboard.press('/');
   await page.waitForFunction(() => document.activeElement?.id === 'plugin-search');
   for (const text of [term, query]) {
@@ -162,13 +178,17 @@ async function checkHub(page, root, { ids, id, term, query, themes }) {
       box.height >= 40 && box.width >= 40 && box.x + box.width <= 375,
       'Search example clipped: ' + text,
     );
+    await toggle.click();
     await page.locator('select[name=runtime]').selectOption(entry.runtime);
+    assert.equal(await toggle.locator('[data-filter-count]').innerText(), '1');
     await example.click();
+    assert.equal(await panel.isVisible(), false);
     assert.equal(await example.getAttribute('aria-current'), 'true');
     assert.equal(await page.locator('select[name=runtime]').inputValue(), '');
     assert.equal(await search.inputValue(), text);
     await detail.waitFor();
   }
+  await toggle.click();
   await page.locator('[data-category="' + entry.category + '"]').click();
   const tag = page.getByRole('combobox', { name: '按标签筛选' });
   const runtime = page.getByRole('combobox', { name: '按运行时筛选' });
@@ -194,6 +214,14 @@ async function checkHub(page, root, { ids, id, term, query, themes }) {
       document.querySelector('select[name="runtime"]')?.value === runtime,
     filters,
   );
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await toggle.locator('[data-filter-count]').innerText(), entry.tags.length ? '3' : '2');
+  await page.setViewportSize({ width: 1080, height: 812 });
+  await panel.waitFor();
+  assert.equal(await toggle.isVisible(), false);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await toggle.waitFor();
+  assert.equal(await panel.isVisible(), false);
   await noOverflow(page);
   await follow(page, detail, path);
   assert.equal((await page.locator('h1').innerText()).trim(), name);

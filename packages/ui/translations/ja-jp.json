@@ -170,6 +170,7 @@
   "Filter by runtime": "ランタイムで絞り込む",
   "Filter by tag": "タグで絞り込む",
   "Filter releases": "リリースを絞り込む",
+  "Filters": "絞り込み",
   "Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.": "Quick Commands を検索し、入手元と要求される権限を確認します。インストールして権限を許可すると、選択したターミナルで保存済みのコマンドを実行できます。",
   "Find Quick Commands in the marketplace, check its source and permissions, then insert a reusable command or run it in a chosen terminal.": "マーケットプレイスで Quick Commands を検索し、入手元と要求される権限を確認します。保存したコマンドは、選択したターミナルに挿入することも、そのまま実行することもできます。",
   "Find a host and connect": "ホストを探して接続",

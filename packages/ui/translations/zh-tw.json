@@ -170,6 +170,7 @@
   "Filter by runtime": "依執行環境篩選",
   "Filter by tag": "依標籤篩選",
   "Filter releases": "篩選版本",
+  "Filters": "篩選",
   "Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.": "搜尋 Quick Commands，確認插件來源和要求的權限。安裝並授權後，就能在選定的終端機執行已儲存的命令。",
   "Find Quick Commands in the marketplace, check its source and permissions, then insert a reusable command or run it in a chosen terminal.": "在插件市場搜尋 Quick Commands，確認來源和要求的權限，再將常用命令插入選定的終端機，或直接執行。",
   "Find a host and connect": "尋找主機並連線",
