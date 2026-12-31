@@ -81,7 +81,20 @@ def save(file, obj):
 TERMS = read(Path(__file__).with_name("translation-terms.json"))
 TECH = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, TERMS)) + r")(?![A-Za-z0-9_])")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
-PROTECT = re.compile(r"\[\d+\]|" + TECH.pattern + "|" + NUMBER.pattern)
+# Protect compact SDK results as a unit, including arrays of nested records.
+# Match balanced braces so adjacent records can move independently in prose.
+FIELD = r"[a-zA-Z0-9_,:|?\[\]]"
+record = r"\{[a-zA-Z_]" + FIELD + r"*\}"
+for _ in range(2):
+    record = r"\{[a-zA-Z_](?:" + FIELD + "|" + record + r")*\}"
+SHAPE = re.compile(record)
+# Plain-text chords also occur inside instructions, outside Markdown code.
+CHORD = re.compile(
+    r"(?<![a-zA-Z0-9_])(?:(?:Ctrl/Cmd|Ctrl|Control|Cmd|Command|Alt|Option|Shift|Meta|Super|Win|Escape|Esc)\+)+"
+    r"(?:Left/Right|C/V|F\d{1,2}|Home|End|Tab|Space|Enter|Delete|Del|Backspace|Escape|Esc|Insert|"
+    r"PageUp|PageDown|Left|Right|Up|Down|[A-Za-z0-9←→↑↓])(?![a-zA-Z0-9_])"
+)
+PROTECT = re.compile("|".join(r.pattern for r in (SLOTS, SHAPE, CHORD, TECH, NUMBER)))
 FULLWIDTH = re.compile(r"[！-～]")
 
 
@@ -95,6 +108,9 @@ def references(src, value):
     raw, result = SLOTS.sub("", src), SLOTS.sub("", value)
     if any(term not in result for term in TECH.findall(raw)):
         return False
+    for literal in (SHAPE, CHORD):
+        if Counter(literal.findall(raw)) != Counter(literal.findall(result)):
+            return False
     required = Counter(NUMBER.findall(raw))
     seen = Counter(NUMBER.findall(result))
     if required - seen:
