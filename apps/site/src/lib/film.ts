@@ -11,8 +11,9 @@ let formatChosen = false;
 let currentChapter = -1;
 let autoplay = true;
 let invoker: HTMLElement | null = null;
-const en = dialog.dataset.lang === 'en-us';
-subtitles.value = en ? 'en' : 'off';
+const language = dialog.dataset.lang;
+subtitles.value = language === 'zh-cn' ? 'off' : language === 'en-us' ? 'en' :
+  [...subtitles.options].find(option => option.value.toLowerCase() === language)?.value ?? 'en';
 
 function applyCaptions() {
   for (const track of Array.from(player.textTracks)) {

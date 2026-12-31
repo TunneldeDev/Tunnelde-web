@@ -84,6 +84,8 @@
   gap: 3px;
 }
 .film-captions select {
+  max-width: min(154px, 31vw);
+  text-overflow: ellipsis;
   border: 0;
   background: var(--surface);
   border-radius: 4px;

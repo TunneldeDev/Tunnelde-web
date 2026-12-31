@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
+import { isLanguage } from './languages.mjs';
 import { isPublicOrigin } from './origins.mjs';
 
 /**
@@ -13,7 +14,7 @@ export function discoveryFiles(origin, pages) {
   const urls = new Set();
   for (const { pathname } of pages) {
     const route = pathname.replace(/^\/+|\/+$/g, '');
-    if (!/^(?:zh-cn|en-us)(?:\/|$)/.test(route)) continue;
+    if (!isLanguage(route.split('/')[0])) continue;
     const url = new URL('/' + route + '/', origin);
     urls.add(url.href.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
   }

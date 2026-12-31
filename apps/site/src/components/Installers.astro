@@ -68,7 +68,7 @@ const platforms = [
                   <code>{file.name}</code>
                   {file.digest ? (
                     <>
-                      <button type="button" class="copy-digest">
+                      <button type="button" class="copy-digest" data-copied={t('已复制','Copied')} data-manual={t('请手动复制','Copy selected text')}>
                         <Copy size={14} />
                         <span aria-live="polite">{t('复制 SHA-256', 'Copy SHA-256')}</span>
                       </button>
@@ -113,20 +113,19 @@ const platforms = [
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.copy-digest')) {
     const label = btn.querySelector('span')!;
     const original = label.textContent;
-    const zh = document.documentElement.lang === 'zh-CN';
     let id: number;
     btn.addEventListener('click', async () => {
       const code = btn.nextElementSibling!;
       try {
         await navigator.clipboard.writeText(code.textContent ?? '');
-        label.textContent = zh ? '已复制' : 'Copied';
+        label.textContent = btn.dataset.copied!;
       } catch {
         const range = document.createRange();
         range.selectNodeContents(code);
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
-        label.textContent = zh ? '请手动复制' : 'Copy selected text';
+        label.textContent = btn.dataset.manual!;
       }
       clearTimeout(id);
       id = window.setTimeout(() => (label.textContent = original), 2500);

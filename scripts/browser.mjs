@@ -4,6 +4,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import releases from '../packages/content/releases.json' with { type: 'json' };
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 import { checkDeployment } from './browser-live.mjs';
+import { checkLanguages } from './browser-languages.mjs';
 import { checkMotion } from './browser-motion.mjs';
 import { checkTouch } from './browser-touch.mjs';
 import { checkLibrary } from './browser-library.mjs';
@@ -92,6 +93,7 @@ async function checkNavigation(page) {
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'td-theme');
   await page.locator('#td-lang').click();
+  await page.locator('[data-language=en-us]').click();
   await page.waitForURL(roots.site + '/en-us/download/?from=test#td-main');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   assert.equal(await page.locator('[data-install]').count(), 5);
@@ -189,6 +191,7 @@ try {
       ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
       ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots)],
+      ['Languages, translated pages and mobile matrix', () => checkLanguages(page, roots, live)],
       ['Accessibility', () => audit(page)],
     ]) {
       console.log(name);

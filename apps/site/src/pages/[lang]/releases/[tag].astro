@@ -1,43 +1,105 @@
 ---
-import {ArrowLeft,ArrowUpRight} from '@lucide/astro';
+import { ArrowLeft, ArrowUpRight } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
-import {langs, local,type Lang} from '@tunnelde/ui/links';
+import { langs, local, type Lang } from '@tunnelde/ui/links';
 import Installers from '../../../components/Installers.astro';
-import {history,dateLabel,choose, type DesktopRelease} from '../../../lib/site';
-import {releaseNotes} from '../../../lib/notes.mjs';
+import { history, dateLabel, choose, type DesktopRelease } from '../../../lib/site';
+import { translatedNotes } from '../../../lib/translated-notes.mjs';
+import { translation } from '@tunnelde/ui/dictionary';
 import '../../../styles/site.css';
-export function getStaticPaths(){return langs.flatMap(lang=>history.map(release=>({params:{lang,tag:release.tag},props:{release}})))}
-interface Props { release: DesktopRelease }
-const lang=Astro.params.lang as Lang;
-const {release}=Astro.props;const t=choose(lang);
-const title='Tunnelde '+release.tag;
-const description=t('版本更新与对应平台的下载文件。','Release notes and downloads for this version.');
+export function getStaticPaths() {
+  return langs.flatMap((lang) =>
+    history.map((release) => ({ params: { lang, tag: release.tag }, props: { release } })),
+  );
+}
+interface Props {
+  release: DesktopRelease;
+}
+const lang = Astro.params.lang as Lang;
+const { release } = Astro.props;
+const t = choose(lang);
+const title = 'Tunnelde ' + release.tag;
+const description = t(
+  '版本更新与对应平台的下载文件。',
+  'Release notes and downloads for this version.',
+);
 ---
-<Frame app="site" {lang} {title} {description} path={'releases/'+release.tag}>
+
+<Frame app="site" {lang} {title} {description} path={'releases/' + release.tag}>
   <div class="inner-page shell">
-    <a class="more" href={local(lang,'releases')}><ArrowLeft size={16}/>{t('版本记录','Releases')}</a>
+    <a class="more" href={local(lang, 'releases')}>
+      <ArrowLeft size={16} />
+      {t('版本记录', 'Releases')}
+    </a>
     <header class="page-intro">
       <h1>{title}</h1>
-      <p>{release.beta?'Beta':t('稳定版','Stable')} · {dateLabel(release.date,lang)}</p>
+      <p>
+        {release.beta ? 'Beta' : t('稳定版', 'Stable')} · {dateLabel(release.date, lang)}
+      </p>
     </header>
     <div class="entry">
-      <article set:html={releaseNotes(release.notes)}/>
-      <a class="more" href={release.url}>{t('查看原始发布记录','View on GitHub')}<ArrowUpRight size={17}/></a>
+      {lang !== 'en-us' && (
+        <p class="eyeline">
+          {t('机器翻译', 'Machine translation')} ·{' '}
+          <a class="more" href={local('en-us', 'releases/' + release.tag)}>
+            {t('阅读原文', 'Read original')}
+          </a>
+        </p>
+      )}
+      <article set:html={translatedNotes(release.notes, lang, translation)} />
+      <a class="more" href={release.url}>
+        {t('查看原始发布记录', 'View on GitHub')}
+        <ArrowUpRight size={17} />
+      </a>
     </div>
-    {Object.keys(release.assets).length===5&&<Installers {release} {lang}/>}
+    {Object.keys(release.assets).length === 5 && <Installers {release} {lang} />}
   </div>
 </Frame>
 <style>
-  .page-intro {margin:28px 0}
-  .page-intro h1 {font-size:clamp(26px,4vw,48px);overflow-wrap:anywhere}
-  .entry {padding:clamp(18px,4vw,48px);border-radius:17px;border:1px solid var(--line);background:var(--surface);margin-bottom:36px}
-  article {max-width:85ch;margin-bottom:24px;overflow-wrap:anywhere}
-  article :global(h3) {font-size:21px;margin:26px 0 16px}
-  article :global(h3:first-child) {margin-top:0}
-  article :global(ul) {padding-inline-start:1.4em}
-  article :global(li){margin-bottom:10px;color:var(--muted)}
-  article :global(strong){color:var(--text)}
-  article :global(a),article :global(summary) {color:var(--accent)}
-  article :global(a:hover) {text-decoration:underline}
-  article :global(pre) {overflow:auto}
+  .page-intro {
+    margin: 28px 0;
+  }
+  .page-intro h1 {
+    font-size: clamp(26px, 4vw, 48px);
+    overflow-wrap: anywhere;
+  }
+  .entry {
+    padding: clamp(18px, 4vw, 48px);
+    border-radius: 17px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    margin-bottom: 36px;
+  }
+  article {
+    max-width: 85ch;
+    margin-bottom: 24px;
+    overflow-wrap: anywhere;
+  }
+  article :global(h3) {
+    font-size: 21px;
+    margin: 26px 0 16px;
+  }
+  article :global(h3:first-child) {
+    margin-top: 0;
+  }
+  article :global(ul) {
+    padding-inline-start: 1.4em;
+  }
+  article :global(li) {
+    margin-bottom: 10px;
+    color: var(--muted);
+  }
+  article :global(strong) {
+    color: var(--text);
+  }
+  article :global(a),
+  article :global(summary) {
+    color: var(--accent);
+  }
+  article :global(a:hover) {
+    text-decoration: underline;
+  }
+  article :global(pre) {
+    overflow: auto;
+  }
 </style>

@@ -1,70 +1,178 @@
 ---
-import {ArrowUpRight, ChevronRight} from '@lucide/astro';
+import { ArrowUpRight, ChevronRight } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
-import {langs,local,type Lang} from '@tunnelde/ui/links';
-import { history,choose,dateLabel,source } from '../../../lib/site';
+import { langs, local, type Lang } from '@tunnelde/ui/links';
+import { releaseText } from '../../../lib/translated-notes.mjs';
+import { translation } from '@tunnelde/ui/dictionary';
+import { history, choose, dateLabel, source } from '../../../lib/site';
 import '../../../styles/site.css';
-export function getStaticPaths(){return langs.map(lang=>({params:{lang}}))}
-const lang=Astro.params.lang as Lang;
-const t=choose(lang);
-const title=t('版本记录','Releases');
-const description=t('查看近期发布的功能与修复，下载指定版本的安装包。','Review recent improvements and fixes or download a specific version.');
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = choose(lang);
+const title = t('版本记录', 'Releases');
+const description = t(
+  '查看近期发布的功能与修复，下载指定版本的安装包。',
+  'Review recent improvements and fixes or download a specific version.',
+);
 ---
+
 <Frame app="site" {lang} {title} {description} path="releases">
   <div class="inner-page shell">
-    <div class="page-intro"><h1>{title}</h1><p>{description}</p></div>
+    <div class="page-intro">
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </div>
     <div class="controls">
-      <div role="group" aria-label={t('筛选版本','Filter releases')}>
-        {[[t('全部','All'),'all'],[t('稳定版','Stable'),'stable'],['Beta','beta']].map(([label,channel])=>
-          <button type="button" aria-pressed={channel==='all'?'true':'false'} data-channel={channel}>{label}</button>)}
+      <div role="group" aria-label={t('筛选版本', 'Filter releases')}>
+        {[
+          [t('全部', 'All'), 'all'],
+          [t('稳定版', 'Stable'), 'stable'],
+          ['Beta', 'beta'],
+        ].map(([label, channel]) => (
+          <button
+            type="button"
+            aria-pressed={channel === 'all' ? 'true' : 'false'}
+            data-channel={channel}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <a class="more" href={source+'/releases'}>{t('全部历史版本','All past releases')} <ArrowUpRight size={16}/></a>
+      <a class="more" href={source + '/releases'}>
+        {t('全部历史版本', 'All past releases')} <ArrowUpRight size={16} />
+      </a>
     </div>
     <div id="release-list">
-      {history.map(item=><a data-version={item.beta?'beta':'stable'} href={local(lang,'releases/'+item.tag)}>
-        <div><time datetime={item.date}>{dateLabel(item.date,lang)}</time>
-          <span>{item.beta?'Beta':t('稳定版','Stable')}</span>
-        </div>
-        <div><h2>{item.tag}</h2>
-          <p>{item.highlights[0]??t('查看发布说明','Read the release notes')}</p>
-        </div>
-        <ChevronRight size={20}/>
-      </a>)}
+      {history.map((item) => (
+        <a data-version={item.beta ? 'beta' : 'stable'} href={local(lang, 'releases/' + item.tag)}>
+          <div>
+            <time datetime={item.date}>{dateLabel(item.date, lang)}</time>
+            <span>{item.beta ? 'Beta' : t('稳定版', 'Stable')}</span>
+          </div>
+          <div>
+            <h2>{item.tag}</h2>
+            <p>
+              {item.highlights[0]
+                ? releaseText(item.highlights[0], lang, translation)
+                : t('查看发布说明', 'Read the release notes')}
+            </p>
+          </div>
+          <ChevronRight size={20} />
+        </a>
+      ))}
     </div>
-    <p class="empty" hidden>{t('近期没有该渠道的公开版本。','No recent public releases for this channel.')}</p>
+    <p class="empty" hidden>
+      {t('近期没有该渠道的公开版本。', 'No recent public releases for this channel.')}
+    </p>
   </div>
 </Frame>
 <script>
-  const controls=[...document.querySelectorAll<HTMLButtonElement>('[data-channel]')];
-  const versions=[...document.querySelectorAll<HTMLElement>('[data-version]')];
-  function filter(value:string){
-    if(!controls.some(item=>item.dataset.channel===value)) value='all';
-    controls.forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.channel===value)));
-    versions.forEach(item=>item.hidden=value!=='all'&&item.dataset.version!==value);
-    document.querySelector<HTMLElement>('.empty')!.hidden=versions.some(item=>!item.hidden);
+  const controls = [...document.querySelectorAll<HTMLButtonElement>('[data-channel]')];
+  const versions = [...document.querySelectorAll<HTMLElement>('[data-version]')];
+  function filter(value: string) {
+    if (!controls.some((item) => item.dataset.channel === value)) value = 'all';
+    controls.forEach((item) =>
+      item.setAttribute('aria-pressed', String(item.dataset.channel === value)),
+    );
+    versions.forEach((item) => (item.hidden = value !== 'all' && item.dataset.version !== value));
+    document.querySelector<HTMLElement>('.empty')!.hidden = versions.some((item) => !item.hidden);
   }
-  controls.forEach(button=>button.addEventListener('click',()=>{
-    const channel=button.dataset.channel!;
-    const url=new URL(location.href);
-    if(channel==='all')url.searchParams.delete('channel');else url.searchParams.set('channel',channel);
-    window.history.replaceState(null,'',url);
-    filter(channel);
-  }));
-  filter(new URL(location.href).searchParams.get('channel')??'all');
+  controls.forEach((button) =>
+    button.addEventListener('click', () => {
+      const channel = button.dataset.channel!;
+      const url = new URL(location.href);
+      if (channel === 'all') url.searchParams.delete('channel');
+      else url.searchParams.set('channel', channel);
+      window.history.replaceState(null, '', url);
+      filter(channel);
+    }),
+  );
+  filter(new URL(location.href).searchParams.get('channel') ?? 'all');
 </script>
 <style>
-  .inner-page {max-width:950px}
-  .controls,.controls div {display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-  .controls div{gap:5px;background:var(--surface);border:1px solid var(--line);padding:4px;border-radius:12px}
-  button {font-size:14px;font-weight:650;padding:7px 20px;border-radius:8px;color:var(--muted)}
-  button[aria-pressed=true],button:hover {background:var(--accent-soft);color:var(--accent)}
-  #release-list {margin-top:24px}
-  #release-list a {display:grid;grid-template-columns:148px minmax(0,1fr) 24px;align-items:center;gap:20px;border-top:1px solid var(--line);padding:25px 0}
-  #release-list a:hover {color:var(--accent)}
-  time,p {display:block;color:var(--muted);font-size:14px}
-  span {display:inline-block;color:var(--accent);font-size:12px;font-weight:650;margin-top:5px}
-  [data-version=beta] span {color:var(--muted)}
-  h2 {font-size:21px;letter-spacing:-.025em;margin-bottom:5px}
-  #release-list p {overflow-wrap:anywhere}
-  @media(max-width:640px){#release-list a{grid-template-columns:minmax(0,1fr) 20px;gap:7px}#release-list a div:first-child{display:flex;align-items:center;gap:13px;grid-column:1/-1}span{margin-top:0}}
+  .inner-page {
+    max-width: 950px;
+  }
+  .controls,
+  .controls div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .controls div {
+    gap: 5px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  button {
+    font-size: 14px;
+    font-weight: 650;
+    padding: 7px 20px;
+    border-radius: 8px;
+    color: var(--muted);
+  }
+  button[aria-pressed='true'],
+  button:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  #release-list {
+    margin-top: 24px;
+  }
+  #release-list a {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 20px;
+    border-top: 1px solid var(--line);
+    padding: 25px 0;
+  }
+  #release-list a:hover {
+    color: var(--accent);
+  }
+  time,
+  p {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  span {
+    display: inline-block;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 650;
+    margin-top: 5px;
+  }
+  [data-version='beta'] span {
+    color: var(--muted);
+  }
+  h2 {
+    font-size: 21px;
+    letter-spacing: -0.025em;
+    margin-bottom: 5px;
+  }
+  #release-list p {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 640px) {
+    #release-list a {
+      grid-template-columns: minmax(0, 1fr) 20px;
+      gap: 7px;
+    }
+    #release-list a div:first-child {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      grid-column: 1/-1;
+    }
+    span {
+      margin-top: 0;
+    }
+  }
 </style>

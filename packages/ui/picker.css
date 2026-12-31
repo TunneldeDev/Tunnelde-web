@@ -68,7 +68,7 @@
 :root:not([data-mode='light'], [data-mode='system']) #td-theme .td-moon {
   display: block;
 }
-@media (max-width: 880px) {
+@media (max-width: 1120px) {
   .td-picker {
     position: static;
   }
