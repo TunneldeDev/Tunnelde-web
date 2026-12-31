@@ -128,9 +128,13 @@ dialog.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close();
 });
 dialog.addEventListener('close', () => {
+  autoplay = false;
   if (!player.ended && player.readyState >= 1) position = player.currentTime;
   player.pause();
   document.documentElement.classList.remove('td-playing');
   invoker?.focus({ preventScroll: true });
+});
+player.addEventListener('play', () => {
+  if (!dialog.open) player.pause();
 });
 export {};
