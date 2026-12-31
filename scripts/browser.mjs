@@ -1,1 +1,214 @@
-import assert from 'node:assert/strict';import { chromium } from 'playwright';import { AxeBuilder } from '@axe-core/playwright';import releases from '../packages/content/releases.json' with { type: 'json' };import { mountBuild, observeLive, roots } from './browser-fixture.mjs';import { checkDeployment } from './browser-live.mjs';import { checkLanguages } from './browser-languages.mjs';import { checkMotion } from './browser-motion.mjs';import { checkTouch } from './browser-touch.mjs';import { checkLibrary } from './browser-library.mjs';async function checkFilm(page, requests) {  await page.goto(roots.site + '/');  await page.waitForURL(roots.site + '/zh-cn/');  assert.ok(    !requests.some((url) => url.endsWith('.mp4')),    'The landing page downloaded a film before play',  );  const film = page.locator('#encore');  await page.locator('[data-film]').click();  await page.waitForFunction(() => {    const video = document.querySelector('video');    return !video.paused && video.currentTime > 0 && video.videoWidth === 1920;  });  await page.locator('[data-seek="61"]').click();  await page.waitForFunction(() => document.querySelector('video').currentTime >= 61);  await page.locator('#film-subtitles').selectOption('en');  await film.evaluate((video) => video.pause());  const time = await film.evaluate((video) => video.currentTime);  await page.locator('[data-shape=tall]').click();  await page.waitForFunction((t) => {    const video = document.querySelector('video');    return (      video.paused &&      video.videoHeight === 1440 &&      Math.abs(video.currentTime - t) < 0.3 &&      [...video.textTracks].some(        (track) => track.language === 'en' && track.mode === 'showing' && track.cues?.length,      )    );  }, time);  await page.keyboard.press('Escape');  await page.locator('#film').waitFor({ state: 'hidden' });  assert.ok(await film.evaluate((el) => el.paused));  await page.locator('[data-film]').click();  await page.waitForFunction(    (t) => document.querySelector('video').currentTime >= t && !document.querySelector('video').paused,    time,  );  // Reopen in the same task, before the browser delivers the first close event.  const reopened = await page.evaluate(async () => {    const dialog = document.querySelector('#film');    const video = dialog.querySelector('video');    const closed = new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));    document.querySelector('#film-exit').click();    const stopped = video.paused && !document.documentElement.classList.contains('td-playing');    document.querySelector('[data-film]').click();    await closed;    return {      stopped,      playing: dialog.open && !video.paused,      locked: document.documentElement.classList.contains('td-playing'),      time: video.currentTime,    };  });  assert.ok(reopened.stopped && reopened.playing && reopened.locked, JSON.stringify(reopened));  assert.ok(reopened.time >= time - 0.3, 'The reopened film lost its chapter');  await page.keyboard.press('Escape');  await page.locator('#film').waitFor({ state: 'hidden' });  assert.ok(await film.evaluate((el) => el.paused));  assert.equal(await page.evaluate(() => document.activeElement.matches('[data-film]')), true);  await page.setViewportSize({ width: 375, height: 812 });  await page.goto(roots.site + '/zh-cn/');  await page.locator('[data-film]').click();  await page.waitForFunction(() => document.querySelector('video').videoHeight === 1440);  await page.locator('#film-exit').click();  await page.setViewportSize({ width: 1280, height: 840 });  await page.locator('[data-film]').click();  await page.waitForFunction(() => document.querySelector('video').videoWidth === 1920);  await page.locator('#film-exit').click();  await page.setViewportSize({ width: 375, height: 812 });  await page.goto(roots.site + '/features/');  await page.waitForURL(roots.site + '/zh-cn/features/');  await page.locator('[data-film="21"]').click();  await page.waitForFunction(() => {    const video = document.querySelector('video');    return video.videoHeight === 1440 && video.currentTime >= 21 && !video.paused;  });  await page.locator('#film-exit').click();  assert.ok(await film.evaluate((el) => el.paused));}async function checkNavigation(page) {  await page.goto(roots.site + '/download/?from=test#td-main');  await page.waitForURL(roots.site + '/zh-cn/download/?from=test#td-main');  await page.emulateMedia({ colorScheme: 'light' });  const html = page.locator('html');  assert.equal(await html.getAttribute('data-theme'), 'dark');  assert.equal(    await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),    'rgb(13, 17, 23)',  );  await page.locator('#td-theme').click();  await page.locator('[data-theme-choice="system"]').click();  assert.equal(await html.getAttribute('data-theme'), 'light');  await page.emulateMedia({ colorScheme: 'dark' });  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');  await page.locator('#td-theme').press('ArrowDown');  await page.keyboard.press('ArrowDown');  await page.keyboard.press('Enter');  assert.equal(await html.getAttribute('data-mode'), 'light');  await page.locator('#td-theme').press('Enter');  await page.locator('[data-theme-choice="light"][aria-pressed="true"]').waitFor();  await page.keyboard.press('Escape');  assert.equal(await page.evaluate(() => document.activeElement.id), 'td-theme');  await page.locator('#td-lang').click();  await page.locator('[data-language=en-us]').click();  await page.waitForURL(roots.site + '/en-us/download/?from=test#td-main');  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');  assert.equal(await page.locator('[data-install]').count(), 5);  const file = releases.stable.assets.windows;  assert.equal(await page.locator('[data-install=windows]').getAttribute('href'), file.url);  const section = page.locator('[data-os=windows]');  await section.locator('summary').click();  if (file.digest && !live) {    await section.locator('.copy-digest').click();    await section.getByText('Copied', { exact: true }).waitFor();    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), file.digest);  }  await page.locator('.channels nav a').last().click();  await page.waitForURL(roots.site + '/en-us/download/beta/');  assert.equal(await page.locator('[data-install]').count(), releases.beta ? 5 : 0);  if (releases.beta)    assert.equal(      await page.locator('[data-install=windows]').getAttribute('href'),      releases.beta.assets.windows.url,    );  await page.locator('#td-menu').click();  await page.locator('#td-links').getByText('Docs', { exact: true }).click();  await page.waitForURL(roots.docs + '/en-us/');  if (roots.site === 'https://tunnelde.dev')    assert.equal(await html.getAttribute('data-theme'), 'light');  await page.locator('#td-menu').click();  await page.locator('#td-links').getByText('Plugin Hub', { exact: true }).click();  await page.waitForURL(roots.hub + '/en-us/');  if (roots.site === 'https://tunnelde.dev')    assert.equal(await html.getAttribute('data-theme'), 'light');  await page.locator('#td-theme').click();  await page.locator('[data-theme-choice="dark"]').click();  for (const root of Object.values(roots)) {    const missing = await page.goto(root + '/__missing__/');    assert.equal(missing.status(), 404);    await page.getByRole('heading', { name: '404' }).waitFor();    await page.getByRole('link', { name: 'Back home' }).click();    await page.waitForURL(root + '/en-us/');  }}async function audit(page) {  await page.emulateMedia({ reducedMotion: 'reduce' });  await page.setViewportSize({ width: 1280, height: 840 });  for (const mode of ['dark', 'light']) {    for (const [site, path] of [      ['site', 'zh-cn/'],      ['site', 'en-us/features/'],      ['site', 'zh-cn/download/'],      ['docs', 'zh-cn/'],      ['docs', 'en-us/guide/terminal/'],      ['hub', 'zh-cn/plugins/'],      ['hub', 'en-us/plugins/quick-commands/'],      ['hub', 'zh-cn/themes/'],    ]) {      const url = roots[site] + '/' + path;      await page.goto(url);      if ((await page.locator('html').getAttribute('data-theme')) !== mode) {        await page.locator('#td-theme').click();        await page.locator('[data-theme-choice="' + mode + '"]').click();      }      await page.evaluate(() => document.fonts.ready);      const { violations } = await new AxeBuilder({ page }).analyze();      const failures = violations.filter((v) => ['critical', 'serious'].includes(v.impact));      assert.deepEqual(        failures.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),        [],        url + ' ' + mode,      );    }  }}const live = process.argv.includes('--live');if (live) {  for (const origin of Object.values(roots)) assert.match(origin, /^https:\/\//);  console.log('Checking published sites', roots);}const browser = await chromium.launch({  channel: process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),});try {  const context = await browser.newContext({    locale: 'zh-CN',    permissions: live ? [] : ['clipboard-read', 'clipboard-write'],    viewport: { width: 1440, height: 900 },  });  const { requests, errors } = live ? observeLive(context) : await mountBuild(context);  const page = await context.newPage();  page.setDefaultTimeout(live ? 45000 : 12000);  try {    for (const [name, run] of [      ['Video, chapters and subtitles', () => checkFilm(page, requests)],      ['Navigation, downloads and 404', () => checkNavigation(page)],      ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],      ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],      ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots)],      ['Languages, translated pages and mobile matrix', () => checkLanguages(page, roots, live)],      ['Accessibility', () => audit(page)],    ]) {      console.log(name);      await run();      assert.deepEqual(errors, []);    }    if (live) {      console.log('Public redirects, search discovery, security headers and media ranges');      await checkDeployment(page, roots);      assert.deepEqual(errors, []);    }    console.log('Browser checks passed');  } catch (error) {    console.error('Failed at', page.url(), errors.slice(0, 4));    await page.screenshot({ path: 'test-results/failure.png' }).catch(() => {});    throw error;  }} finally {  await browser.close();}
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
+import releases from '../packages/content/releases.json' with { type: 'json' };
+import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
+import { checkDeployment } from './browser-live.mjs';
+import { checkLanguages } from './browser-languages.mjs';
+import { checkMotion } from './browser-motion.mjs';
+import { checkTouch } from './browser-touch.mjs';
+import { checkLibrary } from './browser-library.mjs';
+
+async function checkFilm(page, requests) {
+  await page.goto(roots.site + '/');
+  await page.waitForURL(roots.site + '/zh-cn/');
+  assert.ok(
+    !requests.some((url) => url.endsWith('.mp4')),
+    'The landing page downloaded a film before play',
+  );
+  const film = page.locator('#encore');
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video');
+    return !video.paused && video.currentTime > 0 && video.videoWidth === 1920;
+  });
+  await page.locator('[data-seek="61"]').click();
+  await page.waitForFunction(() => document.querySelector('video').currentTime >= 61);
+  await page.locator('#film-subtitles').selectOption('en');
+  await film.evaluate((video) => video.pause());
+  const time = await film.evaluate((video) => video.currentTime);
+  await page.locator('[data-shape=tall]').click();
+  await page.waitForFunction((t) => {
+    const video = document.querySelector('video');
+    return (
+      video.paused &&
+      video.videoHeight === 1440 &&
+      Math.abs(video.currentTime - t) < 0.3 &&
+      [...video.textTracks].some(
+        (track) => track.language === 'en' && track.mode === 'showing' && track.cues?.length,
+      )
+    );
+  }, time);
+  await page.keyboard.press('Escape');
+  await page.locator('#film').waitFor({ state: 'hidden' });
+  assert.ok(await film.evaluate((el) => el.paused));
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(
+    (t) => document.querySelector('video').currentTime >= t && !document.querySelector('video').paused,
+    time,
+  );
+  await page.locator('#film-exit').click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(roots.site + '/zh-cn/');
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(() => document.querySelector('video').videoHeight === 1440);
+  await page.locator('#film-exit').click();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(() => document.querySelector('video').videoWidth === 1920);
+  await page.locator('#film-exit').click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(roots.site + '/features/');
+  await page.waitForURL(roots.site + '/zh-cn/features/');
+  await page.locator('[data-film="21"]').click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video');
+    return video.videoHeight === 1440 && video.currentTime >= 21 && !video.paused;
+  });
+  await page.locator('#film-exit').click();
+  assert.ok(await film.evaluate((el) => el.paused));
+}
+
+async function checkNavigation(page) {
+  await page.goto(roots.site + '/download/?from=test#td-main');
+  await page.waitForURL(roots.site + '/zh-cn/download/?from=test#td-main');
+  await page.emulateMedia({ colorScheme: 'light' });
+  const html = page.locator('html');
+  assert.equal(await html.getAttribute('data-theme'), 'dark');
+  assert.equal(
+    await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(13, 17, 23)',
+  );
+  await page.locator('#td-theme').click();
+  await page.locator('[data-theme-choice="system"]').click();
+  assert.equal(await html.getAttribute('data-theme'), 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.locator('#td-theme').press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await html.getAttribute('data-mode'), 'light');
+  await page.locator('#td-theme').press('Enter');
+  await page.locator('[data-theme-choice="light"][aria-pressed="true"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'td-theme');
+  await page.locator('#td-lang').click();
+  await page.locator('[data-language=en-us]').click();
+  await page.waitForURL(roots.site + '/en-us/download/?from=test#td-main');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+  assert.equal(await page.locator('[data-install]').count(), 5);
+  const file = releases.stable.assets.windows;
+  assert.equal(await page.locator('[data-install=windows]').getAttribute('href'), file.url);
+  const section = page.locator('[data-os=windows]');
+  await section.locator('summary').click();
+  if (file.digest && !live) {
+    await section.locator('.copy-digest').click();
+    await section.getByText('Copied', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), file.digest);
+  }
+  await page.locator('.channels nav a').last().click();
+  await page.waitForURL(roots.site + '/en-us/download/beta/');
+  assert.equal(await page.locator('[data-install]').count(), releases.beta ? 5 : 0);
+  if (releases.beta)
+    assert.equal(
+      await page.locator('[data-install=windows]').getAttribute('href'),
+      releases.beta.assets.windows.url,
+    );
+  await page.locator('#td-menu').click();
+  await page.locator('#td-links').getByText('Docs', { exact: true }).click();
+  await page.waitForURL(roots.docs + '/en-us/');
+  if (roots.site === 'https://tunnelde.dev')
+    assert.equal(await html.getAttribute('data-theme'), 'light');
+  await page.locator('#td-menu').click();
+  await page.locator('#td-links').getByText('Plugin Hub', { exact: true }).click();
+  await page.waitForURL(roots.hub + '/en-us/');
+  if (roots.site === 'https://tunnelde.dev')
+    assert.equal(await html.getAttribute('data-theme'), 'light');
+  await page.locator('#td-theme').click();
+  await page.locator('[data-theme-choice="dark"]').click();
+  for (const root of Object.values(roots)) {
+    const missing = await page.goto(root + '/__missing__/');
+    assert.equal(missing.status(), 404);
+    await page.getByRole('heading', { name: '404' }).waitFor();
+    await page.getByRole('link', { name: 'Back home' }).click();
+    await page.waitForURL(root + '/en-us/');
+  }
+}
+
+async function audit(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 840 });
+  for (const mode of ['dark', 'light']) {
+    for (const [site, path] of [
+      ['site', 'zh-cn/'],
+      ['site', 'en-us/features/'],
+      ['site', 'zh-cn/download/'],
+      ['docs', 'zh-cn/'],
+      ['docs', 'en-us/guide/terminal/'],
+      ['hub', 'zh-cn/plugins/'],
+      ['hub', 'en-us/plugins/quick-commands/'],
+      ['hub', 'zh-cn/themes/'],
+    ]) {
+      const url = roots[site] + '/' + path;
+      await page.goto(url);
+      if ((await page.locator('html').getAttribute('data-theme')) !== mode) {
+        await page.locator('#td-theme').click();
+        await page.locator('[data-theme-choice="' + mode + '"]').click();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const failures = violations.filter((v) => ['critical', 'serious'].includes(v.impact));
+      assert.deepEqual(
+        failures.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
+        [],
+        url + ' ' + mode,
+      );
+    }
+  }
+}
+
+const live = process.argv.includes('--live');
+if (live) {
+  for (const origin of Object.values(roots)) assert.match(origin, /^https:\/\//);
+  console.log('Checking published sites', roots);
+}
+const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
+});
+try {
+  const context = await browser.newContext({
+    locale: 'zh-CN',
+    permissions: live ? [] : ['clipboard-read', 'clipboard-write'],
+    viewport: { width: 1440, height: 900 },
+  });
+  const { requests, errors } = live ? observeLive(context) : await mountBuild(context);
+  const page = await context.newPage();
+  page.setDefaultTimeout(live ? 45000 : 12000);
+  try {
+    for (const [name, run] of [
+      ['Video, chapters and subtitles', () => checkFilm(page, requests)],
+      ['Navigation, downloads and 404', () => checkNavigation(page)],
+      ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
+      ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
+      ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots)],
+      ['Languages, translated pages and mobile matrix', () => checkLanguages(page, roots, live)],
+      ['Accessibility', () => audit(page)],
+    ]) {
+      console.log(name);
+      await run();
+      assert.deepEqual(errors, []);
+    }
+    if (live) {
+      console.log('Public redirects, search discovery, security headers and media ranges');
+      await checkDeployment(page, roots);
+      assert.deepEqual(errors, []);
+    }
+    console.log('Browser checks passed');
+  } catch (error) {
+    console.error('Failed at', page.url(), errors.slice(0, 4));
+    await page.screenshot({ path: 'test-results/failure.png' }).catch(() => {});
+    throw error;
+  }
+} finally {
+  await browser.close();
+}
