@@ -16,20 +16,35 @@ The browser fixture intercepts requests to the three build origins and reads the
 - Review pin changes, sync from the workspace root and rerun both checks. Only the pinned metadata belongs in Git. Cached sources, release JSON, local paths and service credentials stay out of the repository.
 - For a GitHub rate limit, pass a read-only `GITHUB_TOKEN` to the sync step. Browser code never needs this token.
 
-## Publish static assets
+## Publish to Cloudflare
 
-| Origin variable      | Planned host      | Output           | Worker        |
-| -------------------- | ----------------- | ---------------- | ------------- |
-| `PUBLIC_SITE_ORIGIN` | tunnelde.dev      | `apps/site/dist` | tunnelde-site |
-| `PUBLIC_DOCS_ORIGIN` | docs.tunnelde.dev | `apps/docs/dist` | tunnelde-docs |
-| `PUBLIC_HUB_ORIGIN`  | hub.tunnelde.dev  | `apps/hub/dist`  | tunnelde-hub  |
+| Origin variable      | Public host          | Assets            | Worker        |
+| -------------------- | -------------------- | ----------------- | ------------- |
+| `PUBLIC_SITE_ORIGIN` | tunnelde.dev         | `apps/site/dist`  | tunnelde-site |
+| `PUBLIC_DOCS_ORIGIN` | docs.tunnelde.dev    | `apps/docs/dist`  | tunnelde-docs |
+| `PUBLIC_HUB_ORIGIN`  | plugins.tunnelde.dev | `apps/hub/dist`   | tunnelde-hub  |
+| 308 redirect         | www.tunnelde.dev     | `apps/www/public` | tunnelde-www  |
+
+The zone's **HTTPS for Tunnelde website, docs and plugins** Single Redirect upgrades HTTP for the three content hosts with a 308, retaining the hostname, path and query. Keep www out of this rule. Its [static redirect](../apps/www/public/_redirects) takes both HTTP and HTTPS straight to the secure apex in one hop.
 
 1. Set all three HTTPS origins in the build process using the values in [the example](../.env.example). Use the same variables for checks and browser tests. The default build uses loopback URLs, noindex and a restrictive robots file. Public builds include canonical and language links, a sitemap and robots.txt.
 2. Run `pnpm sync`, `pnpm check`, then `pnpm test:browser`. The Website workflow reads the same three repository variables. It saves the three verified outputs for dev together and does not deploy or modify DNS.
-3. Once hosting and domains are authorized, publish each complete output to its corresponding static host. For Cloudflare Workers Static Assets, use each app's `wrangler.jsonc` from its own directory. The configurations leave workers.dev disabled and do not register routes. Preserve the generated `_headers`, directory index pages, 404 document, video byte ranges and trailing slashes. Avoid edge HTML rewriting because the two startup scripts use content hashes.
-4. Check HTTPS for the three hosts and the www alias. Set up one HTTPS 308 redirect from www to the fixed apex, preserving path and query. Test direct links to downloads, SDK entries and plugin details, then verify media seeks, captions and a missing URL from an external browser.
-5. After a desktop release, rerun the workflow on dev. Before publishing, check the generated channels against GitHub Releases. Roll back the three outputs together if any site fails acceptance. Desktop updater endpoints and plugin installation sources remain unchanged.
+3. Use the matching source checkout and verified production build. Confirm the sitemap host in each `dist/robots.txt` and the Cloudflare account in `wrangler whoami`. Record the current Worker versions for rollback. The configurations bind the four custom domains and disable workers.dev and preview URLs. Keep automatic HTML rewriting and RUM script injection off so the browser can enforce the existing script hashes.
+4. From the root, run the following commands with an authenticated Wrangler 4 CLI. Use `--dry-run` first to inspect each bundle. The www Worker only needs a new deployment when the redirect changes.
+
+```sh
+wrangler deploy --strict -c apps/docs/wrangler.jsonc
+wrangler deploy --strict -c apps/hub/wrangler.jsonc
+wrangler deploy --strict -c apps/site/wrangler.jsonc
+wrangler deploy --strict -c apps/www/wrangler.jsonc
+pnpm test:live
+```
+
+5. The live check uses a fresh browser and the public hosts in `.env.example` unless overridden by the build environment. It exercises the published UI, the single www redirect with path and query, security headers, sitemaps and actual video ranges. No Cloudflare credentials are needed for this check. If the rollout fails, restore each changed Worker to its recorded version and recheck with the matching release data.
+6. After a desktop release, rerun the workflow on dev. Check the generated channels against GitHub Releases before publishing. Desktop updater endpoints and plugin installation sources remain unchanged.
 
 ## Media
+
+Only the two MP4 paths run the [range handler](../apps/site/film-worker.mjs) before serving assets. Preserve the generated `_headers` file with its per-film byte counts. These let the Worker stream a requested interval when the asset binding omits the content length. Keep the two route paths in sync when renaming the films.
 
 Both web editions of Encore and the matching WebVTT files live in `apps/site/public/media`. The landscape and portrait videos are separate H.264/AAC compositions. Leave the masters outside Git. To regenerate the layered hero from a supplied delivery, install Pillow and run `python scripts/brand.py DELIVERY_DIRECTORY`. See [asset notices](../LICENSES/README.md).

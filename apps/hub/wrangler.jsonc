@@ -2,6 +2,8 @@
   "name": "tunnelde-hub",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "plugins.tunnelde.dev", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "html_handling": "force-trailing-slash",

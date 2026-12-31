@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import releases from '../packages/content/releases.json' with { type: 'json' };
-import { mountBuild, roots } from './browser-fixture.mjs';
+import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
+import { checkDeployment } from './browser-live.mjs';
 import { checkMotion } from './browser-motion.mjs';
 import { checkLibrary } from './browser-library.mjs';
 
@@ -78,7 +79,7 @@ async function checkNavigation(page) {
   assert.equal(await page.locator('[data-install=windows]').getAttribute('href'), file.url);
   const section = page.locator('[data-os=windows]');
   await section.locator('summary').click();
-  if (file.digest) {
+  if (file.digest && !live) {
     await section.locator('.copy-digest').click();
     await section.getByText('Copied', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), file.digest);
@@ -132,18 +133,23 @@ async function audit(page) {
   }
 }
 
+const live = process.argv.includes('--live');
+if (live) {
+  for (const origin of Object.values(roots)) assert.match(origin, /^https:\/\//);
+  console.log('Checking published sites', roots);
+}
 const browser = await chromium.launch({
   channel: process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
 });
 try {
   const context = await browser.newContext({
     locale: 'zh-CN',
-    permissions: ['clipboard-read', 'clipboard-write'],
+    permissions: live ? [] : ['clipboard-read', 'clipboard-write'],
     viewport: { width: 1440, height: 900 },
   });
-  const { requests, errors } = await mountBuild(context);
+  const { requests, errors } = live ? observeLive(context) : await mountBuild(context);
   const page = await context.newPage();
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(live ? 45000 : 12000);
   try {
     for (const [name, run] of [
       ['Video, chapters and subtitles', () => checkFilm(page, requests)],
@@ -154,6 +160,11 @@ try {
     ]) {
       console.log(name);
       await run();
+      assert.deepEqual(errors, []);
+    }
+    if (live) {
+      console.log('Public redirects, search discovery, security headers and media ranges');
+      await checkDeployment(page, roots);
       assert.deepEqual(errors, []);
     }
     console.log('Browser checks passed');

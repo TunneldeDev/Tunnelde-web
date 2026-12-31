@@ -4,12 +4,34 @@ import { origins } from '../packages/ui/origins.mjs';
 
 export const roots = origins(process.env);
 
+function observe(context) {
+  const requests = [];
+  const errors = [];
+  context.on('request', (request) => requests.push(request.url()));
+  context.on('weberror', (event) => errors.push(String(event.error())));
+  context.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    if (message.location().url.endsWith('/__missing__/') && message.text().includes('404')) return;
+    errors.push(message.text().slice(0, 220));
+  });
+  return { requests, errors };
+}
+
+export function observeLive(context) {
+  const result = observe(context);
+  context.on('response', (response) => {
+    if (response.status() < 400) return;
+    if (response.status() === 404 && response.url().endsWith('/__missing__/')) return;
+    result.errors.push(response.status() + ' ' + response.url());
+  });
+  return result;
+}
+
 // Serve the build at its real origins inside this context only. This also tests
 // HTTPS builds before DNS is connected, and never uses a running dev server.
 export async function mountBuild(context) {
   const sites = new Map();
-  const requests = [];
-  const errors = [];
+  const { requests, errors } = observe(context);
   for (const [app, origin] of Object.entries(roots)) {
     const dir = resolve('apps', app, 'dist');
     const policies = (await readFile(join(dir, '_headers'), 'utf8')).split(/\r?\n\r?\n/)[0];
@@ -28,7 +50,6 @@ export async function mountBuild(context) {
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     const site = sites.get(url.origin);
-    requests.push(url.href);
     if (!site) {
       errors.push('Unexpected external request ' + url.href);
       return route.abort();
@@ -62,11 +83,6 @@ export async function mountBuild(context) {
       });
     }
     return route.fulfill({ path: file, headers });
-  });
-  context.on('weberror', (event) => errors.push(String(event.error())));
-  context.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().includes('404 (Not Found)'))
-      errors.push(message.text().slice(0, 220));
   });
   return { requests, errors };
 }
