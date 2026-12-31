@@ -11,10 +11,20 @@
 ## 更新内容
 
 - 根目录运行 `pnpm sync`，从[桌面端公开发布页](https://github.com/TunneldeDev/Tunnelde/releases)读取稳定版及版本号更高的公测版。两个渠道均校验五种安装包和对应的官方版本地址。没有更新的公测版时，下载页会提示用户。同步失败时保留上次部署。
-- 文档来自桌面端发布标签对应的提交及固定版本的 [SDK](https://github.com/TunneldeDev/Tunnelde-plugin-sdk)。缺少中文翻译时，页面注明英文来源。在 `apps/docs` 执行 `node scripts/refresh.mjs --dry-run` 预览 SDK 更新，去掉参数可更新固定版本。
+- 文档来自桌面端发布标签对应的提交及固定版本的 [SDK](https://github.com/TunneldeDev/Tunnelde-plugin-sdk)。英语与简体中文源文档按路径配对。SDK 还提供仅有英文原文的页面。生成译文时保留原有锚点和 API 标识符。在 `apps/docs` 执行 `node scripts/refresh.mjs --dry-run` 预览 SDK 更新，去掉参数可更新固定版本。
 - 插件市场使用[审核过的索引](https://github.com/TunneldeDev/Tunnelde-hub)、对应发布版本的权限清单和文档。索引变动时按[更新说明](../apps/hub/scripts/README.md)操作。
 - 检查来源变动，在根目录重新同步并完成两项验收。仅提交版本和校验值等元数据。原始缓存、发布数据、本机路径和凭据不入库。
 - 当 GitHub 限流时，可仅向同步进程传入只读 `GITHUB_TOKEN`。浏览器不需要令牌。
+
+### 语言与译文
+
+[语言清单](../packages/ui/languages.mjs)定义十种语言的路由。网址中明确指定的语言优先。未指定语言的入口和错误页依次检查跨站偏好、本站偏好、浏览器语言列表，最后回退到英语。中文明确指定简繁体（`Hans` 或 `Hant`）时优先于地区。切换语言时，若目标页有对应内容，会保留当前页面、查询参数和章节位置。
+
+界面词条和字幕分别位于 `packages/ui/translations` 与 `apps/site/public/media`。按原句校订的正文保存在 `apps/docs/translations`，也包括英文插件指南中夹杂的中文段落。校订时保留行内占位符、命令、版本号和专有名称。各语言的搜索索引根据译文生成。
+
+执行 `pnpm sync` 后运行 `pnpm check:translations` 和 `python scripts/translate.py --check`（Python 3.11 及以上）。如有新增文本，在虚拟环境中运行 `python -m pip install --only-binary=:all: --require-hashes -r scripts/translation-requirements.txt` 安装固定版本的依赖，再运行 `pnpm translate`。首次生成会下载并校验约 3 GB 的本地模型。检查改动词条，尤其注意权限和可能修改用户数据的操作说明，构建前重新执行检查。
+
+CI 会恢复增量词条缓存，在临时检出目录中仅翻译缺失文本。仓库内已校订的词条优先。新译文随已验证的站点产物发布，CI 不会回写仓库。如果校验失败，应先核对对应语言和缺失文本再重试。结构校验通过仍需结合上下文判断译文是否准确。
 
 ## 发布到 Cloudflare
 

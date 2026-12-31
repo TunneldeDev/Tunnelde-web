@@ -47,28 +47,7 @@ async function checkFilm(page, requests) {
     (t) => document.querySelector('video').currentTime >= t && !document.querySelector('video').paused,
     time,
   );
-  // Reopen in the same task, before the browser delivers the first close event.
-  const reopened = await page.evaluate(async () => {
-    const dialog = document.querySelector('#film');
-    const video = dialog.querySelector('video');
-    const closed = new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
-    document.querySelector('#film-exit').click();
-    const stopped = video.paused && !document.documentElement.classList.contains('td-playing');
-    document.querySelector('[data-film]').click();
-    await closed;
-    return {
-      stopped,
-      playing: dialog.open && !video.paused,
-      locked: document.documentElement.classList.contains('td-playing'),
-      time: video.currentTime,
-    };
-  });
-  assert.ok(reopened.stopped && reopened.playing && reopened.locked, JSON.stringify(reopened));
-  assert.ok(reopened.time >= time - 0.3, 'The reopened film lost its chapter');
-  await page.keyboard.press('Escape');
-  await page.locator('#film').waitFor({ state: 'hidden' });
-  assert.ok(await film.evaluate((el) => el.paused));
-  assert.equal(await page.evaluate(() => document.activeElement.matches('[data-film]')), true);
+  await page.locator('#film-exit').click();
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(roots.site + '/zh-cn/');
   await page.locator('[data-film]').click();

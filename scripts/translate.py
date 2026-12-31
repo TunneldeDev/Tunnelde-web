@@ -26,7 +26,28 @@ SLOTS = re.compile(r"\[\d+\]")
 HAN = re.compile(r"[\u3400-\u9fff]")
 CACHE = Path(".tmp/translation-cache")
 INPUTS = Path(os.getenv("TD_TRANSLATION_INPUTS", ".tmp"))
-LANGS = ["zh-cn", "zh-tw", "ja-jp", "ko-kr", "de-de", "fr-fr", "es-es", "pt-br", "ru-ru"]
+LANGS = ["en-us", "zh-cn", "zh-tw", "ja-jp", "ko-kr", "de-de", "fr-fr", "es-es", "pt-br", "ru-ru"]
+
+
+# Use the same terminology as the language picker, plugin catalog and settings.
+# Only apply these substitutions to new OpenCC output, never to reviewed text.
+def traditional(converter, text):
+    value = converter.convert(text)
+    for before, after in (
+        ("宣告瞭", "宣告了"), ("展示瞭", "展示了"), ("外掛", "插件"),
+        ("應用程序", "應用程式"), ("許可權", "權限"), ("客戶端", "用戶端"),
+        ("服務端", "伺服器端"), ("標籤頁", "分頁"), ("只讀", "唯讀"),
+        ("會話", "工作階段"), ("後臺", "背景"), ("前臺", "前景"),
+        ("網絡", "網路"), ("審批", "核准"), ("批准", "核准"),
+        ("自定義", "自訂"), ("列表", "清單"), ("訪問", "存取"),
+        ("本地化", "在地化"), ("本地", "本機"), ("釋出", "發布"),
+        ("配置檔案", "設定檔"), ("跟蹤", "追蹤"), ("可執行檔案", "可執行檔"),
+    ):
+        value = value.replace(before, after)
+    value = value.replace("“", "「").replace("”", "」").replace("‘", "『").replace("’", "』")
+    value = re.sub("(?<!連接)(?<!連線)埠", "連接埠", value)
+    value = re.sub("響應(?!式)", "回應", value)
+    return re.sub("主機名(?!稱)", "主機名稱", value)
 
 
 def ensure_model():
@@ -149,7 +170,7 @@ def main():
     for locale in args.languages:
         started = time.time()
         lang = locale.split("-")[0]
-        src = {"zh-cn": "zh", "zh-tw": "tw"}.get(locale, "en")
+        src = {"en-us": "mixed", "zh-cn": "zh", "zh-tw": "tw"}.get(locale, "en")
         texts = read(INPUTS / ("translate-" + src + ".json"))
         path = ROOT / (locale + ".json")
         # Cache only additions. Checked-in and reviewed translations win.
@@ -182,7 +203,7 @@ def main():
             for s in missing:
                 candidate = simplified.get(s,s)
                 if s in simplified or HAN.search(s):
-                    value = converter.convert(candidate) if HAN.search(candidate) else candidate
+                    value = traditional(converter, candidate) if HAN.search(candidate) else candidate
                     if validate(s, value):
                         values[s] = value
         retries = []
@@ -202,7 +223,7 @@ def main():
                 text = restore(original, hidden, literals, value)
                 if text:
                     if locale == "zh-tw":
-                        text = converter.convert(text)
+                        text = traditional(converter, text)
                     values[s] = s[:len(s)-len(original)] + text
                 else:
                     retries.append(s)
@@ -215,14 +236,14 @@ def main():
             # A difficult inline reference is safer left in place. Translate
             # the surrounding text independently, keeping the original links.
             parts = {s:re.split("(" + PROTECT.pattern + ")", FLAGS.sub("",s)) for s in batch}
-            todo = list(dict.fromkeys(p.strip() for row in parts.values() for p in row if re.search("[a-zA-Z]",p) and not PROTECT.fullmatch(p)))
+            todo = list(dict.fromkeys(p.strip() for row in parts.values() for p in row if (re.search("[a-zA-Z]", p) or HAN.search(p)) and not PROTECT.fullmatch(p)))
             result = dict(zip(todo, mt.translate(todo,lang,2))) if todo else {}
             for s, row in parts.items():
                 prefix = FLAGS.match(s)
                 value = (prefix[0] if prefix else "") + "".join(
                     p.replace(p.strip(), clean(p.strip(), result[p.strip()]) or p.strip()) if p.strip() in result else p for p in row)
                 if locale == "zh-tw":
-                    value = converter.convert(value)
+                    value = traditional(converter, value)
                 if validate(s,value):
                     values[s] = value
                 else:

@@ -40,7 +40,7 @@ const original = renderReadme(
   readme.replace(/^# [^\r\n]+\r?\n*/, ''),
   repo + '/blob/' + revision + '/README.md',
 );
-const readmeHtml = lang === source ? original : localizeProse(original, source, lang, translation);
+const readmeHtml = localizeProse(original, source, lang, translation);
 const startingPoint = Object.hasOwn(usage, plugin.id) ? usage[plugin.id] : undefined;
 ---
 

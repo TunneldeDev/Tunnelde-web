@@ -10,7 +10,8 @@ export function releaseText(raw, lang, lookup) {
     return (lang === 'en-us' ? title : proseText(title, lang, lookup)) + (heading[3] ?? '');
   }
   if (/^[a-f0-9]{7,40}$/i.test(raw.trim())) return raw;
-  if (lang === 'en-us' || /^[a-z0-9-]+:$/i.test(raw.trim()) || /^\s*@[\w-]+\s*$/.test(raw)) return raw;
+  if (lang === 'en-us' && !/\p{Script=Han}/u.test(raw)) return raw;
+  if (/^[a-z0-9-]+:$/i.test(raw.trim()) || /^\s*@[\w-]+\s*$/.test(raw)) return raw;
   const parts =
     /^(\s*(?:\[\d+\]\s*|[a-z0-9-]+: )?)(.*?)(\s*(?:\(\[\d+\]\))?(?:\s+@[\w-]+)*\s*)$/su.exec(raw);
   if (!parts) return raw;
