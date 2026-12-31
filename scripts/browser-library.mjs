@@ -1,4 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { liveSnapshot } from './delivery.mjs';
+import { verifySnapshot } from '../apps/hub/scripts/snapshot.mjs';
+import { matchesId, quickId, studioId } from '../apps/hub/scripts/pins.mjs';
+
+// Do not infer availability from rendered cards. A missing listing in the UI is a failure.
+export async function catalogFixture(live) {
+  const json = async (path) => JSON.parse(await readFile('apps/hub/' + path, 'utf8'));
+  const local = live
+    ? undefined
+    : verifySnapshot(await json('.data/hub.json'), await json('scripts/pins.json'));
+  const ids = local ? local.entries.map(({ id }) => id) : Object.keys((await liveSnapshot()).plugins);
+  assert.ok(ids.length && ids.every(matchesId));
+  const quick = ids.includes(quickId);
+  const id = quick ? quickId : ids[0];
+  const term = quick ? 'quick' : id;
+  return { ids, id, term, query: '@plugin:' + term, themes: local?.themes };
+}
 
 async function visit(page, url) {
   const response = await page.goto(url);
@@ -106,34 +124,66 @@ async function checkDocs(page, root) {
   await follow(page, stable, '/zh-cn/');
 }
 
-async function checkHub(page, root) {
+async function checkHub(page, root, { ids, id, term, query, themes }) {
+  await page.setViewportSize({ width: 375, height: 812 });
   await visit(page, root + '/zh-cn/plugins/');
   const search = page.getByRole('searchbox', { name: '搜索插件' });
   const results = page.getByRole('list', { name: '符合条件的插件' });
-  const quick = results.getByRole('link', { name: '快捷命令', exact: true });
-  const studio = results.getByRole('link', { name: 'Studio 主题', exact: true });
-  await studio.waitFor();
+  const paths = await results
+    .locator('a.plugin-card-link')
+    .evaluateAll((links) => links.map((link) => link.pathname));
+  assert.deepEqual(paths.sort(), ids.map((key) => '/zh-cn/plugins/' + key + '/').sort());
+  const path = '/zh-cn/plugins/' + id + '/';
+  const detail = results.locator('a.plugin-card-link[href="' + path + '"]');
+  const name = (await detail.innerText()).trim();
+  const entry = await detail.evaluate((link) =>
+    JSON.parse(link.closest('[data-search-entry]').dataset.searchEntry),
+  );
+  assert.equal(entry.id, id);
   await page.keyboard.press('/');
   await page.waitForFunction(() => document.activeElement?.id === 'plugin-search');
-  for (const term of ['quick', '@plugin:quick']) {
-    await search.fill(term);
-    await page.waitForFunction((q) => new URLSearchParams(location.search).get('q') === q, term);
-    await quick.waitFor();
+  for (const text of [term, query]) {
+    await search.fill(text);
+    await page.waitForFunction((q) => new URLSearchParams(location.search).get('q') === q, text);
+    await detail.waitFor();
   }
-  await studio.waitFor({ state: 'hidden' });
-  await results.getByText('Quick Commands', { exact: true }).waitFor();
-  await page
-    .getByRole('navigation', { name: '插件类别' })
-    .getByRole('link', { name: '效率工具' })
-    .click();
+  if (id === quickId) {
+    assert.equal(name, '快捷命令');
+    await results.locator('a[href$="/plugins/studio-themes/"]').waitFor({ state: 'hidden' });
+    await results.getByText('Quick Commands', { exact: true }).waitFor();
+  }
+  const examples = page.locator('[data-search-example]');
+  assert.equal(await examples.count(), 3);
+  for (const example of await examples.all()) {
+    const text = await example.getAttribute('data-search-example');
+    assert.equal(new URL(await example.getAttribute('href'), root).searchParams.get('q'), text);
+    const box = await example.boundingBox();
+    assert.ok(
+      box.height >= 40 && box.width >= 40 && box.x + box.width <= 375,
+      'Search example clipped: ' + text,
+    );
+    await page.locator('select[name=runtime]').selectOption(entry.runtime);
+    await example.click();
+    assert.equal(await example.getAttribute('aria-current'), 'true');
+    assert.equal(await page.locator('select[name=runtime]').inputValue(), '');
+    assert.equal(await search.inputValue(), text);
+    await detail.waitFor();
+  }
+  await page.locator('[data-category="' + entry.category + '"]').click();
   const tag = page.getByRole('combobox', { name: '按标签筛选' });
   const runtime = page.getByRole('combobox', { name: '按运行时筛选' });
-  await tag.selectOption('commands');
-  await runtime.selectOption('frontend');
-  const filters = { q: '@plugin:quick', category: 'workflow', tag: 'commands', runtime: 'frontend' };
+  if (entry.tags.length) await tag.selectOption(entry.tags[0]);
+  await runtime.selectOption(entry.runtime);
+  await search.fill(query);
+  const filters = {
+    q: query,
+    category: entry.category,
+    tag: entry.tags[0] ?? '',
+    runtime: entry.runtime,
+  };
   await page.waitForFunction((expected) => {
     const params = new URLSearchParams(location.search);
-    return Object.entries(expected).every(([key, value]) => params.get(key) === value);
+    return Object.entries(expected).every(([key, value]) => (params.get(key) ?? '') === value);
   }, filters);
   await page.reload();
   await page.waitForFunction(
@@ -144,11 +194,9 @@ async function checkHub(page, root) {
       document.querySelector('select[name="runtime"]')?.value === runtime,
     filters,
   );
-
-  await page.setViewportSize({ width: 375, height: 812 });
   await noOverflow(page);
-  await follow(page, quick, '/zh-cn/plugins/quick-commands/');
-  await page.getByRole('heading', { level: 1, name: '快捷命令' }).waitFor();
+  await follow(page, detail, path);
+  assert.equal((await page.locator('h1').innerText()).trim(), name);
   await page.getByRole('heading', { name: '在 Tunnelde 中安装' }).waitFor();
   const manifest = page.getByRole('link', { name: '发布清单' });
   await manifest.waitFor();
@@ -164,18 +212,30 @@ async function checkHub(page, root) {
   const navigation = page.getByRole('navigation', { name: '插件市场导航' });
   await follow(page, navigation.getByRole('link', { name: '主题', exact: true }), '/zh-cn/themes/');
   const palettes = page.getByRole('region', { name: 'Studio 主题配色' });
-  await palettes.getByText('浅色', { exact: true }).first().waitFor();
-  await palettes.getByText('深色', { exact: true }).first().waitFor();
+  if (ids.includes(studioId)) {
+    await palettes.locator('.theme-palette').first().waitFor();
+    if (themes) {
+      assert.equal(await palettes.locator('.theme-palette').count(), themes.length);
+      for (const appearance of new Set(themes.map((theme) => theme.appearance))) {
+        await palettes
+          .getByText(appearance === 'light' ? '浅色' : '深色', { exact: true })
+          .first()
+          .waitFor();
+      }
+    }
+  } else {
+    assert.equal(await palettes.count(), 0);
+    await page.locator('.theme-intro a[href="/zh-cn/plugins/"]').waitFor();
+  }
   await noOverflow(page);
 }
 
-export async function checkLibrary(page, roots) {
+export async function checkLibrary(page, roots, catalog) {
   const initialViewport = page.viewportSize();
   try {
     await page.setViewportSize({ width: 1280, height: 900 });
     await checkDocs(page, roots.docs);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await checkHub(page, roots.hub);
+    await checkHub(page, roots.hub, catalog);
   } finally {
     if (initialViewport) await page.setViewportSize(initialViewport);
   }

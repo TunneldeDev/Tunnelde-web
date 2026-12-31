@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { langs, tag, names, sourceLocale } from '../packages/ui/languages.mjs';
 
-export async function checkLanguages(page, roots, live) {
+export async function checkLanguages(page, roots, live, { id, term, query }) {
   const before = page.viewportSize();
   const start = roots.docs + '/en-us/guide/terminal/';
   await page.setViewportSize({ width: 390, height: 844 });
@@ -29,18 +29,24 @@ export async function checkLanguages(page, roots, live) {
   await page.locator('[data-theme-choice=system]').waitFor();
   assert.equal(await page.locator('#td-languages').isVisible(), false);
   await page.keyboard.press('Escape');
+  const listing = '/plugins/?q=' + encodeURIComponent(term);
   if (roots.docs.startsWith('https://docs.tunnelde.dev')) {
-    await page.goto(roots.hub + '/plugins/?q=quick');
-    await page.waitForURL(roots.hub + '/de-de/plugins/?q=quick');
-  }
-  await page.goto(roots.hub + '/de-de/plugins/?q=%40plugin%3Aquick&category=workflow');
+    await page.goto(roots.hub + listing);
+    await page.waitForURL(roots.hub + '/de-de' + listing);
+  } else await page.goto(roots.hub + '/de-de' + listing);
+  const path = '/plugins/' + id + '/';
+  const card = (lang) => page.locator('a.plugin-card-link[href="/' + lang + path + '"]');
+  const category = await card('de-de').evaluate(
+    (link) => JSON.parse(link.closest('[data-search-entry]').dataset.searchEntry).category,
+  );
+  await page.goto(roots.hub + '/de-de/plugins/?' + new URLSearchParams({ q: query, category }));
   await chooser.click();
   await page.locator('[data-language=fr-fr]').click();
   await page.waitForURL(
-    (url) => url.pathname === '/fr-fr/plugins/' && url.searchParams.get('q') === '@plugin:quick',
+    (url) => url.pathname === '/fr-fr/plugins/' && url.searchParams.get('q') === query,
   );
-  await page.locator('[href="/fr-fr/plugins/quick-commands/"]').first().waitFor();
-  assert.equal(new URL(page.url()).searchParams.get('category'), 'workflow');
+  await card('fr-fr').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('category'), category);
 
   const terminalSequences = new Map();
   for (const lang of langs) {
@@ -51,7 +57,10 @@ export async function checkLanguages(page, roots, live) {
     const body = (await page.locator('.doc-prose p').first().innerText()).trim();
     if (lang !== 'en-us') assert.notEqual(body, english, doc);
     const cells = (await page.locator('.doc-prose table td').allInnerTexts()).map((s) => s.trim());
-    terminalSequences.set(lang, cells.filter((cell) => /^(?:Ctrl|Escape)\+\S/.test(cell)));
+    terminalSequences.set(
+      lang,
+      cells.filter((cell) => /^(?:Ctrl|Escape)\+\S/.test(cell)),
+    );
     if (lang !== 'en-us' && lang !== 'zh-cn') await page.locator('.doc-note a[hreflang]').waitFor();
     await page.keyboard.press('/');
     const input = page.locator('#doc-finder input');
@@ -64,19 +73,22 @@ export async function checkLanguages(page, roots, live) {
     const hub = roots.hub + '/' + lang + '/plugins/';
     await page.goto(hub);
     const search = page.locator('#plugin-search');
-    const result = page.locator('a.plugin-card-link[href="/' + lang + '/plugins/quick-commands/"]');
-    const name = await result.innerText();
-    for (const query of [name, '@plugin:quick']) {
-      await search.fill(query);
+    const result = card(lang);
+    const name = (await result.innerText()).trim();
+    for (const value of [name, term, query]) {
+      await search.fill(value);
       await result.waitFor();
       await page.waitForFunction(
-        (value) => new URLSearchParams(location.search).get('q') === value,
-        query,
+        (text) => new URLSearchParams(location.search).get('q') === text,
+        value,
       );
     }
     if (!live || lang === 'ja-jp') {
       await result.click();
-      await page.locator('.readme-body p').first().waitFor();
+      if (!(await page.locator('.readme').evaluate((el) => el.open)))
+        await page.locator('.readme summary').click();
+      await page.locator('.readme-body').waitFor();
+      assert.ok((await page.locator('.readme-body').innerText()).trim());
       assert.equal((await page.locator('h1').innerText()).trim(), name.trim());
     }
     if (!live || lang === 'ko-kr') {

@@ -14,6 +14,8 @@ const screens = all('.demo-scene');
 const canvas = get('.demo-canvas');
 const icons = all<SVGElement>('.demo-icons svg');
 const zoom = get<HTMLDialogElement>('#zoom');
+const zoomButton = get<HTMLButtonElement>('.story-zoom');
+const shots = all<HTMLImageElement>('#zoom img');
 const framed = get('.demo-window');
 const lowMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 900px)');
@@ -49,6 +51,7 @@ function change(index: number) {
   endPlayback();
   stage.dataset.direction = step > index ? 'back' : 'next';
   step = index;
+  zoomButton.hidden = !shots[index];
   stage.style.setProperty('--chapter', glow[index]);
   stage.style.setProperty('--chapter-dark', ink[index]);
   track.style.setProperty('--step', String(index));
@@ -363,7 +366,6 @@ tabs.forEach((tab, i) => {
     seek(next);
   });
 });
-const shots = all<HTMLImageElement>('#zoom img');
 const viewer = get('.zoom-view');
 const resize = get<HTMLButtonElement>('.zoom-resize');
 function enlarge(active: boolean, point?: MouseEvent) {
@@ -379,7 +381,7 @@ function enlarge(active: boolean, point?: MouseEvent) {
     viewer.focus({ preventScroll: true });
   }
 }
-get('.story-zoom').addEventListener('click', () => {
+zoomButton.addEventListener('click', () => {
   shots.forEach((shot, i) => (shot.hidden = i !== step));
   get('.zoom-title').textContent = shots[step].alt;
   zoom.showModal();

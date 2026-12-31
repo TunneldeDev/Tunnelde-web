@@ -47,6 +47,7 @@
   "Browse and manage remote files": "원격 파일 탐색 및 관리",
   "Browse by category": "카테고리별로 보기",
   "Browse plugins": "플러그인 둘러보기",
+  "Browse plugins for your SSH workspace. Check compatibility and permissions before you install.": "SSH 작업 공간에 사용할 플러그인을 찾아보세요. 설치하기 전에 호환성과 필요한 권한을 확인하세요.",
   "Browse plugins · Tunnelde": "플러그인 둘러보기 · Tunnelde",
   "Build a plugin": "플러그인 개발",
   "Build and test": "빌드 및 테스트",

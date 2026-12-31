@@ -47,6 +47,7 @@
   "Browse and manage remote files": "瀏覽和管理遠端檔案",
   "Browse by category": "依類別瀏覽",
   "Browse plugins": "瀏覽插件",
+  "Browse plugins for your SSH workspace. Check compatibility and permissions before you install.": "為 SSH 工作區挑選插件，安裝前請確認相容性與所需權限。",
   "Browse plugins · Tunnelde": "瀏覽插件 · Tunnelde",
   "Build a plugin": "建立插件",
   "Build and test": "建置與測試",

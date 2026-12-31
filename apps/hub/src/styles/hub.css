@@ -15,7 +15,7 @@
 }
 .hub-nav { border-bottom: 1px solid var(--line); background: var(--bg); }
 .hub-nav-inner { display: flex; min-height: 53px; align-items: stretch; gap: clamp(14px, 5vw, 52px); }
-.hub-brand { display: flex; align-items: center; gap: 7px; color: var(--accent); font-weight: 800; }
+.hub-brand { display: flex; flex: none; align-items: center; gap: 7px; color: var(--accent); font-weight: 800; }
 .hub-nav nav { display: flex; align-items: stretch; gap: clamp(12px, 4vw, 32px); }
 .hub-nav nav a { display: inline-flex; align-items: center; padding: 4px 0; color: var(--muted); font-size: .88rem; font-weight: 710; border-bottom: 2px solid transparent; }
 .hub-nav nav a:hover { color: var(--text); }
@@ -101,6 +101,7 @@
 .hub .plugin-grid > li { min-width: 0; }
 .hub .plugin-card {
   display: grid;
+  overflow-wrap: anywhere;
   height: 100%;
   gap: 12px;
   grid-template-rows: auto 1fr auto auto;
@@ -112,6 +113,7 @@
   background: var(--surface);
   transition: border-color .15s, background-color .15s;
 }
+.hub .plugin-card > * { min-width: 0; }
 .hub .plugin-card:hover { border-color: color-mix(in srgb, var(--line) 54%, var(--accent)); }
 .hub .plugin-card-head { display: flex; align-items: start; gap: 12px; }
 .hub .plugin-card-title { flex: 1; min-width: 0; }

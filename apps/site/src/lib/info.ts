@@ -1,3 +1,4 @@
+import { quick } from '../../../hub/src/lib/catalog';
 import {href, local,type Lang} from '@tunnelde/ui/links';
 import {choose,source} from './site';
 export const infoRoutes=['community','security','privacy','blog'] as const;
@@ -38,7 +39,7 @@ export function info(lang:Lang) {
     intro:t('几条能在下一次远程连接时用上的操作技巧。','Practical tips for your next remote session.'),
     rows:[
       [t('不切窗口，也能管理远端文件','Manage remote files without switching windows'),t('从当前主机打开文件管理器，拖动文件面板与终端并排显示。传输过程中，可以在状态栏查看后台任务的进度。','Open the file manager for your host and drag it beside the terminal. Check background tasks in the status bar to follow a transfer.'),href('docs',lang,'guide/files'),t('文件操作指南','File browser guide')],
-      [t('常用命令先插入，再检查','Insert a command before running it'),t('通过 Quick Commands 把命令插入选定终端。先核对目标主机、路径和参数，再按回车运行。','Use Quick Commands to insert text into the selected terminal. Check the target host, path and arguments before pressing Enter.'),href('hub',lang,'plugins/quick-commands'),'Quick Commands'],
+      ...(quick ? [[t('常用命令先插入，再检查','Insert a command before running it'),t('通过 Quick Commands 把命令插入选定终端。先核对目标主机、路径和参数，再按回车运行。','Use Quick Commands to insert text into the selected terminal. Check the target host, path and arguments before pressing Enter.'),href('hub',lang,'plugins/' + quick.id),'Quick Commands']] : []),
       [t('用本地转发预览远端站点','Preview a remote site on localhost'),t('创建本地转发，绑定回环地址，填入远端实际监听的主机与端口。启动后，用浏览器访问刚才选择的本地端口。','Bind a local forward to loopback and enter the remote service host and port. Start the forward, then open the chosen local port in your browser.'),href('docs',lang,'guide/network-storage'),t('网络与转发指南','Networking guide')],
     ]
   }

@@ -14,6 +14,7 @@ function enableSearch(catalog: HTMLElement) {
   const shortcut = form.querySelector<HTMLElement>('[data-shortcut]')!;
   const resetButtons = [...catalog.querySelectorAll<HTMLButtonElement>('[data-reset-filters]')];
   const categoryLinks = [...catalog.querySelectorAll<HTMLAnchorElement>('[data-category]')];
+  const examples = [...catalog.querySelectorAll<HTMLAnchorElement>('[data-search-example]')];
   const results = [...catalog.querySelectorAll<HTMLElement>('[data-search-entry]')].map((element) => ({
     element, entry: JSON.parse(element.dataset.searchEntry ?? '{}') as SearchEntry,
   }));
@@ -44,6 +45,11 @@ function enableSearch(catalog: HTMLElement) {
     if (search.value !== state.q) search.value = state.q;
     tag.value = state.tag;
     runtime.value = state.runtime;
+    for (const example of examples) {
+      if (!state.category && !state.tag && !state.runtime && state.q === example.dataset.searchExample)
+        example.setAttribute('aria-current', 'true');
+      else example.removeAttribute('aria-current');
+    }
     for (const link of categoryLinks) {
       const category = link.dataset.category ?? '';
       if (category === state.category) link.setAttribute('aria-current', 'true');
@@ -107,8 +113,9 @@ function enableSearch(catalog: HTMLElement) {
       update({ ...state, tag: hubTag });
     }
     if (searchExample !== undefined) {
-      search.focus();
-      update({ ...state, q: searchExample });
+      // Match the link's standalone search even when a previous filter excludes the example.
+      editing = false;
+      update({ ...emptyState, q: searchExample });
     }
   });
   document.addEventListener('keydown', (event) => {

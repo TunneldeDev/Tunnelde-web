@@ -30,7 +30,17 @@ export function supportingFiles(pins, entries) {
       file: 'tunnelde-plugin.json', sha256: pin.sha256 });
   }
   const quick = entries.find(({ id }) => id === quickId);
-  if (!quick || !Object.hasOwn(pins.manifests, studioId)) throw new Error('Missing featured Hub packages');
+  const readmes = pins.quickReadmes;
+  if (
+    readmes !== undefined &&
+    (!readmes ||
+      typeof readmes !== 'object' ||
+      Array.isArray(readmes) ||
+      Object.keys(readmes).length !== (quick ? readmeLocales.length : 0))
+  ) {
+    throw new Error('Invalid Quick Commands README coverage');
+  }
+  if (!quick) return sources;
   for (const lang of readmeLocales) {
     const sha256 = pins.quickReadmes?.[lang];
     if (!matchesDigest(sha256)) throw new Error('Invalid Quick Commands README pin: ' + lang);

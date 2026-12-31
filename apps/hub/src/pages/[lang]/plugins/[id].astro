@@ -10,13 +10,13 @@ import {
   originalName,
   pluginName,
   plugins,
-  quickReadmes,
+  snapshot,
   translate,
   type Plugin,
 } from '../../../lib/catalog';
 import { translation } from '@tunnelde/ui/dictionary';
 import { localizeProse } from '@tunnelde/ui/prose';
-import { renderReadme } from '../../../lib/markdown.mjs';
+import { publisherReadme } from '../../../lib/markdown.mjs';
 import { usage } from '../../../lib/usage';
 import '../../../styles/detail.css';
 
@@ -34,13 +34,8 @@ const quick = plugin.id === 'quick-commands';
 const studio = plugin.id === 'studio-themes';
 const repo = 'https://github.com/' + plugin.repository;
 const revision = manifestRevisions[plugin.id];
-const source = quick && lang.startsWith('zh-') ? 'zh-cn' : 'en-us';
-const readme = quick ? quickReadmes[source] : plugin.readme;
-const original = renderReadme(
-  readme.replace(/^# [^\r\n]+\r?\n*/, ''),
-  repo + '/blob/' + revision + '/README.md',
-);
-const readmeHtml = localizeProse(original, source, lang, translation);
+const { source, html } = publisherReadme(plugin, lang, snapshot);
+const readmeHtml = localizeProse(html, source, lang, translation);
 const startingPoint = Object.hasOwn(usage, plugin.id) ? usage[plugin.id] : undefined;
 ---
 

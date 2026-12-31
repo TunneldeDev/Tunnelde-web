@@ -7,7 +7,7 @@ import { checkDeployment } from './browser-live.mjs';
 import { checkLanguages } from './browser-languages.mjs';
 import { checkMotion } from './browser-motion.mjs';
 import { checkTouch } from './browser-touch.mjs';
-import { checkLibrary } from './browser-library.mjs';
+import { checkLibrary, catalogFixture } from './browser-library.mjs';
 
 async function checkFilm(page, requests) {
   await page.goto(roots.site + '/');
@@ -156,7 +156,7 @@ async function checkNavigation(page) {
   }
 }
 
-async function audit(page) {
+async function audit(page, catalog) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 840 });
   for (const mode of ['dark', 'light']) {
@@ -167,7 +167,7 @@ async function audit(page) {
       ['docs', 'zh-cn/'],
       ['docs', 'en-us/guide/terminal/'],
       ['hub', 'zh-cn/plugins/'],
-      ['hub', 'en-us/plugins/quick-commands/'],
+      ['hub', 'en-us/plugins/' + catalog.id + '/'],
       ['hub', 'zh-cn/themes/'],
     ]) {
       const url = roots[site] + '/' + path;
@@ -193,6 +193,7 @@ if (live) {
   for (const origin of Object.values(roots)) assert.match(origin, /^https:\/\//);
   console.log('Checking published sites', roots);
 }
+const catalog = await catalogFixture(live);
 const browser = await chromium.launch({
   channel: process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
 });
@@ -211,9 +212,12 @@ try {
       ['Navigation, downloads and 404', () => checkNavigation(page)],
       ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
-      ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots)],
-      ['Languages, translated pages and mobile matrix', () => checkLanguages(page, roots, live)],
-      ['Accessibility', () => audit(page)],
+      ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots, catalog)],
+      [
+        'Languages, translated pages and mobile matrix',
+        () => checkLanguages(page, roots, live, catalog),
+      ],
+      ['Accessibility', () => audit(page, catalog)],
     ]) {
       console.log(name);
       await run();

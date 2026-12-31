@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { maxSourceBytes } from './github.mjs';
-import { matchesDigest, matchesId, registryFile, supportingFiles, studioId } from './pins.mjs';
+import { matchesDigest, matchesId, registryFile, supportingFiles, quickId, studioId } from './pins.mjs';
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const version = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -104,23 +104,11 @@ export function validateManifest(source, entry) {
   return manifest;
 }
 
-/**
- * @returns {{entries: RegistryEntry[], themes: Theme[], permissions: Record<string, string[]>,
- * manifestRevisions: Record<string, string>,
- * quickReadmes: {'en-us': string, 'zh-cn': string}}}
- */
-export function verifySnapshot(sources, pins) {
-  check(record(sources), 'sources');
-  const entries = verifyRegistry(sources.registry, pins);
-  const targets = supportingFiles(pins, entries);
-  check(Object.keys(sources).length === targets.length + 1, 'sources');
-  for (const target of targets) verifySource(sources[target.key], target);
-  const manifests = new Map(entries.map((entry) => [entry.id, validateManifest(sources['manifest/' + entry.id], entry)]));
-  const studio = manifests.get(studioId);
+function studioPalettes(studio) {
   check(Array.isArray(studio.themes) && studio.themes.length > 0 && studio.themes.length <= 32,
     'studio-themes.palettes');
   const themeIds = new Set();
-  const themes = studio.themes.map(({ id, name, appearance, accent, colors }) => {
+  return studio.themes.map(({ id, name, appearance, accent, colors }) => {
     check(string(id, 80) && slug.test(id) && !themeIds.has(id) && string(name, 120)
       && ['dark', 'light'].includes(appearance) && color.test(accent) && record(colors), 'theme palette');
     themeIds.add(id);
@@ -131,11 +119,30 @@ export function verifySnapshot(sources, pins) {
     }
     return { id, name, appearance, accent, colors: palette };
   });
+}
+
+/**
+ * @returns {{entries: RegistryEntry[], themes: Theme[], permissions: Record<string, string[]>,
+ * manifestRevisions: Record<string, string>,
+ * quickReadmes?: {'en-us': string, 'zh-cn': string}}}
+ */
+export function verifySnapshot(sources, pins) {
+  check(record(sources), 'sources');
+  const entries = verifyRegistry(sources.registry, pins);
+  const targets = supportingFiles(pins, entries);
+  check(Object.keys(sources).length === targets.length + 1, 'sources');
+  for (const target of targets) verifySource(sources[target.key], target);
+  const manifests = new Map(
+    entries.map((entry) => [entry.id, validateManifest(sources['manifest/' + entry.id], entry)]),
+  );
+  const studio = manifests.get(studioId);
   return {
     entries,
-    themes,
+    themes: studio ? studioPalettes(studio) : [],
     permissions: Object.fromEntries([...manifests].map(([id, manifest]) => [id, manifest.permissions])),
     manifestRevisions: Object.fromEntries(entries.map(({ id }) => [id, pins.manifests[id].commit])),
-    quickReadmes: { 'en-us': sources['quickReadme/en-us'], 'zh-cn': sources['quickReadme/zh-cn'] },
+    quickReadmes: manifests.has(quickId)
+      ? { 'en-us': sources['quickReadme/en-us'], 'zh-cn': sources['quickReadme/zh-cn'] }
+      : undefined,
   };
 }

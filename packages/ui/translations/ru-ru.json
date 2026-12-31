@@ -47,6 +47,7 @@
   "Browse and manage remote files": "Просматривайте и управляйте удалёнными файлами",
   "Browse by category": "Просмотреть по категориям",
   "Browse plugins": "Просмотреть плагины",
+  "Browse plugins for your SSH workspace. Check compatibility and permissions before you install.": "Найдите плагины для рабочей среды SSH. Перед установкой проверьте совместимость и необходимые разрешения.",
   "Browse plugins · Tunnelde": "Просмотреть плагины · Tunnelde",
   "Build a plugin": "Разработать плагин",
   "Build and test": "Сборка и тестирование",

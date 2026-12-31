@@ -14,6 +14,7 @@ import {
   ZoomOut,
 } from '@lucide/astro';
 import { type Lang, href, local } from '@tunnelde/ui/links';
+import { pluginById, quick } from '../../../hub/src/lib/catalog';
 import { choose } from '../lib/site';
 import DemoScreen from './DemoScreen.astro';
 import '../styles/story.css';
@@ -22,6 +23,10 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = choose(lang);
+// The static marketplace screenshot shows these five listings.
+const showMarketplace = ['file-icons', 'file-previews', 'prettier', 'sshfs', 'sshfs-lite'].every(
+  pluginById,
+);
 const examples = [
   [
     'ssh-terminal',
@@ -60,11 +65,16 @@ const examples = [
     'plugins',
     PanelsTopLeft,
     t('插件市场', 'Plugins'),
-    t('保存常用命令', 'Keep commands handy'),
-    t(
-      '搜索 Quick Commands，查看插件来源和权限。安装并授权后，就能在选定的终端里运行常用命令。',
-      'Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.',
-    ),
+    quick ? t('保存常用命令', 'Keep commands handy') : t('审查插件权限', 'Review plugin permissions'),
+    quick
+      ? t(
+          '搜索 Quick Commands，查看插件来源和权限。安装并授权后，就能在选定的终端里运行常用命令。',
+          'Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.',
+        )
+      : t(
+          '启动前，请查看插件申请的权限及运行时提示。',
+          'Review the requested permissions and any runtime prompt before starting the plugin.',
+        ),
     'plugins',
   ],
 ] as const;
@@ -167,17 +177,19 @@ const examples = [
       role="region"
       aria-label={t('点按图片放大，滚动查看细节', 'Tap to zoom and scroll to pan')}
     >
-      {examples.map(([id, , label]) => (
-        <img
-          hidden
-          draggable="false"
-          width="1920"
-          height="1200"
-          loading="lazy"
-          src={'/media/' + id + '.webp'}
-          alt={'Tunnelde · ' + label}
-        />
-      ))}
+      {examples
+        .filter(([id]) => id !== 'plugins' || showMarketplace)
+        .map(([id, , label]) => (
+          <img
+            hidden
+            draggable="false"
+            width="1920"
+            height="1200"
+            loading="lazy"
+            src={'/media/' + id + '.webp'}
+            alt={'Tunnelde · ' + label}
+          />
+        ))}
     </div>
   </dialog>
 </section>
