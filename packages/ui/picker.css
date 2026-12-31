@@ -75,6 +75,8 @@
   .td-options {
     right: max(16px, env(safe-area-inset-right));
     top: calc(100% + 4px);
+    max-height: calc(100svh - var(--header-height) - 18px - env(safe-area-inset-bottom));
+    scrollbar-width: thin;
   }
   .td-options > * {
     min-height: 46px;

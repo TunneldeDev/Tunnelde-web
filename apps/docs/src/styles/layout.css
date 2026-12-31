@@ -493,6 +493,9 @@
   .doc-version div {
     width: 227px;
     left: auto;
+    max-height: calc(100svh - var(--header-height) - 52px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   #doc-tree {
     display: none;
@@ -501,7 +504,7 @@
     inset-inline: 0;
     margin: 0;
     padding: 0 var(--edge) 28px;
-    max-height: calc(100dvh - var(--header-height) - 52px);
+    max-height: calc(100svh - var(--header-height) - 52px - env(safe-area-inset-bottom));
     background: var(--bg);
     border-bottom: 1px solid var(--line);
     box-shadow: 0 15px 24px #04091230;

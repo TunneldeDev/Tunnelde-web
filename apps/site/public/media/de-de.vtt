@@ -25,7 +25,7 @@ Remotedesktop und Terminal
 in Tabs nebeneinander.
 
 00:00:16.590 --> 00:00:18.610
-Atlas suchen und doppelt anklicken.
+Atlas suchen, per Doppelklick verbinden.
 
 00:00:18.750 --> 00:00:21.430
 Remote-Dateien im SSH-Terminal auflisten.
@@ -35,12 +35,12 @@ Das Archiv per SFTP
 auf den Server ziehen.
 
 00:00:24.600 --> 00:00:27.350
-Unter „Allgemein“: Beim Schließen
-im Infobereich bleiben.
+In „Allgemein“ aktivieren:
+Beim Schließen im Tray bleiben.
 
 00:00:27.420 --> 00:00:30.920
 Das Fenster schließen.
-Die Übertragung läuft weiter.
+Die Übertragung läuft bis zum Ende weiter.
 
 00:00:31.180 --> 00:00:33.160
 Vier Leistungsdiagramme im Blick.
@@ -83,7 +83,7 @@ Quick Commands suchen
 und die Details öffnen.
 
 00:01:01.120 --> 00:01:03.390
-Befehle speichern, per Klick ausführen.
+Häufige Befehle speichern, per Klick ausführen.
 
 00:01:03.510 --> 00:01:05.920
 Die Archivgröße im Terminal prüfen.

@@ -25,8 +25,8 @@ Bureau à distance et terminal
 dans des onglets côte à côte.
 
 00:00:16.590 --> 00:00:18.610
-Atlas : double-cliquez
-pour vous connecter.
+Trouvez Atlas.
+Double-clic pour se connecter.
 
 00:00:18.750 --> 00:00:21.430
 Listez les fichiers distants
@@ -37,15 +37,15 @@ Glissez l’archive vers le serveur
 distant via SFTP.
 
 00:00:24.600 --> 00:00:27.350
-Dans « Général » :
-rester en zone de notification.
+Dans « Général », activez
+« Rester en zone de notification ».
 
 00:00:27.420 --> 00:00:30.920
 Fermez la fenêtre :
 le transfert ira jusqu’au bout.
 
 00:00:31.180 --> 00:00:33.160
-Quatre graphiques de suivi à la fois.
+Quatre graphiques de performance à la fois.
 
 00:00:33.220 --> 00:00:34.940
 Survolez un pic de charge CPU.
@@ -79,15 +79,15 @@ L’espace de travail s’inspire
 de GitHub et de VS Code.
 
 00:00:55.910 --> 00:00:57.970
-Marché des plugins : barre latérale.
+Ouvrez le marché dans la barre latérale.
 
 00:00:58.030 --> 00:01:00.950
 Cherchez Quick Commands
 et ouvrez sa fiche.
 
 00:01:01.120 --> 00:01:03.390
-Enregistrez vos commandes,
-lancez-les en un clic.
+Gardez vos commandes usuelles.
+Un clic les lance.
 
 00:01:03.510 --> 00:01:05.920
 Taille de l’archive dans le terminal.
@@ -103,8 +103,8 @@ avec Common File Previews.
 Syntax Highlighting colore le code.
 
 00:01:14.050 --> 00:01:16.900
-Alt + Maj + F lance Prettier
-pour formater le fichier.
+Alt + Maj + F pour formater
+le fichier avec Prettier.
 
 00:01:17.100 --> 00:01:20.180
 Terminal, graphiques et fichiers

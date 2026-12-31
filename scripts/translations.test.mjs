@@ -106,16 +106,17 @@ test('prose localization can reorder links and commands but cannot invent markup
 });
 
 test('reviewed translations preserve technical identifiers and avoid obvious machine artifacts',()=>{
-  const terms = /\b(?:Tunnelde(?:Dev)?|SSHFS|SFTP|SSH|RDP|VNC|TELNET|HTTPS?|JSONC?|WebView2|MCP|API|SDK|RPC|UTF-(?:8|16)|SHA-256|IPv[46]|macOS|Windows|Linux|shfmt|Node.js)\b/g;
+  const names = json('scripts/translation-terms.json');
+  const terms = new RegExp('\\b(?:' + names.map(RegExp.escape).join('|') + ')\\b', 'g');
   for (const lang of langs) {
     const dict = json('apps/docs/translations/'+lang+'.json');
     const bad = [];
     for (const [source,value] of Object.entries(dict)) {
       for (const term of source.match(terms) ?? []) {
-        if (!value.toLowerCase().includes(term.toLowerCase())) bad.push([source,term,value]);
+        if (!value.includes(term)) bad.push([source, term, value]);
       }
     }
-    assert.ok(bad.length < (lang==='ja-jp'||lang==='ko-kr' ? 260 : 100), lang+' technical term loss '+bad.length);
+    assert.deepEqual(bad, [], lang + ' missing technical identifiers');
     assert.equal(Object.values(dict).filter(value=>/移民|immigration|移民规则|移住ガイド/.test(value)).length,0,lang+' obvious migration mistranslations');
   }
 });

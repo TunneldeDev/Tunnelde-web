@@ -1,6 +1,62 @@
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 
+async function checkCompactMenus(page) {
+  await page.goto(roots.docs + '/de-de/guide/terminal/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      ([w, h]) =>
+        innerWidth === w &&
+        innerHeight === h &&
+        visualViewport.width === w &&
+        visualViewport.height === h,
+      [width, height],
+    );
+    for (const [control, panel] of [
+      ['#td-lang', '#td-languages'],
+      ['#td-theme', '#td-theme + .td-options'],
+      ['#td-menu', '#td-links'],
+      ['#doc-menu', '#doc-tree'],
+      ['.doc-version summary', '.doc-version div'],
+    ]) {
+      await page.locator(control).tap();
+      const menu = page.locator(panel);
+      await menu.waitFor();
+      const geometry = await menu.evaluate(async (el) => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const { x, y, width, height, right, bottom } = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        return {
+          x,
+          y,
+          right,
+          bottom,
+          overflow: el.scrollWidth - el.clientWidth,
+          hit: el.contains(hit),
+        };
+      });
+      assert.ok(
+        geometry.x >= 0 &&
+          geometry.y >= 0 &&
+          geometry.right <= width + 1 &&
+          geometry.bottom <= height + 1 &&
+          geometry.overflow <= 1 &&
+          geometry.hit,
+        panel + ' at ' + width + '×' + height + ' ' + JSON.stringify(geometry),
+      );
+      // A bounded list must still scroll to the last choice on a short screen.
+      await menu.locator('a:visible, button:visible').last().tap({ trial: true });
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+    }
+  }
+}
+
 export async function checkTouch(browser, live) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -78,6 +134,7 @@ export async function checkTouch(browser, live) {
     await drag('.demo-window', 104, 3);
     await page.locator('#tab-ssh-terminal[aria-selected=true]').waitFor();
     assert.equal(await page.locator('.demo-canvas').evaluate((el) => el.style.translate), '');
+    await checkCompactMenus(page);
     assert.deepEqual(errors, []);
   } catch (error) {
     await page.screenshot({ path: 'test-results/touch.png' }).catch(() => {});
