@@ -105,6 +105,28 @@ test('prose localization can reorder links and commands but cannot invent markup
   assert.equal(localizeProse('<p>See <a href="https://example.org/en-us/">docs</a>.</p>','en-us','es-es',()=>undefined),'<p>See <a href="https://example.org/en-us/">docs</a>.</p>');
 });
 
+test('terminal key sequences stay literal even if the dictionary has a misleading entry', () => {
+  const keys = [
+    'Ctrl+U', 'Ctrl+K', 'Ctrl+A / Ctrl+E', 'Escape+b / Escape+f', 'Command + Backspace',
+    'Command + Delete', 'Shift+Tab', 'Ctrl+Alt+Home', 'Tab', 'Escape', 'Ctrl/Cmd+Shift+Z',
+    'Command+C/V', 'Shift+Left/Right', 'Shift+F10', 'Ctrl+W', 'Ctrl+1/Ctrl+9',
+  ];
+  for (const lang of langs) {
+    for (const key of keys) assert.equal(proseText(key, lang, () => 'incorrect'), key);
+  }
+  const html = '<p>Press <strong>Ctrl+Alt+Home</strong> to focus the toolbar.</p>';
+  const lookup = (s) =>
+    s === 'Press [1] to focus the toolbar.' ? '[1] でツールバーにフォーカスします。' : 'incorrect';
+  assert.equal(
+    localizeProse(html, 'en-us', 'ja-jp', lookup),
+    '<p><strong>Ctrl+Alt+Home</strong> でツールバーにフォーカスします。</p>',
+  );
+  assert.equal(
+    proseText('Shift+Tab moves focus.', 'de-de', () => 'Shift+Tab verschiebt den Fokus.'),
+    'Shift+Tab verschiebt den Fokus.',
+  );
+});
+
 test('reviewed translations preserve technical identifiers and avoid obvious machine artifacts',()=>{
   const names = json('scripts/translation-terms.json');
   const terms = new RegExp('\\b(?:' + names.map(RegExp.escape).join('|') + ')\\b', 'g');
@@ -112,7 +134,8 @@ test('reviewed translations preserve technical identifiers and avoid obvious mac
     const dict = json('apps/docs/translations/'+lang+'.json');
     const bad = [];
     for (const [source,value] of Object.entries(dict)) {
-      for (const term of source.match(terms) ?? []) {
+      const shapes = source.match(/\{[a-zA-Z_][a-zA-Z0-9_,:{}|?\[\]]*\}/g) ?? [];
+      for (const term of [...(source.match(terms) ?? []), ...shapes]) {
         if (!value.includes(term)) bad.push([source, term, value]);
       }
     }

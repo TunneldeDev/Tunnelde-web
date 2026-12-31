@@ -80,6 +80,7 @@ jobs:
         if: steps.sync.outcome == 'success'
         id: prose
         run: |
+          python3 -B scripts/test_translate.py
           node scripts/translation-inputs.mjs
           if ! python3 scripts/translate.py --check; then
             echo 'missing=true' >> "$GITHUB_OUTPUT"

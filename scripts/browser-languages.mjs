@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { langs, tag, names } from '../packages/ui/languages.mjs';
+import { langs, tag, names, sourceLocale } from '../packages/ui/languages.mjs';
 
 export async function checkLanguages(page, roots, live) {
   const before = page.viewportSize();
@@ -42,6 +42,7 @@ export async function checkLanguages(page, roots, live) {
   await page.locator('[href="/fr-fr/plugins/quick-commands/"]').first().waitFor();
   assert.equal(new URL(page.url()).searchParams.get('category'), 'workflow');
 
+  const terminalSequences = new Map();
   for (const lang of langs) {
     const doc = roots.docs + '/' + lang + '/guide/terminal/';
     await page.goto(doc);
@@ -49,6 +50,8 @@ export async function checkLanguages(page, roots, live) {
     const title = (await page.locator('h1').innerText()).trim();
     const body = (await page.locator('.doc-prose p').first().innerText()).trim();
     if (lang !== 'en-us') assert.notEqual(body, english, doc);
+    const cells = (await page.locator('.doc-prose table td').allInnerTexts()).map((s) => s.trim());
+    terminalSequences.set(lang, cells.filter((cell) => /^(?:Ctrl|Escape)\+\S/.test(cell)));
     if (lang !== 'en-us' && lang !== 'zh-cn') await page.locator('.doc-note a[hreflang]').waitFor();
     await page.keyboard.press('/');
     const input = page.locator('#doc-finder input');
@@ -99,6 +102,10 @@ export async function checkLanguages(page, roots, live) {
       }
       await page.setViewportSize({ width: 390, height: 844 });
     }
+  }
+  // Compare against this release's source, allowing the upstream table to evolve.
+  for (const [lang, sequences] of terminalSequences) {
+    assert.deepEqual(sequences, terminalSequences.get(sourceLocale(lang)), lang + ' terminal keys');
   }
   await page.goto(roots.docs + '/zh-cn/sdk/overview/');
   await page.locator('.doc-note a[hreflang=en-us]').waitFor();

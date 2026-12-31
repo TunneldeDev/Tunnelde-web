@@ -57,6 +57,15 @@ function segments(text) {
   return result;
 }
 
+// Key names and terminal sequences also occur as plain table cells or bold
+// text. Preserve whole combinations without suppressing the prose around them.
+const chord =
+  /(?:(?:Ctrl\/Cmd|Ctrl|Control|Cmd|Command|Alt|Option|Shift|Meta|Super|Win|Escape|Esc)\s*\+\s*)+(?:Left\/Right|C\/V|[A-Za-z0-9]|F\d{1,2}|Home|End|Tab|Space|Enter|Delete|Del|Backspace|Escape|Esc|Insert|PageUp|PageDown|Left|Right|Up|Down|[←→↑↓.,])/u;
+const keySequence = new RegExp(
+  '^(?:Escape|Tab|' + chord.source + '(?:\\s*/\\s*' + chord.source + ')*)$',
+  'u',
+);
+
 export function proseText(text, locale, lookup) {
   const leading = text.match(/^\s*/u)?.[0] ?? '';
   const trailing = text.match(/\s*$/u)?.[0] ?? '';
@@ -84,6 +93,7 @@ export function proseText(text, locale, lookup) {
         )
       )
         return s;
+      if (keySequence.test(s)) return s;
       const translated = lookup(s, locale);
       return matchesSlots(s, translated) ? translated : s;
     })
