@@ -71,7 +71,26 @@ async function checkFilm(page, requests) {
 async function checkNavigation(page) {
   await page.goto(roots.site + '/download/?from=test#td-main');
   await page.waitForURL(roots.site + '/zh-cn/download/?from=test#td-main');
+  await page.emulateMedia({ colorScheme: 'light' });
+  const html = page.locator('html');
+  assert.equal(await html.getAttribute('data-theme'), 'dark');
+  assert.equal(
+    await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(13, 17, 23)',
+  );
   await page.locator('#td-theme').click();
+  await page.locator('[data-theme-choice="system"]').click();
+  assert.equal(await html.getAttribute('data-theme'), 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.locator('#td-theme').press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await html.getAttribute('data-mode'), 'light');
+  await page.locator('#td-theme').press('Enter');
+  await page.locator('[data-theme-choice="light"][aria-pressed="true"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'td-theme');
   await page.locator('#td-lang').click();
   await page.waitForURL(roots.site + '/en-us/download/?from=test#td-main');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
@@ -96,9 +115,15 @@ async function checkNavigation(page) {
   await page.locator('#td-menu').click();
   await page.locator('#td-links').getByText('Docs', { exact: true }).click();
   await page.waitForURL(roots.docs + '/en-us/');
+  if (roots.site === 'https://tunnelde.dev')
+    assert.equal(await html.getAttribute('data-theme'), 'light');
   await page.locator('#td-menu').click();
   await page.locator('#td-links').getByText('Plugin Hub', { exact: true }).click();
   await page.waitForURL(roots.hub + '/en-us/');
+  if (roots.site === 'https://tunnelde.dev')
+    assert.equal(await html.getAttribute('data-theme'), 'light');
+  await page.locator('#td-theme').click();
+  await page.locator('[data-theme-choice="dark"]').click();
   for (const root of Object.values(roots)) {
     const missing = await page.goto(root + '/__missing__/');
     assert.equal(missing.status(), 404);
@@ -111,26 +136,32 @@ async function checkNavigation(page) {
 async function audit(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 840 });
-  for (const [site, path] of [
-    ['site', 'zh-cn/'],
-    ['site', 'en-us/features/'],
-    ['site', 'zh-cn/download/'],
-    ['docs', 'zh-cn/'],
-    ['docs', 'en-us/guide/terminal/'],
-    ['hub', 'zh-cn/plugins/'],
-    ['hub', 'en-us/plugins/quick-commands/'],
-    ['hub', 'zh-cn/themes/'],
-  ]) {
-    const url = roots[site] + '/' + path;
-    await page.goto(url);
-    await page.evaluate(() => document.fonts.ready);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    const failures = violations.filter((v) => ['critical', 'serious'].includes(v.impact));
-    assert.deepEqual(
-      failures.map((v) => [v.id, v.nodes[0].target]),
-      [],
-      url,
-    );
+  for (const mode of ['dark', 'light']) {
+    for (const [site, path] of [
+      ['site', 'zh-cn/'],
+      ['site', 'en-us/features/'],
+      ['site', 'zh-cn/download/'],
+      ['docs', 'zh-cn/'],
+      ['docs', 'en-us/guide/terminal/'],
+      ['hub', 'zh-cn/plugins/'],
+      ['hub', 'en-us/plugins/quick-commands/'],
+      ['hub', 'zh-cn/themes/'],
+    ]) {
+      const url = roots[site] + '/' + path;
+      await page.goto(url);
+      if ((await page.locator('html').getAttribute('data-theme')) !== mode) {
+        await page.locator('#td-theme').click();
+        await page.locator('[data-theme-choice="' + mode + '"]').click();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const failures = violations.filter((v) => ['critical', 'serious'].includes(v.impact));
+      assert.deepEqual(
+        failures.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
+        [],
+        url + ' ' + mode,
+      );
+    }
   }
 }
 

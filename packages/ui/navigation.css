@@ -12,8 +12,7 @@
 #td-lang {padding:0 8px}
 .td-download {margin-left:12px;border:1px solid var(--line);height:36px;padding:0 15px;gap:8px;border-radius:9px;background:var(--surface);white-space:nowrap}
 .td-download:hover {border-color:var(--accent);color:var(--accent)}
-#td-menu, .td-mobile-repo, .td-moon, [data-theme="light"] .td-sun {display:none}
-[data-theme="light"] .td-moon {display:block}
+#td-menu, .td-mobile-repo {display:none}
 .td-footer {border-top:1px solid var(--line);padding:35px 0;color:var(--muted);font-size:14px}
 .td-footer .shell {justify-content:space-between;gap:24px;flex-wrap:wrap}
 .td-footer .td-brand{font-size:18px;color:var(--text)}

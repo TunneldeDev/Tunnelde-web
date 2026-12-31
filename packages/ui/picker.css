@@ -1,0 +1,99 @@
+.td-picker {
+  position: relative;
+}
+.td-picker summary {
+  list-style: none;
+  cursor: pointer;
+}
+.td-picker summary::-webkit-details-marker {
+  display: none;
+}
+.td-picker[open] summary {
+  background: var(--raised);
+  color: var(--text);
+}
+.td-options {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 9px);
+  right: 0;
+  width: max-content;
+  min-width: 205px;
+  max-width: calc(100vw - 36px);
+  max-height: calc(100dvh - var(--header-height) - 18px);
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 3px #01040926,
+    0 14px 36px #01040933;
+}
+.td-options > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 11px;
+  color: var(--text);
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  text-align: start;
+}
+.td-options > :is(:hover, :focus-visible) {
+  background: var(--raised);
+  outline-offset: -2px;
+}
+.td-options > :is([aria-pressed='true'], [aria-current]) {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 650;
+}
+.td-check {
+  margin-left: auto;
+  visibility: hidden;
+}
+:is([aria-pressed='true'], [aria-current]) .td-check {
+  visibility: visible;
+}
+#td-theme svg {
+  display: none;
+}
+[data-mode='system'] #td-theme .td-system,
+[data-mode='light'] #td-theme .td-sun,
+:root:not([data-mode='light'], [data-mode='system']) #td-theme .td-moon {
+  display: block;
+}
+@media (max-width: 880px) {
+  .td-picker {
+    position: static;
+  }
+  .td-options {
+    right: max(16px, env(safe-area-inset-right));
+    top: calc(100% + 4px);
+  }
+  .td-options > * {
+    min-height: 46px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .td-picker[open] .td-options {
+    animation: td-options-in 0.18s cubic-bezier(0.16, 0.75, 0.2, 1);
+    transform-origin: top right;
+  }
+  @keyframes td-options-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+  .td-options > * {
+    transition:
+      background-color 0.12s,
+      color 0.12s;
+  }
+}
