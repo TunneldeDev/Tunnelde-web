@@ -91,19 +91,15 @@ function compareVersion(name, before, after) {
   if (semver.lt(after, before)) throw new Error('Refusing downgrade of ' + name);
 }
 
-function verifiedInstallers(previous, { releases, installers, incompleteInstallers }) {
-  const historical = previous?.pins?.installers;
-  const legacy = previous?.inputs?.installers;
-  const sameLegacySource = !historical && previous?.inputs?.releases === releases;
-  // Legacy schema 1 markers hold the original hashes for all previously displayed sets.
-  const pins = { ...(historical ?? previous?.inputs.installers) };
-  const incomplete = new Set(incompleteInstallers ?? []);
+function verifiedInstallers(previous, { installers, incompleteInstallers }) {
+  // Older markers hashed every release, including incomplete sets. Only an
+  // exact match for that tag proves it was already incomplete at migration.
+  const verified = previous?.pins?.installers;
+  const pins = { ...(verified ?? previous?.inputs.installers) };
+  const incomplete = new Set(incompleteInstallers);
   for (const [tag, digest] of Object.entries(installers)) {
     const partial = incomplete.has(tag);
-    if (
-      Object.hasOwn(pins, tag) &&
-      (pins[tag] !== digest || ((historical || legacy) && !sameLegacySource && partial))
-    )
+    if (Object.hasOwn(pins, tag) && (pins[tag] !== digest || (verified && partial)))
       throw new Error('Published installers changed for ' + tag);
     if (partial) delete pins[tag];
     else pins[tag] = digest;

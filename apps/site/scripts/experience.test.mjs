@@ -68,6 +68,30 @@ test('release content keeps project links and removes active HTML and external l
   assert.match(html, /<strong>New<\/strong>/);
   assert.doesNotMatch(html, /script|onerror|other\.example|<img|javascript/);
 });
+test('release notes keep project references but never provide a second installer link', () => {
+  const base = 'https://github.com/TunneldeDev/Tunnelde/';
+  for (const path of [
+    'pull/8#issuecomment-1234',
+    'issues/9',
+    'commit/abcdef0',
+    'compare/v1.2.0...v1.3.0-beta.1',
+    'releases/tag/v1.2.3',
+  ]) {
+    assert.ok(releaseNotes('[label](' + base + path + ')').includes('href="' + base + path + '"'));
+  }
+  for (const path of [
+    'releases/download/v1.2.3/file.exe',
+    'releases/latest/download/file.exe',
+    'pull/8/../../releases/download/v1.2.3/file.exe',
+    'issues/1/%2e%2e/%2e%2e/releases/download/v1.2.3/file.exe',
+    'commit/abcdef0\\..\\..\\releases\\download\\v1.2.3\\file.exe',
+    'releases/tag/v1.2.3?next=download',
+  ]) {
+    const html = releaseNotes('<a href="' + base + path + '">label</a> @author');
+    assert.match(html, /label @author/);
+    assert.doesNotMatch(html, /href=/);
+  }
+});
 test('video variants are streamable and captions share the same cue times', async () => {
   const captions = [];
   for (const lang of langs) {

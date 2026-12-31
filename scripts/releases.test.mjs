@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filenames, collect, release } from './releases.mjs';
+import { filenames, collect, release, hasCompleteInstallers } from './releases.mjs';
 import { origins, isPublicOrigin } from '../packages/ui/origins.mjs';
 
 function fake(tag = 'v1.2.3') {
@@ -70,6 +70,13 @@ test('active channels require SHA-256 while historical records may lack it', () 
   const result = collect(fake(), [older, incomplete]);
   assert.equal(result.history[1].assets.windows.digest, null);
   assert.equal(Object.hasOwn(result.history[2].assets, 'deb'), false);
+  assert.deepEqual(
+    result.history.map((row) => hasCompleteInstallers(row.assets)),
+    [true, false, false],
+  );
+  const { windows, ...rest } = result.stable.assets;
+  assert.equal(hasCompleteInstallers({ ...rest, other: windows }), false);
+  assert.equal(hasCompleteInstallers({ ...rest, windows: { digest: 'bad' } }), false);
 });
 test('a stable release remains addressable through long beta cycles', () => {
   const record = collect(

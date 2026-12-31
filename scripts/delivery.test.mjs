@@ -203,16 +203,7 @@ test('schema 1 identities migrate once and survive removals in the first build',
   );
 });
 
-test('legacy schema 1 identities reject degradation but recover an already incomplete history', () => {
-  const complete = reconcile(null, showing(historical));
-  const { schema, inputs: old, docs: oldDocs, plugins } = complete;
-  delete old.incompleteInstallers;
-  const legacy = { schema, inputs: old, docs: oldDocs, plugins };
-  assert.equal(changed(legacy, observe(showing(historical))), true);
-  assert.throws(() => changed(legacy, observe(showing(modified))), /Published installers changed/);
-  const migrated = reconcile(legacy, releases, []);
-  assert.deepEqual(migrated.pins, { installers: old.installers, plugins });
-
+test('legacy incomplete sets can recover even if unrelated release notes change during migration', () => {
   const partial = reconcile(null, showing(incomplete));
   const legacyPartial = {
     schema: partial.schema,
@@ -222,7 +213,9 @@ test('legacy schema 1 identities reject degradation but recover an already incom
   };
   delete legacyPartial.inputs.incompleteInstallers;
   assert.equal(changed(legacyPartial, observe(showing(incomplete))), true);
-  const migratedPartial = reconcile(legacyPartial, showing(incomplete));
+  const updated = showing({ ...incomplete, notes: 'New description' });
+  const migratedPartial = reconcile(legacyPartial, updated);
+  assert.throws(() => reconcile(legacyPartial, showing(withoutDeb)), /Published installers changed/);
   assert.equal(Object.hasOwn(migratedPartial.pins.installers, historical.tag), false);
   const recovered = reconcile(migratedPartial, showing(historical));
   assert.equal(recovered.pins.installers[historical.tag], recovered.inputs.installers[historical.tag]);

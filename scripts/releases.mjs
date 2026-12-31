@@ -2,28 +2,11 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import semver from 'semver';
+import { filenames, hasCompleteInstallers } from '../apps/site/src/lib/installers.mjs';
 
 const repo = 'TunneldeDev/Tunnelde';
 const releaseBase = 'https://github.com/' + repo + '/releases';
-export const filenames = Object.freeze({
-  windows: 'x64-setup.exe',
-  armMac: 'aarch64.dmg',
-  intelMac: 'x64.dmg',
-  linux: 'amd64.AppImage',
-  deb: 'amd64.deb',
-});
-const platforms = Object.keys(filenames);
-
-export function hasCompleteInstallers(assets) {
-  return (
-    !!assets &&
-    Object.keys(assets).length === platforms.length &&
-    platforms.every((platform) => {
-      const digest = assets[platform]?.digest;
-      return Object.hasOwn(assets, platform) && typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest);
-    })
-  );
-}
+export { filenames, hasCompleteInstallers };
 
 export function release(row) {
   const tag = row?.tag_name;
