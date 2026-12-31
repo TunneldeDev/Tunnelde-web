@@ -4,8 +4,19 @@ import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 async function checkCompactMenus(page) {
   await page.goto(roots.docs + '/de-de/guide/terminal/');
   await page.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[320, 568], [568, 320]]) {
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+  ]) {
     await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      ([w, h]) =>
+        innerWidth === w &&
+        innerHeight === h &&
+        visualViewport.width === w &&
+        visualViewport.height === h,
+      [width, height],
+    );
     for (const [control, panel] of [
       ['#td-lang', '#td-languages'],
       ['#td-theme', '#td-theme + .td-options'],
@@ -16,15 +27,30 @@ async function checkCompactMenus(page) {
       await page.locator(control).tap();
       const menu = page.locator(panel);
       await menu.waitFor();
-      const fits = await menu.evaluate((el) => {
+      const geometry = await menu.evaluate(async (el) => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         const { x, y, width, height, right, bottom } = el.getBoundingClientRect();
         const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-        return (
-          x >= 0 && y >= 0 && right <= innerWidth + 1 && bottom <= innerHeight + 1 &&
-          el.scrollWidth <= el.clientWidth + 1 && el.contains(hit)
-        );
+        return {
+          x,
+          y,
+          right,
+          bottom,
+          overflow: el.scrollWidth - el.clientWidth,
+          hit: el.contains(hit),
+        };
       });
-      assert.ok(fits, panel + ' is clipped or covered at ' + width + '×' + height);
+      assert.ok(
+        geometry.x >= 0 &&
+          geometry.y >= 0 &&
+          geometry.right <= width + 1 &&
+          geometry.bottom <= height + 1 &&
+          geometry.overflow <= 1 &&
+          geometry.hit,
+        panel + ' at ' + width + '×' + height + ' ' + JSON.stringify(geometry),
+      );
+      // A bounded list must still scroll to the last choice on a short screen.
+      await menu.locator('a:visible, button:visible').last().tap({ trial: true });
       await page.keyboard.press('Escape');
       await menu.waitFor({ state: 'hidden' });
     }
