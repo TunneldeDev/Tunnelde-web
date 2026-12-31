@@ -16,6 +16,29 @@
   background: #020712d9;
   backdrop-filter: blur(12px);
 }
+@media (prefers-reduced-motion: no-preference) {
+  #film[open] {
+    animation: film-open 0.32s cubic-bezier(0.16, 0.84, 0.24, 1);
+  }
+  @keyframes film-open {
+    from {
+      opacity: 0.2;
+      translate: 0 13px;
+      scale: 0.97;
+    }
+  }
+  .film-top button,
+  .film-chapters button {
+    transition:
+      background-color 0.18s,
+      color 0.18s,
+      scale 0.18s;
+  }
+  .film-top button:active,
+  .film-chapters button:active {
+    scale: 0.96;
+  }
+}
 .film-content {
   display: flex;
   flex-direction: column;
@@ -166,6 +189,12 @@
   }
   .film-top button {
     padding: 5px 8px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .film-chapters button {
+    min-height: 44px;
+    align-items: center;
   }
   .film-aspect {
     gap: 0;
@@ -175,6 +204,8 @@
   }
   .film-captions {
     padding: 5px;
+    min-height: 44px;
+    min-width: 44px;
   }
   .film-captions select {
     position: absolute;
@@ -212,6 +243,7 @@
   }
   .film-top h2 {
     font-size: 13px;
+    overflow-wrap: anywhere;
   }
   .film-top button {
     padding-inline: 7px;

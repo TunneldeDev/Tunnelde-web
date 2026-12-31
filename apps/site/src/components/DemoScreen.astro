@@ -73,7 +73,7 @@ const folder = [
                 <polygon points={'0,100 '+line+' 300,100'} fill={'url(#fill-'+index+')'}/>
                 <polyline points={line} stroke={color} stroke-width="2.25" stroke-linejoin="round"/>
               </svg>
-              {index===0&&<div class="chart-marker"><span>14:32:06</span></div>}
+              <div class="chart-marker">{index===0&&<span>14:32:06</span>}</div>
             </div>)}
         </div>
         <div class="demo-scene demo-plugins">

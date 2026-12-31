@@ -27,8 +27,17 @@
       box-shadow 0.25s,
       scale 0.18s;
   }
-  .cta:hover {
-    scale: 1.025;
+  @media (hover: hover) {
+    .cta:hover {
+      scale: 1.025;
+    }
+    .plug-grid a:hover {
+      translate: 0 -5px;
+      box-shadow: 0 16px 22px #01081b12;
+    }
+    .plug-grid a:hover div > svg {
+      transform: translate(2px, -2px);
+    }
   }
   .cta:active {
     scale: 0.975;
@@ -75,14 +84,71 @@
     animation-delay: 0.17s;
   }
   .plug-grid a {
+    isolation: isolate;
+    position: relative;
     transition:
+      scale 0.18s,
       translate 0.3s,
       border-color 0.3s,
       box-shadow 0.3s;
   }
-  .plug-grid a:hover {
-    translate: 0 -5px;
-    box-shadow: 0 16px 22px #01081b12;
+  .plug-grid a::before,
+  .intro .cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 74% 115% at var(--mx, 50%) var(--my, 50%),
+      var(--beam),
+      transparent
+    );
+    opacity: 0;
+    border-radius: inherit;
+    transition: opacity 0.3s;
+  }
+  .intro .cta {
+    position: relative;
+    isolation: isolate;
+  }
+  .plug-grid a,
+  .intro .cta {
+    --beam: #76defe21;
+  }
+  .plug-grid a:nth-child(2) {
+    --beam: #bc9fff27;
+  }
+  .plug-grid a:nth-child(3) {
+    --beam: #86f2cd1f;
+  }
+  .intro .cta.primary {
+    --beam: #ffffff59;
+  }
+  .plug-grid a:is(:active, :focus-visible, [data-glow])::before,
+  .intro .cta:is(:active, :focus-visible, [data-glow])::before {
+    opacity: 1;
+  }
+  .plug-grid a:active {
+    scale: 0.975;
+    transition-duration: 0.09s;
+  }
+  .latest svg,
+  .intro .cta svg,
+  .story-zoom svg,
+  .skip-story svg {
+    transition: transform 0.25s cubic-bezier(0.18, 0.83, 0.25, 1.18);
+  }
+  .latest:is(:hover, :focus-visible) svg,
+  .intro [data-film]:is(:hover, :focus-visible) svg {
+    transform: translateX(3px);
+  }
+  .intro .cta.primary:is(:hover, :focus-visible) svg,
+  .skip-story:hover svg {
+    transform: translateY(2px);
+  }
+  .story-zoom:hover svg {
+    transform: scale(1.15);
   }
   .more svg,
   .plug-grid a svg {
@@ -91,10 +157,6 @@
   .more:hover svg {
     transform: translateX(4px);
   }
-  .plug-grid a:hover div > svg {
-    transform: translate(2px, -2px);
-  }
-  #film[open],
   #zoom[open] {
     animation: td-dialog 0.35s cubic-bezier(0.16, 0.84, 0.24, 1);
   }

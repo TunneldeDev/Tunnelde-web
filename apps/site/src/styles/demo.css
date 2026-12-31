@@ -5,6 +5,19 @@
   isolation: isolate;
   perspective: 1300px;
   --shine: #66dfff;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  transition: translate 0.35s cubic-bezier(0.18, 0.8, 0.25, 1.18);
+}
+.demo-canvas[data-swipe] {
+  transition: none;
+  cursor: grabbing;
+}
+.demo-canvas[data-swipe='back'] .demo-window {
+  border-left-color: var(--shine);
+}
+.demo-canvas[data-swipe='next'] .demo-window {
+  border-right-color: var(--shine);
 }
 .demo-canvas::before {
   content: '';
@@ -17,7 +30,7 @@
     transparent 68%
   );
   z-index: -1;
-  transition: background 0.6s;
+  transition: opacity 0.6s;
 }
 .demo-window {
   overflow: hidden;
@@ -87,7 +100,8 @@
   align-self: stretch;
   width: 22cqw;
   padding: 0 2cqw;
-  border-top: 2px solid #69c5f7;
+  border-top: 2px solid var(--shine);
+  transition: border-color 0.32s;
 }
 .demo-center {
   display: flex;
@@ -110,7 +124,7 @@
 }
 .demo-icons .current,
 .demo-icons svg:first-child:not(:has(~ .current)) {
-  color: #7edfff;
+  color: var(--shine);
   filter: drop-shadow(0 0 0.6cqw #48e1ff80);
 }
 .demo-pages {
@@ -332,12 +346,12 @@
   position: absolute;
   top: 42%;
   height: 51%;
-  border-left: 1px dashed #6edbfd;
+  border-left: 1px dashed var(--curve);
   left: 66.5%;
 }
 .chart-marker span {
   position: absolute;
-  bottom: 114%;
+  bottom: 102%;
   left: 0;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -350,7 +364,7 @@
 .chart-marker {
   pointer-events: none;
 }
-.demo-chart:first-child svg {
+.demo-chart svg {
   cursor: crosshair;
 }
 .chart-marker::after {
@@ -361,9 +375,9 @@
   left: -0.7cqw;
   width: 1.3cqw;
   height: 1.3cqw;
-  background: #7bdeff;
+  background: var(--curve);
   border-radius: 100%;
-  box-shadow: 0 0 1.6cqw #83edff;
+  box-shadow: 0 0 1.6cqw var(--curve);
 }
 .demo-market {
   width: 44%;
@@ -426,4 +440,106 @@
   border-top: 1px solid #2a4259;
   padding-top: 3cqw;
   line-height: 1.95;
+}
+
+/* Present the active pane at reading size on phones. */
+@container (max-width: 520px) {
+  .demo-window {
+    font-size: 3cqw;
+    grid-template-rows: 8.5cqw 1fr 6.8cqw;
+    aspect-ratio: 1.45;
+  }
+  .demo-window .demo-chrome img {
+    width: 5.5cqw;
+  }
+  .demo-canvas svg:not([viewBox='0 0 300 100']) {
+    width: 3.35cqw;
+    height: 3.35cqw;
+  }
+  .demo-window .demo-tab {
+    width: 32cqw;
+  }
+  .demo-icons,
+  .demo-canvas .demo-hosts {
+    display: none;
+  }
+  .console-scene {
+    padding: 3.5cqw 4cqw;
+    font-size: 3.48cqw;
+  }
+  .demo-window .server-address {
+    font-size: 2.9cqw;
+    margin-bottom: 3cqw;
+  }
+  .terminal-results {
+    line-height: 1.7;
+  }
+  .terminal-user span {
+    width: 1.6cqw;
+    height: 3.8cqw;
+  }
+  .demo-status {
+    font-size: 2.62cqw;
+  }
+  .demo-canvas strong {
+    font-size: 3.15cqw;
+  }
+  .demo-status i,
+  .server-address i {
+    width: 1.6cqw;
+  }
+  .file-panel {
+    padding: 2cqw;
+  }
+  .file-row {
+    padding: 0.85cqw 1.3cqw;
+  }
+  .folder-path {
+    margin-bottom: 0.9cqw;
+    padding: 0.6cqw 1.2cqw;
+  }
+  .transfer {
+    padding: 1.1cqw 1.8cqw;
+    bottom: 1.5cqw;
+  }
+  .drag-file {
+    top: 63%;
+    left: 8%;
+  }
+  .demo-market {
+    padding: 2.4cqw 1.5cqw;
+    width: 43%;
+  }
+  .demo-commands {
+    padding: 2.4cqw 1.6cqw;
+    width: 57%;
+    font-size: 2.8cqw;
+  }
+  .demo-commands code,
+  .demo-hit {
+    font-size: 2.8cqw;
+  }
+  .demo-hit small,
+  .demo-tag {
+    font-size: 2.45cqw;
+  }
+  .demo-hit > svg:first-child {
+    display: none;
+  }
+  .demo-chart small {
+    font-size: 2.68cqw;
+  }
+  .demo-chart strong {
+    font: 600 3.58cqw var(--mono);
+  }
+  .chart-marker span {
+    font-size: 2.4cqw;
+    bottom: 90%;
+    padding: 0.12cqw 0.6cqw;
+  }
+  .chart-marker::after {
+    width: 1.8cqw;
+    height: 1.8cqw;
+    left: -1cqw;
+  }
 }

@@ -5,6 +5,7 @@ import releases from '../packages/content/releases.json' with { type: 'json' };
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 import { checkDeployment } from './browser-live.mjs';
 import { checkMotion } from './browser-motion.mjs';
+import { checkTouch } from './browser-touch.mjs';
 import { checkLibrary } from './browser-library.mjs';
 
 async function checkFilm(page, requests) {
@@ -155,6 +156,7 @@ try {
       ['Video, chapters and subtitles', () => checkFilm(page, requests)],
       ['Navigation, downloads and 404', () => checkNavigation(page)],
       ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
+      ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
       ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots)],
       ['Accessibility', () => audit(page)],
     ]) {

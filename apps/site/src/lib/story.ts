@@ -1,4 +1,5 @@
 import { unit, between, magneticTarget, approach, chapterProgress } from './progress.mjs';
+import { bindCharts, enableSwiping } from './demo-controls';
 const stage = document.querySelector<HTMLElement>('.story')!;
 const get = <T extends HTMLElement = HTMLElement>(query: string) => stage.querySelector<T>(query)!;
 const all = <T extends Element = HTMLElement>(query: string) =>
@@ -18,6 +19,11 @@ const lowMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 900px)');
 const last = tabs.length - 1;
 const glow = ['#66dfff', '#52edc5', '#7caaff', '#b099fc'];
+const ink = ['#0969da', '#096942', '#2356b5', '#7433b9'];
+const replay = get<HTMLButtonElement>('.story-replay');
+let replayStart = 0;
+let replayFrame = 0;
+let playback: number | null = null;
 let step = -1;
 let enabled = false;
 let inView = false;
@@ -40,7 +46,11 @@ let anchor: number | null = null;
 
 function change(index: number) {
   if (step === index) return;
+  endPlayback();
+  stage.dataset.direction = step > index ? 'back' : 'next';
   step = index;
+  stage.style.setProperty('--chapter', glow[index]);
+  stage.style.setProperty('--chapter-dark', ink[index]);
   track.style.setProperty('--step', String(index));
   canvas.style.setProperty('--shine', glow[index]);
   position.textContent = '0' + (index + 1);
@@ -62,30 +72,7 @@ const bar = get('.transfer div span');
 const done = stage.querySelector<SVGElement>('.transfer svg:last-child')!;
 const file = get('.drag-file');
 const received = get('.file-panel:nth-child(2) .file-3');
-const curves = all<SVGElement>('.demo-chart svg');
-const marker = get('.chart-marker');
-const graph = curves[0];
-const cpu = get('.demo-chart strong');
-const moment = get('.chart-marker span');
-const points = graph.querySelector('polyline')!.points;
-const samples = Array.from({ length: points.numberOfItems }, (_, i) => points.getItem(i));
-function inspect(x: number) {
-  const next = samples.findIndex((point) => point.x >= x);
-  const a = samples[Math.max(next - 1, 0)];
-  const b = samples[next];
-  const y = a.y + ((x - a.x) / Math.max(1, b.x - a.x)) * (b.y - a.y);
-  marker.style.left = 4 + (92 * x) / 300 + '%';
-  marker.style.setProperty('--reading', y + '%');
-  const seconds = 14 * 3600 + 32 * 60 + 6 + Math.round((x - 204) / 5);
-  moment.textContent = new Date(seconds * 1000).toISOString().slice(11, 19);
-  moment.style.translate = (x < 65 ? 50 : x > 239 ? -50 : 0) + '% 0';
-  cpu.textContent = Math.round(92 - y) + '%';
-}
-graph.addEventListener('pointermove', (e) => {
-  const rect = graph.getBoundingClientRect();
-  inspect(300 * unit((e.clientX - rect.left) / rect.width));
-});
-graph.addEventListener('pointerleave', () => inspect(204));
+const curves = bindCharts(stage);
 const query = get('.demo-query span');
 const hit = get('.demo-hit');
 const commands = get('.demo-commands');
@@ -114,12 +101,12 @@ function animateScene(i: number, time: number) {
     bar.style.transform = 'scaleX(' + between(time, -0.18, 0) + ')';
     done.style.opacity = String(between(time, -0.04, 0));
   } else if (i === 2) {
-    curves.forEach((curve, j) => {
+    curves.forEach(({ graph, marker }, j) => {
       const amount = between(time, -0.49 + 0.03 * j, -0.08 + 0.025 * j);
-      curve.style.clipPath = 'inset(0 ' + (100 - amount * 100) + '% 0 0)';
+      graph.style.clipPath = 'inset(0 ' + (100 - amount * 100) + '% 0 0)';
+      marker.style.opacity = String(between(time, -0.13, 0));
+      marker.style.transform = 'translateX(' + -80 * (1 - between(time, -0.16, 0)) + 'px)';
     });
-    marker.style.opacity = String(between(time, -0.13, 0));
-    marker.style.transform = 'translateX(' + -80 * (1 - between(time, -0.16, 0)) + 'px)';
   } else {
     query.style.clipPath =
       'inset(0 ' + (100 - Math.floor(between(time, -0.47, -0.25) * 5) * 20) + '% 0 0)';
@@ -130,6 +117,28 @@ function animateScene(i: number, time: number) {
     commands.style.transform = 'translateX(' + (1 - between(time, -0.27, -0.11)) * 32 + 'px)';
     output.style.opacity = String(between(time, -0.14, 0));
   }
+}
+
+function endPlayback() {
+  if (replayFrame) cancelAnimationFrame(replayFrame);
+  replayFrame = 0;
+  playback = null;
+  replay.removeAttribute('data-playing');
+}
+
+function playScene() {
+  endPlayback();
+  if (lowMotion.matches) return;
+  replayStart = performance.now();
+  replay.dataset.playing = '';
+  const tick = (now: number) => {
+    const t = unit((now - replayStart) / 1550);
+    playback = (t - 1) * (step === 0 ? 0.7 : 0.49);
+    animateScene(step, playback);
+    if (t < 1) replayFrame = requestAnimationFrame(tick);
+    else endPlayback();
+  };
+  tick(replayStart);
 }
 
 // Scroll controls the contents of a scene. The incoming page slides over an
@@ -166,7 +175,7 @@ function draw(p: number, dt: number, immediate = false) {
     screen.style.transform = 'translate3d(0,' + y + '%,0)';
     // A stop at the chapter boundary must show an action already in progress.
     const time = i === 0 ? p : (p - i) * 0.72;
-    animateScene(i, enabled ? time : 0);
+    animateScene(i, i === step && playback !== null ? playback : enabled ? time : 0);
   });
 }
 
@@ -237,12 +246,14 @@ function seek(index: number, select = true) {
     anchor = index;
     selectedGoal = null;
     draw(index, 0, true);
+    playScene();
     return;
   }
   const y = scrollY + stage.getBoundingClientRect().top - offset + distance * index;
   if (select) {
     selectedGoal = index;
     change(index);
+    playScene();
   }
   if (Math.abs(y - scrollY) < 1) {
     selectedGoal = null;
@@ -290,6 +301,9 @@ window.addEventListener('touchcancel', () => (touching = false), { passive: true
 window.addEventListener(
   'scroll',
   () => {
+    // A tab selection scrolls to its own chapter while the replay runs.
+    // Manual scrolling should immediately hand control back to the reader.
+    if (enabled && !navigating && playback !== null) endPlayback();
     direction = Math.sign(scrollY - previous);
     previous = scrollY;
     scrollDirty = true;
@@ -305,16 +319,22 @@ document.addEventListener('scrollend', settle);
 new IntersectionObserver(
   ([entry]) => {
     inView = entry.isIntersecting;
+    if (!inView) endPlayback();
     scrollDirty = true;
     queue();
   },
   { rootMargin: '160px' },
 ).observe(stage);
-lowMotion.addEventListener('change', measure);
+lowMotion.addEventListener('change', () => {
+  endPlayback();
+  measure();
+});
 window.addEventListener('resize', measure);
 window.addEventListener('pageshow', measure);
 void document.fonts.ready.then(measure);
 measure();
+enableSwiping(canvas, seek, () => step, last, lowMotion);
+replay.addEventListener('click', playScene);
 
 tabs.forEach((tab, i) => {
   tab.addEventListener('click', () => seek(i));

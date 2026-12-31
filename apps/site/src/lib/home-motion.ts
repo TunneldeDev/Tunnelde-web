@@ -5,6 +5,11 @@ const get = (selector: string) => document.querySelector<HTMLElement>(selector)!
 const header = get('.landing');
 const intro = get('.intro');
 const emblem = get('.sky-mark');
+const sky = get('.sky');
+const port = get('.demo-chrome img');
+const navbar = get('.td-header');
+const cue = get('.scroll-cue');
+const [near, far] = document.querySelectorAll<SVGGElement>('.orbit');
 const light = get('.sky-background');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const pointer = matchMedia('(pointer: fine)');
@@ -25,26 +30,37 @@ function update(time: number) {
   x += (targetX - x) * f;
   y += (targetY - y) * f;
   const rect = header.getBoundingClientRect();
-  const progress = unit((header.offsetTop - rect.top) / rect.height);
-  const mobile = rect.width < 761;
-  const p = between(progress, 0.03, 1);
-  const zoom = 1 - 0.17 * p;
+  const progress = unit((navbar.offsetHeight - rect.top) / rect.height);
+  const compact = rect.width <= 900;
+  const p = between(progress, 0.02, 1);
+  const source = sky.getBoundingClientRect();
+  const dest = port.getBoundingClientRect();
+  const dx = dest.left + dest.width / 2 - (source.left + source.width / 2);
+  const dy = dest.top + dest.height / 2 - (source.top + source.height / 2);
+  // On narrow layouts travel around the chapter labels, along the left gutter.
+  const leave = between(progress, 0.03, 0.74);
+  const dock = between(progress, 0.82, 1);
+  const side = 10 - source.left - source.width / 2;
+  const tx = compact ? leave * side + dock * (dx - side) : dx * between(progress, 0.35, 1);
+  const ty = dy * between(progress, compact ? 0.32 : 0.08, 1);
+  const finish = dest.width / (source.width * 0.73);
+  const zoom = compact
+    ? 1 - 0.965 * leave + dock * (finish - 0.035)
+    : 1 - (1 - finish) * between(progress, 0.025, 0.96);
+  const turn = Math.sin(Math.PI * p);
+  const handoff = between(progress, 0.92, 0.995);
   intro.style.transform = 'translate3d(0,' + p * 38 + 'px,0)';
   intro.style.opacity = String(1 - 0.65 * between(progress, 0.39, 0.87));
-  emblem.style.transform =
-    'translate3d(' +
-    (x * 14 - p * (mobile ? 0 : 64)) +
-    'px,' +
-    (y * 11 + p * 74) +
-    'px,0) rotateY(' +
-    (x * 9 - p * 18) +
-    'deg) rotateX(' +
-    (-y * 7 + p * 9) +
-    'deg) rotateZ(' +
-    p * 5 +
-    'deg) scale(' +
-    zoom +
-    ')';
+  emblem.style.transform = `translate3d(${tx + x * 14 * (1 - p)}px,${ty + y * 12 * (1 - p)}px,0)
+    perspective(1250px) scale(${zoom}) rotateY(${x * 10 * (1 - p) - turn * 31}deg)
+    rotateX(${-y * 8 * (1 - p) + turn * 12}deg) rotateZ(${turn * 11}deg)`;
+  emblem.style.opacity = String(1 - handoff);
+  port.style.opacity = String(handoff);
+  cue.style.opacity = String(1 - between(progress, 0.32, 0.63));
+  cue.style.pointerEvents = progress > 0.6 ? 'none' : '';
+  near.style.transform = `rotate(${46 + 242 * p + 14 * x}deg)`;
+  far.style.transform = `rotate(${158 - 193 * p - 11 * y}deg)`;
+  light.style.opacity = String(1 - between(progress, 0.2, 0.87));
   light.style.transform =
     'translate3d(' + -x * 8 + 'px,' + (-y * 9 + p * 30) + 'px,0) scale(' + (1.025 + p * 0.13) + ')';
   if (Math.abs(x - targetX) + Math.abs(y - targetY) > 0.001) request();
@@ -52,10 +68,18 @@ function update(time: number) {
 function request() {
   if (active && !raf && !reduce.matches) raf = requestAnimationFrame(update);
 }
-new IntersectionObserver(([entry]) => {
-  active = entry.isIntersecting;
-  request();
-}).observe(header);
+new IntersectionObserver(
+  ([entry]) => {
+    active = entry.isIntersecting;
+    if (!active) {
+      // An instant jump can skip the last animation frame.
+      port.style.removeProperty('opacity');
+      emblem.style.removeProperty('transform');
+      emblem.style.removeProperty('opacity');
+    } else request();
+  },
+  { rootMargin: '120px' },
+).observe(header);
 window.addEventListener('scroll', request, { passive: true });
 window.addEventListener('resize', request);
 header.addEventListener('pointermove', (event) => {
@@ -83,6 +107,19 @@ for (const link of magnets) {
   link.addEventListener('pointerleave', reset);
   link.addEventListener('blur', reset);
 }
+for (const el of document.querySelectorAll<HTMLElement>('.plug-grid a,.intro .cta')) {
+  el.addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'mouse' || reduce.matches) return;
+    const bounds = el.getBoundingClientRect();
+    el.style.setProperty('--mx', ev.clientX - bounds.left + 'px');
+    el.style.setProperty('--my', ev.clientY - bounds.top + 'px');
+    el.dataset.glow = '';
+  });
+  const clear = () => el.removeAttribute('data-glow');
+  el.addEventListener('pointerleave', clear);
+  el.addEventListener('pointercancel', clear);
+  reduce.addEventListener('change', clear);
+}
 const reveal = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
@@ -97,9 +134,13 @@ const reveal = new IntersectionObserver(
 for (const el of document.querySelectorAll('.plug-grid,.home-plugins .section-row,.last-stage'))
   reveal.observe(el);
 reduce.addEventListener('change', () => {
-  for (const el of [intro, emblem, light, ...magnets]) {
-    for (const key of ['translate', 'transform', 'opacity']) el.style.removeProperty(key);
+  x = y = targetX = targetY = 0;
+  for (const el of [intro, emblem, light, port, near, far, cue, ...magnets]) {
+    for (const key of ['translate', 'transform', 'opacity', 'pointer-events'])
+      el.style.removeProperty(key);
   }
   request();
 });
+new ResizeObserver(request).observe(header);
+window.addEventListener('pageshow', request);
 request();

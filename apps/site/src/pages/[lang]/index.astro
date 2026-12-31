@@ -58,56 +58,81 @@ const plugins = [
     'An open-source desktop workbench for SSH, SFTP and remote desktops on Windows, macOS and Linux.',
   )}
 >
-  <section class="landing">
-    <div class="shell landing-in">
-      <div class="intro">
-        <a class="latest" href={local(lang, 'releases/' + stable.tag)}>
-          <span>{stable.tag}</span>
-          {t('查看新版变化', 'What’s new')} <ChevronRight size={14} />
-        </a>
-        <h1>Tunnelde</h1>
-        <p class="tagline">{t('不止于 SSH 与 SFTP', 'Beyond SSH and SFTP')}</p>
-        <p class="promise">
-          {t(
-            '把 SSH 终端、文件传输和远程桌面放进同一个工作台。自由分栏，随时查看主机状态。',
-            'Keep terminals, file transfers and remote desktops together. Split the view and watch your servers as you work.',
-          )}
-        </p>
-        <div class="cta-row">
-          <a class="cta primary" href={local(lang, 'download')}>
-            <Download size={19} />
-            {t('下载 Tunnelde', 'Download Tunnelde')}
+  <div class="home-story">
+    <section class="landing">
+      <div class="shell landing-in">
+        <div class="intro">
+          <a class="latest" href={local(lang, 'releases/' + stable.tag)}>
+            <span>{stable.tag}</span>
+            {t('查看新版变化', 'What’s new')} <ChevronRight size={14} />
           </a>
-          <button type="button" data-film="" class="cta secondary">
-            <Play size={16} fill="currentColor" />
-            {t('观看演示', 'Watch demo')}
-            <span>1:30</span>
-          </button>
+          <h1>Tunnelde</h1>
+          <p class="tagline">{t('不止于 SSH 与 SFTP', 'Beyond SSH and SFTP')}</p>
+          <p class="promise">
+            {t(
+              '把 SSH 终端、文件传输和远程桌面放进同一个工作台。自由分栏，随时查看主机状态。',
+              'Keep terminals, file transfers and remote desktops together. Split the view and watch your servers as you work.',
+            )}
+          </p>
+          <div class="cta-row">
+            <a class="cta primary" href={local(lang, 'download')}>
+              <Download size={19} />
+              {t('下载 Tunnelde', 'Download Tunnelde')}
+            </a>
+            <button type="button" data-film="" class="cta secondary">
+              <Play size={16} fill="currentColor" />
+              {t('观看演示', 'Watch demo')}
+              <span>1:30</span>
+            </button>
+          </div>
+          <p class="platforms">
+            Windows <i>·</i> macOS <i>·</i> Linux <em></em>
+            {t('免费开源', 'Free & open source')}
+          </p>
         </div>
-        <p class="platforms">
-          Windows <i>·</i> macOS <i>·</i> Linux <em></em>
-          {t('免费开源', 'Free & open source')}
-        </p>
+        <div class="sky" aria-hidden="true">
+          <div class="sky-background">
+            <img src="/media/orbit.webp" alt="" width="1389" height="1500" />
+          </div>
+          <svg class="signal" viewBox="0 0 700 700" fill="none">
+            <defs>
+              <linearGradient id="tail">
+                <stop stop-color="currentColor" stop-opacity="0" />
+                <stop offset="1" stop-color="currentColor" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-33 350 350) translate(0 77) scale(1 .78)">
+              <circle cx="350" cy="350" r="322" stroke="currentColor" opacity=".16" />
+              <g class="orbit">
+                <path d="M 174 80.36 A 322 322 0 0 1 350 28" stroke="url(#tail)" stroke-width="2" />
+                <circle cx="350" cy="28" r="3.6" fill="currentColor" />
+                <circle cx="350" cy="28" r="9" fill="currentColor" opacity=".15" />
+              </g>
+            </g>
+            <g transform="rotate(41 350 350) translate(0 112) scale(1 .68)">
+              <circle cx="350" cy="350" r="343" stroke="currentColor" opacity=".1" />
+              <g class="orbit">
+                <path d="M 225 30.6 A 343 343 0 0 1 350 7" stroke="url(#tail)" stroke-width="1.8" />
+                <circle cx="350" cy="7" r="3" fill="currentColor" />
+              </g>
+            </g>
+          </svg>
+          <div class="sky-mark">
+            <img src="/media/aurora.webp" fetchpriority="high" alt="" width="1389" height="1500" />
+            <span></span>
+          </div>
+        </div>
       </div>
-      <div class="sky" aria-hidden="true">
-        <div class="sky-background">
-          <img src="/media/orbit.webp" alt="" width="1389" height="1500" />
-        </div>
-        <div class="sky-mark">
-          <img src="/media/aurora.webp" fetchpriority="high" alt="" width="1389" height="1500" />
-          <span></span>
-        </div>
-      </div>
-    </div>
-    <a class="scroll-cue" href="#workbench">
-      <span>{t('向下探索', 'Explore')}</span>
-      <i aria-hidden="true">
-        <ChevronDown size={14} />
-      </i>
-    </a>
-  </section>
+      <a class="scroll-cue" href="#workbench">
+        <span>{t('向下探索', 'Explore')}</span>
+        <i aria-hidden="true">
+          <ChevronDown size={14} />
+        </i>
+      </a>
+    </section>
 
-  <Workbench lang={lang} />
+    <Workbench lang={lang} />
+  </div>
 
   <section class="home-plugins shell" id="extensions">
     <div class="section-row">

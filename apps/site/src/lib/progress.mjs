@@ -40,3 +40,23 @@ export function magneticTarget(progress, direction, max) {
   if (gap * direction <= 0 || Math.abs(gap) < 0.005 || Math.abs(gap) > 0.27) return null;
   return nearest;
 }
+
+/** Ignore small taps and vertical gestures. Keep both ends bounded.
+ * @param {number} dx @param {number} dy @param {number} width
+ * @param {number} index @param {number} last
+ */
+export function swipeTarget(dx, dy, width, index, last) {
+  if (Math.abs(dx) < Math.max(34, Math.min(70, width * 0.125)) || Math.abs(dx) < Math.abs(dy) * 1.5)
+    return index;
+  return Math.min(last, Math.max(0, index - Math.sign(dx)));
+}
+
+/** @param {{x:number,y:number}[]} samples @param {number} x */
+export function valueAt(samples, x) {
+  const next = samples.findIndex((point) => point.x >= x);
+  if (next < 0) return samples.at(-1).y;
+  if (!next) return samples[0].y;
+  const a = samples[next - 1];
+  const b = samples[next];
+  return a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y);
+}

@@ -1,7 +1,11 @@
+.home-story {
+  overflow: clip;
+  isolation: isolate;
+}
 .landing {
   position: relative;
+  z-index: 1;
   isolation: isolate;
-  overflow: hidden;
   background:
     radial-gradient(ellipse 60% 80% at 73% 36%, #162f58 0%, transparent 80%),
     linear-gradient(160deg, #0b1525 22%, var(--bg) 75%);
@@ -11,7 +15,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 17%;
-  z-index: -1;
+  z-index: -3;
   background: linear-gradient(transparent, var(--bg));
 }
 .landing-in {
@@ -102,13 +106,32 @@
   transform: translateY(-50%);
   z-index: -2;
   pointer-events: none;
-  perspective: 1250px;
 }
+.signal,
 .sky-background,
 .sky-mark,
 .sky-mark span {
   position: absolute;
   inset: 0;
+}
+.signal {
+  width: 100%;
+  height: 100%;
+  color: #9feeff;
+  opacity: 0.84;
+}
+.orbit {
+  transform-origin: 350px 350px;
+}
+.orbit:first-of-type {
+  transform: rotate(46deg);
+}
+.signal > g:last-child .orbit {
+  transform: rotate(158deg);
+}
+[data-theme='light'] .signal {
+  color: #197acd;
+  opacity: 0.67;
 }
 .sky-background {
   mask-image: radial-gradient(ellipse 49.8% 49% at 50% 50%, #000 59%, transparent);
@@ -120,7 +143,7 @@
     50%/350% 100%;
 }
 [data-theme='light'] .sky-background {
-  opacity: 0.22;
+  filter: opacity(0.22);
   mix-blend-mode: multiply;
 }
 [data-theme='light'] .sky-mark {
@@ -144,8 +167,9 @@
   line-height: 1.5;
   padding: 8px 14px;
 }
-.scroll-cue:hover {
+.scroll-cue:is(:hover, :focus-visible) {
   color: var(--accent);
+  opacity: 1 !important;
 }
 .scroll-cue i {
   display: grid;
@@ -298,7 +322,8 @@
   }
   .sky {
     position: relative;
-    width: min(120%, 480px);
+    width: min(115%, 52svh, 480px);
+    min-width: min(100%, 300px);
     right: auto;
     top: auto;
     transform: none;
@@ -308,6 +333,29 @@
   .home-plugins {
     padding-block: 66px 45px;
   }
+  .plug-grid a {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 18px;
+    column-gap: 14px;
+    align-items: center;
+    padding: 18px 16px;
+  }
+  .plug-grid a div {
+    display: contents;
+  }
+  .plug-grid a span {
+    grid-area: 1 / 1 / 3;
+  }
+  .plug-grid a div > svg {
+    grid-area: 1 / 3 / 3;
+  }
+  .plug-grid h3 {
+    font-size: 17px;
+  }
+  .plug-grid p {
+    font-size: 14px;
+    margin-top: 5px;
+  }
   .last-stage {
     flex-direction: column;
     align-items: start;
@@ -316,9 +364,6 @@
   }
   .plug-grid {
     grid-template-columns: 1fr;
-  }
-  .plug-grid a div {
-    margin-bottom: 14px;
   }
 }
 @media (max-width: 450px) {
