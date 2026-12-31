@@ -19,10 +19,21 @@
     } catch {}
     return root.dataset.mode || 'dark';
   }
+  let restoreTransitions;
   function apply(mode) {
     const light = mode === 'light' || (mode === 'system' && system.matches);
+    const theme = light ? 'light' : 'dark';
+    if (document.body && root.dataset.theme !== theme) {
+      // Let the new colors paint together, including on rapid or system-driven changes.
+      // A second frame avoids forcing layout in the click handler.
+      root.setAttribute('data-switching-theme', '');
+      cancelAnimationFrame(restoreTransitions);
+      restoreTransitions = requestAnimationFrame(() => {
+        restoreTransitions = requestAnimationFrame(() => root.removeAttribute('data-switching-theme'));
+      });
+    }
     root.dataset.mode = mode;
-    root.dataset.theme = light ? 'light' : 'dark';
+    root.dataset.theme = theme;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', light ? '#ffffff' : '#0d1117');
