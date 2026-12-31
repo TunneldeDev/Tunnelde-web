@@ -6,6 +6,22 @@ from translate import PROTECT, mask, restore, validate
 
 
 class LiteralTests(unittest.TestCase):
+    def test_direction_and_function_keys_survive_translation_and_cache_reuse(self):
+        original = "Use ↑ and ↓ to select [1], then press F10."
+        masked, literals = mask(original)
+        self.assertEqual(masked, "Use [2] and [3] to select [1], then press [4].")
+        self.assertEqual(
+            restore(original, masked, literals, "[2] と [3] で [1] を選び、[4] を押します。"),
+            "↑ と ↓ で [1] を選び、F10 を押します。",
+        )
+        for wrong in ("↓ と ↓ [1] F10", "↑ と ↓ [1] F1", "↑ と ↓ [1] 10"):
+            self.assertFalse(validate(original, wrong))
+        self.assertFalse(validate("Use ← and →.", "← を使います。"))
+        self.assertFalse(validate("Press ↑ twice.", "↓ を 2 回押します。"))
+        self.assertTrue(validate("Choose Settings → Hosts.", "設定からホストを選びます。"))
+        self.assertTrue(validate("Press F1.", "F1キーを押します。"))
+        self.assertEqual(mask("Use Ctrl+↑ or Shift+F10.")[0], "Use [1] or [2].")
+
     def test_shortcuts_and_existing_slots_can_move_together(self):
         original = "Press Ctrl/Cmd+Shift+Z, then Shift+F10 in [2]."
         masked, literals = mask(original)

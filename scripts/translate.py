@@ -94,7 +94,9 @@ CHORD = re.compile(
     r"(?:Left/Right|C/V|F\d{1,2}|Home|End|Tab|Space|Enter|Delete|Del|Backspace|Escape|Esc|Insert|"
     r"PageUp|PageDown|Left|Right|Up|Down|[A-Za-z0-9←→↑↓])(?![a-zA-Z0-9_])"
 )
-PROTECT = re.compile("|".join(r.pattern for r in (SLOTS, SHAPE, CHORD, TECH, NUMBER)))
+FUNCTION_KEY = re.compile(r"(?<![a-zA-Z0-9_])F(?:[1-9]|1[0-9]|2[0-4])(?![a-zA-Z0-9_])")
+ARROW = re.compile(r"[←↑→↓]")
+PROTECT = re.compile("|".join(r.pattern for r in (SLOTS, SHAPE, CHORD, FUNCTION_KEY, ARROW, TECH, NUMBER)))
 FULLWIDTH = re.compile(r"[！-～]")
 
 
@@ -108,9 +110,13 @@ def references(src, value):
     raw, result = SLOTS.sub("", src), SLOTS.sub("", value)
     if any(term not in result for term in TECH.findall(raw)):
         return False
-    for literal in (SHAPE, CHORD):
+    for literal in (SHAPE, CHORD, FUNCTION_KEY):
         if Counter(literal.findall(raw)) != Counter(literal.findall(result)):
             return False
+    # A right arrow alone often separates menu items in prose. In directional
+    # instructions, keep each key, including repeated presses and paired arrows.
+    if re.search(r"[←↑↓]", raw + result) and Counter(ARROW.findall(raw)) != Counter(ARROW.findall(result)):
+        return False
     required = Counter(NUMBER.findall(raw))
     seen = Counter(NUMBER.findall(result))
     if required - seen:
