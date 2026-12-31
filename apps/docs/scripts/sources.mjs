@@ -192,7 +192,7 @@ export async function publishedRelease(repo, channel, tag) {
   return row.tag_name;
 }
 
-async function commit({ repo, tag }) {
+export async function commit({ repo, tag }) {
   const path = "commits/" + encodeURIComponent("refs/tags/" + tag);
   const sha = await github(repo, path, "application/vnd.github.sha");
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid release commit");

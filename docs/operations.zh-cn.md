@@ -27,21 +27,37 @@
 
 域名下的 **HTTPS for Tunnelde website, docs and plugins** 单次重定向规则将三个内容站的 HTTP 请求以 308 升级为 HTTPS，保留主机名、路径和查询参数。www 单独使用[静态规则](../apps/www/public/_redirects)，通过 HTTP 或 HTTPS 访问都会直接跳转到启用 HTTPS 的主域名。
 
-1. 参照[环境变量示例](../.env.example)，在构建进程中设置三个 HTTPS 地址。各项检查使用相同变量。默认构建使用本机地址并禁止索引。正式域名构建会生成规范链接、语言链接、站点地图和 robots.txt。
-2. 依次运行 `pnpm sync`、`pnpm check`、`pnpm test:browser`。GitHub 的 Website 工作流读取同名仓库变量，打包保存 dev 上验收通过的三个站点，不自动发布或修改 DNS。
-3. 使用同一提交的源代码和通过验证的正式构建。检查三个 `dist/robots.txt` 中的站点地图域名，用 `wrangler whoami` 确认 Cloudflare 账号，记录各 Worker 当前版本以便回退。配置已绑定四个自定义域名，关闭了 workers.dev 和预览地址。保持 HTML 自动改写和真实用户监测（RUM）脚本注入关闭，让浏览器按现有哈希校验脚本。
-4. 用已登录的 Wrangler 4 在仓库根目录执行以下命令。先为各部署命令加上 `--dry-run` 检查打包内容。只有重定向规则发生变化时才需要重新部署 www。
+### 启用自动发布
 
-```sh
-wrangler deploy --strict -c apps/docs/wrangler.jsonc
-wrangler deploy --strict -c apps/hub/wrangler.jsonc
-wrangler deploy --strict -c apps/site/wrangler.jsonc
-wrangler deploy --strict -c apps/www/wrangler.jsonc
-pnpm test:live
-```
+1. 将 `dev` 保持为 `TunneldeDev/Tunnelde-web` 的受保护默认分支。网站和工作流改动均需审核，要求 **Static sites and browser checks** 通过。对 Hub 的 `main` 索引执行合并审核，限制来源仓库发布标签的修改权限。
+2. 预先绑定上表四个 Worker。关闭 workers.dev、预览地址、HTML 自动改写和 RUM 脚本注入。确认 www 已使用[最初的 308 规则](../apps/www/public/_redirects)。没有自动发布版本标记时，脚本使用这条规则的 SHA-256 作为比较基准。
+3. 将 GitHub 的 `production` 环境限于 `dev`，添加环境密钥 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌限目标账号的 Workers Scripts Write，需能读取自定义域名、版本和部署记录。无需授予 DNS、区域或路由写权限。无人值守发布时避免设置每次环境运行都要人工批准。
+4. 最后设置仓库变量 `WEB_DELIVERY_ENABLED=true`。在 `dev` 手动运行 **Website** 完成首次发布。未启用时推送和 PR 仍执行 CI，定时和外部更新停用。缺少密钥时提示并跳过发布。移除密钥前先关闭开关。
 
-5. 线上检查使用独立浏览器环境，默认读取 `.env.example` 中的正式域名，构建环境中的同名变量优先。检查覆盖公网交互、保留路径和查询参数的 www 单次跳转、安全响应头、站点地图及实际视频分段。此检查无需 Cloudflare 凭据。若上线失败，将有变动的 Worker 恢复到记录的版本，并用对应的发布数据重新验收。
-6. 桌面端发布后在 dev 重新运行工作流，上线前核对下载渠道和 GitHub Releases。桌面更新地址及插件安装来源保持原样。
+[Website 工作流](../.github/workflows/check.yml) 固定使用上表三个 HTTPS 地址。本地构建默认使用本机地址并禁止索引。复现正式构建时先导出[示例](../.env.example)中的变量，再执行 `pnpm sync`、`pnpm check` 和 `pnpm test:browser`。Windows 默认使用 Edge，CI 使用 Chrome。
+
+### 来源通知
+
+推送到 `dev`、在该分支手动运行或收到任一通知时均核对**全部渠道**。定时补偿每 30 分钟一次，安排在 UTC 每小时第 17、47 分钟。若定时任务停用，可重新启用并手动运行同一工作流。受信任的外部转发器可在发布或审核合并后向 `POST /repos/TunneldeDev/Tunnelde-web/dispatches` 发送以下任一请求体。
+
+| 请求体                             | 来源                                                            |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `{"event_type":"desktop-release"}` | `TunneldeDev/Tunnelde` 公开稳定版或更新的 Beta                  |
+| `{"event_type":"sdk-release"}`     | `TunneldeDev/Tunnelde-plugin-sdk` 最新稳定版                    |
+| `{"event_type":"hub-registry"}`    | `TunneldeDev/Tunnelde-hub` 的 `main` 上已审核的 `registry.json` |
+
+省略载荷可兼容延迟通知。需要精确约束时，在 `client_payload` 中提供上表对应的 `source_repo`、`source_sha`（解析后的提交，40 位小写十六进制），仅发布事件还需提供 `tag`。可选 `source_digest` 为索引原文的 SHA-256，或用 [digest](../apps/docs/scripts/sources.mjs) 计算的所选 Markdown 的 SHA-256，均为小写十六进制。断言过期或不一致会终止本次运行。载荷不能指定检出的代码、下载地址或 Worker。
+
+转发器需要网站仓库的事件触发权限（仅该仓库的 Contents 写权限）。将它置于上游工作流之外。定时补偿无需转发器。网站作业使用默认只读 `GITHUB_TOKEN`，不提交 pin，也不写入来源仓库。
+
+### 校验与恢复
+
+- 工作流将网站提交、公开发布数据、标签对应提交和索引摘要与 `https://tunnelde.dev/web-delivery.json` 比较。输入无变化时跳过来源归档下载、构建、浏览器验收和部署。首次运行预期返回 404。保持此文件公开可读，并排除固定缓存规则。
+- 每次构建（包括 PR 检查）都先在一次性检出目录刷新并验证 SDK 和 Hub 候选 pin，核验文档、插件 ZIP 元数据、清单和说明文件。随后 `pnpm sync` 解析当前桌面端发布版本并复核候选 pin。Git 里的 pin 保留为本地基准。PR 无权访问生产环境，其产物不能用于发布。
+- 缺少安装包摘要、已记录版本被改写或版本降级都会阻止发布。稳定版可替代已过期的 Beta。线上快照仅含公开版本和摘要信息。
+- CI 将验收过的站点、Worker 文件和对应发布 JSON 一起归档七天。检查正式站点地图域名，统计每个 Worker 的文件数并限制单文件为 25 MiB。单站超过 20,000 个文件需确认付费套餐容量，上限检查为 100,000 个。生产只接受本次运行中通过校验的 `dev` 产物，发布前验证归档 SHA-256 和分支最新提交。
+- 发布脚本核实已有绑定，并根据线上主站版本标记验证上次发布快照。先在作业摘要中记录版本 ID 和流量比例，再用 Wrangler `versions upload` 上传。仅重定向规则变化时更新 www。通过 Workers 部署 API 切换流量，最后切换主站。脚本不会创建域名或发布触发器配置。
+- 等待新快照生效后，无凭据运行 `pnpm test:live`，覆盖公网交互、www 跳转、安全响应头、站点地图和视频分段。失败时按相反顺序恢复本次切换的版本。若运行器中断或其他部署介入，对照作业摘要核对当前 ID，手动恢复受影响的流量分配。使用对应提交和归档中的 `packages/content/releases.json` 重新验收。人工恢复期间关闭自动发布，查明摘要不符的原因后再重试。
 
 ## 媒体资源
 

@@ -27,21 +27,37 @@ The browser fixture intercepts requests to the three build origins and reads the
 
 The zone's **HTTPS for Tunnelde website, docs and plugins** Single Redirect upgrades HTTP for the three content hosts with a 308, retaining the hostname, path and query. Keep www out of this rule. Its [static redirect](../apps/www/public/_redirects) takes both HTTP and HTTPS straight to the secure apex in one hop.
 
-1. Set all three HTTPS origins in the build process using the values in [the example](../.env.example). Use the same variables for checks and browser tests. The default build uses loopback URLs, noindex and a restrictive robots file. Public builds include canonical and language links, a sitemap and robots.txt.
-2. Run `pnpm sync`, `pnpm check`, then `pnpm test:browser`. The Website workflow reads the same three repository variables. It saves the three verified outputs for dev together and does not deploy or modify DNS.
-3. Use the matching source checkout and verified production build. Confirm the sitemap host in each `dist/robots.txt` and the Cloudflare account in `wrangler whoami`. Record the current Worker versions for rollback. The configurations bind the four custom domains and disable workers.dev and preview URLs. Keep automatic HTML rewriting and RUM script injection off so the browser can enforce the existing script hashes.
-4. From the root, run the following commands with an authenticated Wrangler 4 CLI. Use `--dry-run` first to inspect each bundle. The www Worker only needs a new deployment when the redirect changes.
+### Enable automatic delivery
 
-```sh
-wrangler deploy --strict -c apps/docs/wrangler.jsonc
-wrangler deploy --strict -c apps/hub/wrangler.jsonc
-wrangler deploy --strict -c apps/site/wrangler.jsonc
-wrangler deploy --strict -c apps/www/wrangler.jsonc
-pnpm test:live
-```
+1. Keep `dev` as the default protected branch of `TunneldeDev/Tunnelde-web`. Require review of website changes including workflows and require **Static sites and browser checks**. Protect the Hub's `main` registry through review and restrict release tags in the source repositories.
+2. Bind all four Workers above in advance. Disable workers.dev, preview URLs, HTML rewriting and RUM injection. Confirm that www already serves the [original 308 rule](../apps/www/public/_redirects). Its SHA-256 seeds the comparison for a Worker that predates version annotations.
+3. Restrict the GitHub `production` environment to `dev`. Add environment secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Limit the token to the target account with Workers Scripts Write, including reads of custom domains, versions and deployments. Grant no DNS, zone or route writes. For unattended releases, avoid a mandatory approval on each environment run.
+4. Set the repository variable `WEB_DELIVERY_ENABLED=true` last. Run **Website** manually on `dev` for the first deployment. Without the flag, pushes and PRs still run CI, while scheduled and external updates stay off. Missing secrets skip publication with a notice. Turn the flag off before removing credentials.
 
-5. The live check uses a fresh browser and the public hosts in `.env.example` unless overridden by the build environment. It exercises the published UI, the single www redirect with path and query, security headers, sitemaps and actual video ranges. No Cloudflare credentials are needed for this check. If the rollout fails, restore each changed Worker to its recorded version and recheck with the matching release data.
-6. After a desktop release, rerun the workflow on dev. Check the generated channels against GitHub Releases before publishing. Desktop updater endpoints and plugin installation sources remain unchanged.
+The [Website workflow](../.github/workflows/check.yml) uses the three HTTPS origins above. Local builds default to loopback and noindex. To reproduce a public build, export the values in [the example](../.env.example) before running `pnpm sync`, `pnpm check` and `pnpm test:browser`. Windows uses Edge by default. CI uses Chrome.
+
+### Source notifications
+
+A push to `dev`, a manual run there, or any notification checks **all** channels. A fallback is scheduled every 30 minutes at minutes 17 and 47 of each hour UTC. If scheduling lapses, re-enable the workflow and run it manually. A trusted external relay can post one of the following bodies to `POST /repos/TunneldeDev/Tunnelde-web/dispatches` after publication or review.
+
+| Event body                         | Source                                                        |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `{"event_type":"desktop-release"}` | `TunneldeDev/Tunnelde` public stable or newer Beta            |
+| `{"event_type":"sdk-release"}`     | `TunneldeDev/Tunnelde-plugin-sdk` latest stable release       |
+| `{"event_type":"hub-registry"}`    | `TunneldeDev/Tunnelde-hub` reviewed `registry.json` on `main` |
+
+Empty payloads tolerate delayed notifications. To assert an exact source, include `client_payload` with `source_repo` as above, `source_sha` (40 lowercase hex, resolved commit) and `tag` for releases only. Optional `source_digest` is the lowercase SHA-256 of the raw registry or of the selected Markdown using [digest](../apps/docs/scripts/sources.mjs). Stale or inconsistent assertions stop the run. Payloads cannot select a checkout, download URL or Worker.
+
+The relay needs repository dispatch access (Contents write on this website only). Keep it outside source workflows. The scheduled path requires no relay. Website jobs use the default read-only `GITHUB_TOKEN` and never commit pins or write to source repositories.
+
+### Verification and recovery
+
+- The probe compares the website SHA, published releases, resolved tags and registry digest with `https://tunnelde.dev/web-delivery.json`. Unchanged inputs skip source archives, builds, browsers and deployments. The first run expects a 404. Leave this file accessible and exclude it from fixed cache rules.
+- Every build, including PR checks, validates fresh SDK and Hub pins in a disposable checkout before `pnpm sync`. This checks documentation, plugin ZIP metadata, manifests and readmes. Sync resolves the current desktop releases and verifies the resulting pins. Committed pins remain a local baseline. PRs cannot access production or supply deployment artifacts.
+- Delivery rejects missing installer digests, rewrites of previously observed versions and downgrades. A stable release can retire a superseded Beta. The published snapshot contains public version and digest metadata.
+- CI archives the tested sites, Worker files and matching release JSON together for seven days. It checks the production sitemap hosts, reports per-Worker file counts and enforces the 25 MiB file limit. Review Workers plan capacity above 20,000 files per site. The upper guard is 100,000. Only the same run's successful `dev` artifact can reach production. The job verifies the archive SHA-256 and current branch head before rollout.
+- The publisher verifies the existing bindings and checks the previous snapshot against the active site's version message. It records version IDs and traffic shares in the job summary before using Wrangler `versions upload`. Only a changed redirect updates www. The publisher switches traffic with the Workers deployments API, site last. It never provisions domains or publishes triggers.
+- After propagation, `pnpm test:live` runs without credentials against the public UI, www redirect, headers, sitemaps and video ranges. A failure triggers reverse-order restoration of this run's versions. If the runner is lost or another deployment intervenes, compare the active IDs with the summary and restore affected allocations manually. Use the matching artifact's `packages/content/releases.json` and checkout for a live retest. Pause automatic delivery during manual recovery. Investigate digest mismatches before retrying.
 
 ## Media
 

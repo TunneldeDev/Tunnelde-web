@@ -1,3 +1,4 @@
+import semver from 'semver';
 import { hubRepository, matchesCommit, quickId, readmeLocales } from './pins.mjs';
 import { githubFile, githubJson, inBatches } from './github.mjs';
 import { sha256, validateManifest, validateRegistry, verifySnapshot } from './snapshot.mjs';
@@ -28,7 +29,7 @@ export async function collectRefresh(getJson = githubJson, getFile = githubFile)
     const tag = encodeURIComponent('v' + entry.version);
     const [release, resolved] = await Promise.all([
       getJson(api + '/releases/tags/' + tag),
-      getJson(api + '/commits/' + tag),
+      getJson(api + '/commits/' + encodeURIComponent('refs/tags/v' + entry.version)),
     ]);
     verifyRelease(entry, release);
     const commit = resolved?.sha;
@@ -58,11 +59,15 @@ export function verifyExistingVersions(previousPins, previousRegistry, candidate
   const previous = new Map(validateRegistry(JSON.parse(previousRegistry)).map((entry) => [entry.id, entry]));
   for (const entry of validateRegistry(JSON.parse(candidate.sources.registry))) {
     const old = previous.get(entry.id);
-    if (!old || entry.version !== old.version) continue;
+    if (!old) continue;
+    if (semver.lt(entry.version, old.version)) throw new Error('Refusing Hub downgrade for ' + entry.id);
+    if (entry.version !== old.version) continue;
     const oldManifest = previousPins.manifests[entry.id];
     const newManifest = candidate.pins.manifests[entry.id];
     if (old.url !== entry.url || old.sha256 !== entry.sha256 || !oldManifest
-      || oldManifest.commit !== newManifest.commit || oldManifest.sha256 !== newManifest.sha256) {
+      || oldManifest.commit !== newManifest.commit || oldManifest.sha256 !== newManifest.sha256
+      || (entry.id === quickId && readmeLocales.some((lang) =>
+        previousPins.quickReadmes?.[lang] !== candidate.pins.quickReadmes[lang]))) {
       throw new Error('Existing release changed without a new version: ' + entry.id + ' v' + entry.version);
     }
   }
