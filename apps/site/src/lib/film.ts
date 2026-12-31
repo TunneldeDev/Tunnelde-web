@@ -122,18 +122,32 @@ document.querySelectorAll<HTMLElement>('[data-film]').forEach((button) => {
     else jump(time);
   });
 });
-dialog.querySelector('#film-exit')!.addEventListener('click', () => dialog.close());
-dialog.querySelector('#film-retry')!.addEventListener('click', () => loadFilm(shape, position, true));
-dialog.addEventListener('click', (e) => {
-  if (e.target === dialog) dialog.close();
-});
-dialog.addEventListener('close', () => {
+function finishClose() {
+  // The native close event is queued. A later opening owns the player and focus.
+  if (dialog.open || !invoker) return;
+  const button = invoker;
+  invoker = null;
   autoplay = false;
-  if (!player.ended && player.readyState >= 1) position = player.currentTime;
+  if (player.ended) position = 0;
+  else if (player.readyState >= 1) position = player.currentTime;
   player.pause();
   document.documentElement.classList.remove('td-playing');
-  invoker?.focus({ preventScroll: true });
+  button.focus({ preventScroll: true });
+}
+function closeFilm() {
+  dialog.close();
+  finishClose();
+}
+dialog.querySelector('#film-exit')!.addEventListener('click', closeFilm);
+dialog.querySelector('#film-retry')!.addEventListener('click', () => loadFilm(shape, position, true));
+dialog.addEventListener('click', (e) => {
+  if (e.target === dialog) closeFilm();
 });
+dialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeFilm();
+});
+dialog.addEventListener('close', finishClose);
 player.addEventListener('play', () => {
   if (!dialog.open) player.pause();
 });
