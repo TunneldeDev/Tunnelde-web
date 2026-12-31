@@ -7,8 +7,8 @@
   z-index: 1;
   isolation: isolate;
   background:
-    radial-gradient(ellipse 60% 80% at 73% 36%, #162f58 0%, transparent 80%),
-    linear-gradient(160deg, #0b1525 22%, var(--bg) 75%);
+    radial-gradient(ellipse 60% 80% at 73% 36%, #172c46 0%, transparent 80%),
+    var(--bg);
 }
 .landing::after {
   content: '';
@@ -64,14 +64,14 @@
   letter-spacing: -0.03em;
   width: fit-content;
   color: var(--accent);
-  background: linear-gradient(100deg, #99f5ff 6%, #83bdff);
+  background: linear-gradient(100deg, #a5d6ff 6%, #58a6ff);
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .promise {
   font-size: clamp(16px, 1.25vw, 18px);
   line-height: 1.85;
-  color: #b3c4da;
+  color: color-mix(in srgb, var(--muted) 72%, var(--text));
   max-width: 470px;
   margin-block: 22px 31px;
   text-wrap: pretty;

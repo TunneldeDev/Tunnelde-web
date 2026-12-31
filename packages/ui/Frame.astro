@@ -1,8 +1,9 @@
 ---
-import { Download, Menu, Moon, Sun, X, Languages } from '@lucide/astro';
+import { Download, Menu, Moon, Sun, X, Languages, Monitor, Check } from '@lucide/astro';
 import restoreTheme from './restore-theme.js?raw';
 import './base.css';
 import './navigation.css';
+import './picker.css';
 import { alt, href, local, roots, type App, type Lang } from './links';
 import { isPublicOrigin } from './origins.mjs';
 interface Props {
@@ -50,7 +51,7 @@ const nextLocale = alt(lang);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#080f1b" />
+    <meta name="theme-color" content="#0d1117" />
     <title>{pageTitle}</title>
     {noIndex || !isPublicOrigin(roots[app]) ? (
       <meta name="robots" content="noindex" />
@@ -112,16 +113,30 @@ const nextLocale = alt(lang);
             <Languages size={18} />
             <span>{t('EN', '中')}</span>
           </a>
-          <button
-            id="td-theme"
-            type="button"
-            class="td-icon"
-            aria-label={t('浅色模式', 'Light mode')}
-            title={t('切换明暗主题', 'Switch theme')}
-          >
-            <Sun class="td-sun" size={19} />
-            <Moon class="td-moon" size={19} />
-          </button>
+          <details class="td-picker" name="td-preference">
+            <summary
+              id="td-theme"
+              class="td-icon"
+              aria-label={t('切换主题', 'Switch theme')}
+              title={t('切换主题', 'Switch theme')}
+            >
+              <Moon class="td-moon" size={19} />
+              <Sun class="td-sun" size={19} />
+              <Monitor class="td-system" size={19} />
+            </summary>
+            <div class="td-options" role="group" aria-label={t('外观', 'Appearance')}>
+              <button type="button" data-theme-choice="dark">
+                <Moon size={17} /> GitHub Dark <Check class="td-check" size={16} />
+              </button>
+              <button type="button" data-theme-choice="light">
+                <Sun size={17} /> GitHub Light <Check class="td-check" size={16} />
+              </button>
+              <button type="button" data-theme-choice="system">
+                <Monitor size={17} /> {t('跟随系统', 'Follow system')}{' '}
+                <Check class="td-check" size={16} />
+              </button>
+            </div>
+          </details>
           <a class="td-download" href={href('site', lang, 'download')}>
             <Download size={16} />
             {t('下载', 'Download')}
@@ -162,23 +177,8 @@ const nextLocale = alt(lang);
     </footer>
     <script>
       const container = document.documentElement;
-      const theme = document.querySelector<HTMLButtonElement>('#td-theme')!;
-      const reflect = () => {
-        const light = container.dataset.theme === 'light';
-        theme.setAttribute('aria-pressed', String(light));
-        document
-          .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', light ? '#f7f9fd' : '#080f1b');
-      };
-      reflect();
-      theme.addEventListener('click', () => {
-        const next = container.dataset.theme === 'light' ? 'dark' : 'light';
-        container.dataset.theme = next;
-        try {
-          localStorage.setItem('tunnelde-theme', next);
-        } catch {}
-        reflect();
-      });
+      import { initPickers } from './picker';
+      initPickers();
       const menu = document.querySelector<HTMLButtonElement>('#td-menu')!;
       const links = document.getElementById('td-links')!;
       function setMenu(open: boolean) {

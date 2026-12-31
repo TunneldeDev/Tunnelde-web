@@ -1,24 +1,54 @@
 ---
-import {href,type App} from './links';
-interface Props {app:App}
-const {app}=Astro.props;
+import restoreTheme from './restore-theme.js?raw';
+import './base.css';
+import { href, type App } from './links';
+interface Props {
+  app: App;
+}
+const { app } = Astro.props;
 ---
+
 <!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <meta name="robots" content="noindex"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
     <title>404 · Tunnelde</title>
-    <link rel="icon" href="/mark.png"/>
+    <link rel="icon" href="/mark.png" />
+    <script is:inline set:html={restoreTheme}></script>
     <style>
-      body { background:#080f1b;color:#f1f6ff;font:17px/1.7 sans-serif;margin:0;padding:10vw 24px;text-align:center }
-      h1 {font-size:70px;letter-spacing:-.06em;margin:6px 0} a {color:#77dfff;padding:10px;display:inline-block}
+      body {
+        display: block;
+        font: 17px/1.7 sans-serif;
+        margin: 0;
+        padding: 10vw 24px;
+        text-align: center;
+      }
+      h1 {
+        font-size: 70px;
+        letter-spacing: -0.06em;
+        margin: 6px 0;
+      }
+      a {
+        color: var(--accent);
+        padding: 10px;
+        display: inline-block;
+      }
+      img {
+        margin: 0 auto;
+      }
     </style>
   </head>
   <body>
-    <img src="/mark.png" alt="Tunnelde" width="68" height="68"/>
-    <h1>404</h1><p>找不到这个页面。<br/>We couldn't find this page.</p>
-    <a href={href(app,'zh-cn')}>返回首页</a><a href={href(app,'en-us')}>Back home</a>
+    <img src="/mark.png" alt="Tunnelde" width="68" height="68" />
+    <h1>404</h1>
+    <p>
+      找不到这个页面。
+      <br />
+      We couldn't find this page.
+    </p>
+    <a href={href(app, 'zh-cn')}>返回首页</a>
+    <a href={href(app, 'en-us')}>Back home</a>
   </body>
 </html>

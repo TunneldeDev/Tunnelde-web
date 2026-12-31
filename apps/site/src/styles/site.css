@@ -1,9 +1,9 @@
 .cta-row {display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .cta {display:inline-flex;align-items:center;gap:10px;min-height:48px;justify-content:center;padding:0 22px;border-radius:11px;border:1px solid transparent;font-weight:700;font-size:15px;white-space:nowrap;transition:background .18s,border-color .18s,box-shadow .18s}
-.cta.primary {color:#061826;background:linear-gradient(110deg,#96edff,#76c5ff);box-shadow:0 3px 22px #47b9ff1a}
-.cta.primary:hover {background:linear-gradient(110deg,#b8f3ff,#90daff);box-shadow:0 5px 32px #47b9ff30}
-[data-theme="light"] .cta.primary {color:white;background:#005eab}
-[data-theme="light"] .cta.primary:hover {background:#004686}
+.cta.primary {color:#fff;background:#1f6feb;border-color:#388bfd;box-shadow:0 2px 4px #0104091a}
+.cta.primary:hover {background:#1b64d7;border-color:#58a6ff;box-shadow:0 5px 24px #1f6feb33}
+[data-theme="light"] .cta.primary {background:#0969da;border-color:#0550ae}
+[data-theme="light"] .cta.primary:hover {background:#0550ae}
 .cta.secondary {border-color:color-mix(in srgb,var(--line) 80%,var(--muted));color:var(--text);background:color-mix(in srgb,var(--surface) 67%,transparent)}
 .cta.secondary:hover {border-color:var(--muted);background:var(--raised)}
 .more {display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--accent);font-size:15px}

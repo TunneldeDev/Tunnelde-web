@@ -5,11 +5,10 @@
   width: min(1180px, 94vw);
   max-height: 94dvh;
   padding: 0;
-  border: 1px solid #334560;
-  background: #0a1220;
-  color: #eff6ff;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
   border-radius: 18px;
-  color-scheme: dark;
   overscroll-behavior: contain;
 }
 #film::backdrop {
@@ -63,7 +62,7 @@
 .film-top button,
 #film-retry,
 .film-captions {
-  color: #d4e3f7;
+  color: var(--text);
   min-height: 36px;
   padding: 6px 10px;
   justify-content: center;
@@ -74,11 +73,11 @@
 .film-top button:hover,
 .film-captions:hover,
 #film-retry:hover {
-  background: #22344b;
+  background: var(--raised);
 }
 .film-top button[aria-pressed='true'] {
-  background: #19364e;
-  color: #90e7ff;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .film-captions {
   position: relative;
@@ -86,14 +85,14 @@
 }
 .film-captions select {
   border: 0;
-  background: #101b2b;
+  background: var(--surface);
   border-radius: 4px;
   padding: 4px;
 }
 .film-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 258px;
-  border-block: 1px solid #26364d;
+  border-block: 1px solid var(--line);
   height: min(50vw, 67dvh, 518px);
 }
 .film-stage {
@@ -115,14 +114,14 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  background: #0a1220;
+  background: var(--surface);
   padding: 16px;
   text-align: center;
 }
 #film-retry {
-  color: #86e2ff;
+  color: var(--accent);
   margin-top: 10px;
-  border: 1px solid #334560;
+  border: 1px solid var(--line);
 }
 .film-chapters {
   overflow: auto;
@@ -141,7 +140,7 @@
   text-align: left;
   padding: 10px 9px;
   border-radius: 8px;
-  color: #cdddf0;
+  color: var(--text);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -151,25 +150,25 @@
   bottom: 0;
   inset-inline: 0;
   height: 2px;
-  background: #80dcff;
+  background: var(--accent);
   transform-origin: left;
   transform: scaleX(var(--elapsed, 0));
   transition: transform 0.23s linear;
 }
 .film-chapters time {
   font: 12px var(--mono);
-  color: #88b6d6;
+  color: var(--muted);
 }
 .film-chapters button:hover {
-  background: #142237;
+  background: var(--raised);
 }
 .film-chapters button[aria-current] {
-  background: #19364e;
-  color: #92e6ff;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .film-credit {
   padding: 12px 18px;
-  color: #adbed4;
+  color: var(--muted);
   font-size: 12px;
 }
 #film[data-aspect='tall'] {
@@ -214,7 +213,7 @@
     opacity: 0;
   }
   .film-captions:focus-within {
-    outline: 2px solid #90e7ff;
+    outline: 2px solid var(--accent);
   }
   #film .film-body,
   #film[data-aspect='tall'] .film-body {
@@ -230,8 +229,8 @@
     font-size: 11px;
   }
   .film-captions:has(option:not([value='off']):checked) {
-    color: #90e7ff;
-    background: #19364e;
+    color: var(--accent);
+    background: var(--accent-soft);
   }
 }
 @media (max-width: 387px) {
