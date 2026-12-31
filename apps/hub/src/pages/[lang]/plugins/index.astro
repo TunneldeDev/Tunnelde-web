@@ -1,5 +1,5 @@
 ---
-import { FolderSearch, Search, X } from '@lucide/astro';
+import { ChevronDown, FolderSearch, ListFilter, RotateCcw, Search, X } from '@lucide/astro';
 import { langs, local, type Lang } from '@tunnelde/ui/links';
 import HubFrame from '../../../components/HubFrame.astro';
 import PluginCard from '../../../components/PluginCard.astro';
@@ -65,6 +65,9 @@ const categoryOptions = [
           id="plugin-search"
           type="search"
           name="q"
+          enterkeyhint="search"
+          autocapitalize="none"
+          spellcheck="false"
           autocomplete="off"
           maxlength="300"
           placeholder={t('Search by name, ID or tag…', '搜索名称、ID 或标签…')}
@@ -83,7 +86,8 @@ const categoryOptions = [
           <X size={18} aria-hidden="true" />
         </button>
         <button type="submit" class="hub-button primary">
-          {t('Search', '搜索')}
+          <span>{t('Search', '搜索')}</span>
+          <Search size={19} aria-hidden="true" />
         </button>
       </div>
       <p id="catalog-help" class="search-help">
@@ -94,7 +98,28 @@ const categoryOptions = [
           </a>
         ))}
       </p>
-      <div class="catalog-tools">
+      <div class="result-bar">
+        <p class="result-count" role="status" aria-live="polite" aria-atomic="true">
+          {(order.length === 1 ? singular : count).replace('{count}', String(order.length))}
+        </p>
+        <button class="reset-filters" type="button" data-reset-filters hidden>
+          <RotateCcw size={16} aria-hidden="true" />
+          <span>{t('Clear all filters', '清除全部筛选')}</span>
+        </button>
+        <button
+          class="filter-toggle"
+          aria-controls="plugin-filters"
+          aria-expanded="false"
+          type="button"
+          hidden
+        >
+          <ListFilter size={17} aria-hidden="true" />
+          {t('Filters', '筛选')}
+          <span data-filter-count hidden></span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </button>
+      </div>
+      <div class="catalog-tools" id="plugin-filters">
         <nav aria-label={t('Plugin categories', '插件类别')} class="catalog-categories">
           {categoryOptions.map(([key, label]) => (
             <a
@@ -137,14 +162,6 @@ const categoryOptions = [
       </p>
     </noscript>
     <h2 class="sr-only">{t('Search results', '搜索结果')}</h2>
-    <div class="result-bar">
-      <p class="result-count" role="status" aria-live="polite" aria-atomic="true">
-        {(order.length === 1 ? singular : count).replace('{count}', String(order.length))}
-      </p>
-      <button class="reset-filters" type="button" data-reset-filters hidden>
-        {t('Clear all filters', '清除全部筛选')}
-      </button>
-    </div>
     <ul class="plugin-grid" aria-label={t('Matching plugins', '符合条件的插件')}>
       {order.map((plugin) => (
         <li data-search-entry={JSON.stringify(searchEntry(plugin, lang))}>

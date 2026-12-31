@@ -170,6 +170,7 @@
   "Filter by runtime": "Фильтр по среде выполнения",
   "Filter by tag": "Фильтр по тегу",
   "Filter releases": "Фильтровать выпуски",
+  "Filters": "Фильтры",
   "Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.": "Найдите Quick Commands и проверьте источник и разрешения плагина. После установки и предоставления разрешений плагин сможет выполнить сохранённую команду в выбранном терминале.",
   "Find Quick Commands in the marketplace, check its source and permissions, then insert a reusable command or run it in a chosen terminal.": "Найдите Quick Commands в маркетплейсе и проверьте источник и разрешения плагина. Затем вставьте сохранённую команду или выполните её в выбранном терминале.",
   "Find a host and connect": "Найдите хост и подключитесь",

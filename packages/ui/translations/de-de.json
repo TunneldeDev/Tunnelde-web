@@ -170,6 +170,7 @@
   "Filter by runtime": "Nach Laufzeit filtern",
   "Filter by tag": "Nach Tag filtern",
   "Filter releases": "Releases filtern",
+  "Filters": "Filter",
   "Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.": "Suchen Sie nach Quick Commands und prüfen Sie die Quelle und die Berechtigungen des Plugins. Nach der Installation und Freigabe kann das Plugin einen gespeicherten Befehl im gewählten Terminal ausführen.",
   "Find Quick Commands in the marketplace, check its source and permissions, then insert a reusable command or run it in a chosen terminal.": "Suchen Sie im Plugin-Marktplatz nach Quick Commands und prüfen Sie die Quelle und die Berechtigungen des Plugins. Fügen Sie dann einen wiederverwendbaren Befehl ein oder führen Sie ihn im gewählten Terminal aus.",
   "Find a host and connect": "Host suchen und verbinden",

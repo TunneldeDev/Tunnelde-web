@@ -12,6 +12,10 @@ function enableSearch(catalog: HTMLElement) {
   const blank = catalog.querySelector<HTMLElement>('[data-empty]')!;
   const clearQuery = form.querySelector<HTMLButtonElement>('[data-clear-query]')!;
   const shortcut = form.querySelector<HTMLElement>('[data-shortcut]')!;
+  const compact = matchMedia('(max-width: 760px)');
+  const toggle = form.querySelector<HTMLButtonElement>('.filter-toggle')!;
+  const badge = toggle.querySelector<HTMLElement>('[data-filter-count]')!;
+  const filters = form.querySelector<HTMLElement>('#plugin-filters')!;
   const resetButtons = [...catalog.querySelectorAll<HTMLButtonElement>('[data-reset-filters]')];
   const categoryLinks = [...catalog.querySelectorAll<HTMLAnchorElement>('[data-category]')];
   const examples = [...catalog.querySelectorAll<HTMLAnchorElement>('[data-search-example]')];
@@ -26,6 +30,20 @@ function enableSearch(catalog: HTMLElement) {
   const currentParams = () => new URLSearchParams(window.location.search);
   let state = readSearch(currentParams(), choices);
   let editing = false;
+
+  function showFilters(open: boolean) {
+    toggle.hidden = !compact.matches;
+    filters.hidden = compact.matches && !open;
+    toggle.setAttribute('aria-expanded', String(!filters.hidden));
+  }
+
+  showFilters(false);
+  compact.addEventListener('change', () => {
+    const focused = document.activeElement;
+    showFilters(filters.contains(focused));
+    if (toggle.hidden && focused === toggle) search.focus({ preventScroll: true });
+  });
+  toggle.addEventListener('click', () => showFilters(filters.hasAttribute('hidden')));
 
   function draw() {
     const tokens = parseSearch(state.q);
@@ -42,6 +60,9 @@ function enableSearch(catalog: HTMLElement) {
     clearQuery.hidden = state.q.length === 0;
     shortcut.hidden = !clearQuery.hidden;
     resetButtons[0].hidden = !Object.values(state).some(Boolean);
+    const activeFilters = [state.category, state.tag, state.runtime].filter(Boolean).length;
+    badge.hidden = activeFilters === 0;
+    badge.textContent = String(activeFilters);
     if (search.value !== state.q) search.value = state.q;
     tag.value = state.tag;
     runtime.value = state.runtime;
@@ -86,6 +107,10 @@ function enableSearch(catalog: HTMLElement) {
     event.preventDefault();
     editing = false;
     update({ ...state, q: search.value });
+    if (compact.matches) {
+      showFilters(false);
+      search.blur();
+    }
   });
   tag.addEventListener('change', () => update({ ...state, tag: tag.value }));
   runtime.addEventListener('change', () => update({ ...state, runtime: runtime.value }));
@@ -97,7 +122,9 @@ function enableSearch(catalog: HTMLElement) {
   clearQuery.addEventListener('click', clearSearch);
   resetButtons.forEach((button) => button.addEventListener('click', () => {
     editing = false;
-    search.focus();
+    showFilters(false);
+    if (compact.matches) toggle.focus();
+    else search.focus();
     update({ ...emptyState });
   }));
   catalog.addEventListener('click', (event) => {
@@ -109,17 +136,26 @@ function enableSearch(catalog: HTMLElement) {
     const { category, hubTag, searchExample } = link.dataset;
     if (category !== undefined) update({ ...state, category });
     if (hubTag !== undefined) {
+      showFilters(true);
       tag.focus();
       update({ ...state, tag: hubTag });
     }
     if (searchExample !== undefined) {
       // Match the link's standalone search even when a previous filter excludes the example.
       editing = false;
+      showFilters(false);
       update({ ...emptyState, q: searchExample });
     }
   });
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Escape' && !toggle.hidden && !filters.hidden &&
+      (filters.contains(document.activeElement) || document.activeElement === toggle)) {
+      event.preventDefault();
+      showFilters(false);
+      toggle.focus();
+      return;
+    }
     if (event.key === 'Escape' && document.activeElement === search && state.q) {
       event.preventDefault();
       clearSearch();

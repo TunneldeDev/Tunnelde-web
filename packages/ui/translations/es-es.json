@@ -170,6 +170,7 @@
   "Filter by runtime": "Filtrar por tiempo de ejecución",
   "Filter by tag": "Filtrar por etiqueta",
   "Filter releases": "Filtrar versiones",
+  "Filters": "Filtros",
   "Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.": "Busca Quick Commands y comprueba de dónde procede y qué permisos solicita. Una vez instalado y autorizado, el complemento puede ejecutar un comando guardado en el terminal que elijas.",
   "Find Quick Commands in the marketplace, check its source and permissions, then insert a reusable command or run it in a chosen terminal.": "Busca Quick Commands en el mercado de complementos y comprueba de dónde procede y qué permisos solicita. Después, inserta un comando reutilizable o ejecútalo en el terminal que elijas.",
   "Find a host and connect": "Busca un host y conéctate",
