@@ -12,6 +12,7 @@ function fake(tag = 'v1.2.3') {
       state: 'uploaded',
       size: 15,
       browser_download_url: base + '/download/' + tag + '/' + name,
+      digest: 'sha256:' + 'a'.repeat(64),
     };
   });
   return {
@@ -52,6 +53,23 @@ test('invalid asset sources, incomplete packages and mismatched tags stop a refr
   const prerelease = fake('v1.4.0-beta.1');
   prerelease.assets.pop();
   assert.throws(() => collect(fake(), [prerelease]), /incomplete/);
+});
+test('active channels require SHA-256 while historical records may lack it', () => {
+  const stable = fake();
+  delete stable.assets[0].digest;
+  assert.throws(() => collect(stable, []), /SHA-256/);
+
+  const beta = fake('v1.4.0-beta.1');
+  beta.assets[0].digest = 'sha256:invalid';
+  assert.throws(() => collect(fake(), [beta]), /SHA-256/);
+
+  const older = fake('v1.2.2');
+  delete older.assets[0].digest;
+  const incomplete = fake('v1.2.1');
+  incomplete.assets.pop();
+  const result = collect(fake(), [older, incomplete]);
+  assert.equal(result.history[1].assets.windows.digest, null);
+  assert.equal(Object.hasOwn(result.history[2].assets, 'deb'), false);
 });
 test('a stable release remains addressable through long beta cycles', () => {
   const record = collect(

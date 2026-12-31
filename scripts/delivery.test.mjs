@@ -4,11 +4,10 @@ import { changed, checkDispatch, liveSnapshot, releaseInputs, verifyPins } from 
 import { publish, rollback } from './cloudflare-delivery.mjs';
 import { hosts, inconsistentSites, siteMarker, snapshotHash } from './site-status.mjs';
 import { sha256 } from '../apps/hub/scripts/snapshot.mjs';
+import { filenames } from './releases.mjs';
 
 const ref = (tag) => ({ tag, sha: 'a'.repeat(40) });
-const assets = Object.fromEntries(
-  ['a', 'b', 'c', 'd', 'e'].map((name) => [name, { digest: sha256(name) }]),
-);
+const assets = Object.fromEntries(Object.keys(filenames).map((key) => [key, { digest: sha256(key) }]));
 const stable = { tag: 'v1.0.0', assets },
   beta = { tag: 'v1.1.0-beta.2', assets };
 const releases = { stable, beta, history: [stable, beta] };
@@ -78,7 +77,11 @@ test('coalesces duplicate events and unrelated Hub commits, reconciles missed re
 
 test('rejects missing digests, rewrites and downgrades even without dispatch assertions', () => {
   assert.throws(
-    () => releaseInputs({ ...releases, beta: { ...beta, assets: { ...assets, a: { digest: null } } } }),
+    () =>
+      releaseInputs({
+        ...releases,
+        beta: { ...beta, assets: { ...assets, windows: { digest: null } } },
+      }),
     /SHA-256/,
   );
   for (const change of [
@@ -114,6 +117,126 @@ test('compares verified Markdown and each plugin to the last deployment and dete
   ])
     assert.throws(() => verify(options), /mismatch|changed|Changed|downgrade/);
   verify({ entries: [{ ...entries[0], version: '1.1.0' }] });
+});
+
+const historical = { tag: 'v0.9.0', assets };
+const incomplete = { ...historical, assets: { ...assets, windows: { digest: null } } };
+const missingInstaller = { ...assets };
+delete missingInstaller.deb;
+const withoutDeb = { ...historical, assets: missingInstaller };
+const modified = {
+  ...historical,
+  assets: { ...assets, windows: { digest: sha256('modified') } },
+};
+const showing = (...rows) => ({ ...releases, history: [...releases.history, ...rows] });
+const observe = (data) => ({ ...inputs, ...releaseInputs(data) });
+const reconcile = (previous, data, plugins = entries) =>
+  verifyPins({ inputs: observe(data), previous }, data, docs, hub, plugins);
+
+test('an incomplete historical release can acquire missing installers or SHA-256 and become pinned', () => {
+  for (const partial of [incomplete, withoutDeb]) {
+    const display = showing(partial);
+    const initial = reconcile(null, display);
+    assert.deepEqual(initial.inputs.incompleteInstallers, [historical.tag]);
+    assert.equal(Object.hasOwn(initial.pins.installers, historical.tag), false);
+    assert.equal(changed(initial, observe(display)), false);
+
+    const complete = showing(historical);
+    assert.equal(changed(initial, observe(complete)), true);
+    const next = reconcile(initial, complete);
+    assert.equal(next.pins.installers[historical.tag], next.inputs.installers[historical.tag]);
+    assert.equal(changed(next, observe(complete)), false);
+  }
+});
+
+test('historical installers with verified identities cannot change or lose coverage', () => {
+  const initial = reconcile(null, showing(historical));
+  for (const row of [modified, incomplete, withoutDeb]) {
+    const data = showing(row);
+    assert.throws(() => changed(initial, observe(data)), /Published installers changed/);
+    assert.throws(() => reconcile(initial, data), /Published installers changed/);
+  }
+});
+
+test('installer identity survives leaving the recent list and is enforced on reappearance', () => {
+  const initial = reconcile(null, showing(historical));
+  assert.equal(changed(initial, observe(releases)), true);
+  const absent = reconcile(initial, releases);
+  assert.equal(Object.hasOwn(absent.inputs.installers, historical.tag), false);
+  assert.equal(absent.pins.installers[historical.tag], initial.pins.installers[historical.tag]);
+  assert.equal(changed(absent, observe(releases)), false);
+  assert.throws(() => changed(absent, observe(showing(modified))), /Published installers changed/);
+  assert.throws(() => reconcile(absent, showing(modified)), /Published installers changed/);
+  assert.equal(changed(absent, observe(showing(historical))), true);
+  assert.deepEqual(reconcile(absent, showing(historical)), initial);
+});
+
+test('a re-listed plugin must match its old version or advance it', () => {
+  const absent = reconcile(previous, releases, []);
+  assert.deepEqual(absent.plugins, {});
+  assert.deepEqual(absent.pins.plugins, previous.plugins);
+  assert.throws(() => reconcile(absent, releases, [{ ...entries[0], version: '0.9.0' }]), /downgrade/);
+  assert.throws(
+    () => reconcile(absent, releases, [{ ...entries[0], sha256: sha256('other') }]),
+    /Changed plugin/,
+  );
+  assert.deepEqual(reconcile(absent, releases), previous);
+  const newer = reconcile(absent, releases, [{ ...entries[0], version: '1.1.0' }]);
+  assert.equal(newer.pins.plugins.plugin.version, '1.1.0');
+  assert.throws(() => reconcile(reconcile(newer, releases, []), releases), /downgrade/);
+});
+
+test('schema 1 identities migrate once and survive removals in the first build', () => {
+  const { schema, inputs: old, docs: oldDocs, plugins } = reconcile(null, showing(historical));
+  delete old.incompleteInstallers;
+  const legacy = { schema, inputs: old, docs: oldDocs, plugins };
+  assert.equal(changed(legacy, observe(showing(historical))), true);
+  assert.throws(() => changed(legacy, observe(showing(modified))), /Published installers changed/);
+  const migrated = reconcile(legacy, releases, []);
+  assert.equal(migrated.schema, 1);
+  assert.deepEqual(migrated.pins, { installers: old.installers, plugins });
+  assert.equal(changed(migrated, observe(releases)), false);
+  assert.throws(() => changed(migrated, observe(showing(modified))), /Published installers changed/);
+  assert.throws(
+    () => reconcile(migrated, releases, [{ ...entries[0], url: 'different.zip' }]),
+    /Changed plugin/,
+  );
+});
+
+test('legacy schema 1 identities reject degradation but recover an already incomplete history', () => {
+  const complete = reconcile(null, showing(historical));
+  const { schema, inputs: old, docs: oldDocs, plugins } = complete;
+  delete old.incompleteInstallers;
+  const legacy = { schema, inputs: old, docs: oldDocs, plugins };
+  assert.equal(changed(legacy, observe(showing(historical))), true);
+  assert.throws(() => changed(legacy, observe(showing(modified))), /Published installers changed/);
+  const migrated = reconcile(legacy, releases, []);
+  assert.deepEqual(migrated.pins, { installers: old.installers, plugins });
+
+  const partial = reconcile(null, showing(incomplete));
+  const legacyPartial = {
+    schema: partial.schema,
+    inputs: { ...partial.inputs },
+    docs: partial.docs,
+    plugins: partial.plugins,
+  };
+  delete legacyPartial.inputs.incompleteInstallers;
+  assert.equal(changed(legacyPartial, observe(showing(incomplete))), true);
+  const migratedPartial = reconcile(legacyPartial, showing(incomplete));
+  assert.equal(Object.hasOwn(migratedPartial.pins.installers, historical.tag), false);
+  const recovered = reconcile(migratedPartial, showing(historical));
+  assert.equal(recovered.pins.installers[historical.tag], recovered.inputs.installers[historical.tag]);
+});
+
+test('the seal checks the installer identities in the plan against synced releases', () => {
+  for (const patch of [
+    { installers: { ...inputs.installers, [stable.tag]: sha256('other') } },
+    { incompleteInstallers: [stable.tag] },
+  ])
+    assert.throws(
+      () => verifyPins({ inputs: { ...inputs, ...patch } }, releases, docs, hub, entries),
+      /Sources changed during sync/,
+    );
 });
 
 const id = (n) => '00000000-0000-4000-8000-00000000000' + n;
