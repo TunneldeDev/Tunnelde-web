@@ -18,7 +18,7 @@
 .td-footer .td-brand{font-size:18px;color:var(--text)}
 .td-footer nav {gap:8px 25px;flex-wrap:wrap}
 .td-footer small {font:12px var(--mono)}
-@media(max-width:880px) {
+@media(max-width:1120px) {
   .td-bar {gap:8px}
   #td-menu {display:flex;margin-left:6px}
   #td-menu[aria-expanded="false"] svg:last-child,#td-menu[aria-expanded="true"] svg:first-child {display:none}
@@ -36,8 +36,23 @@
   .td-download {font-size:13px;padding:0 11px;margin-left:4px}
   .td-download svg,#td-lang span {display:none}
 }
-@media(max-width:385px){.td-download {display:none} #td-menu {margin-left:0}}
-@media (max-width:880px) {
+@media(max-width:435px){
+  :root:not(:lang(zh),:lang(ja),:lang(ko)) .td-download {padding:0; justify-content:center; margin-left:0}
+  :root:not(:lang(zh),:lang(ja),:lang(ko)) .td-download span {display:none}
+  :root:not(:lang(zh),:lang(ja),:lang(ko)) .td-download svg {display:block}
+}
+@media(min-width:1121px) and (max-width:1210px){
+  .td-bar {gap:24px}
+  #td-links {gap:18px}
+}
+@media(max-width:385px){
+  .td-download {display:none}
+  #td-menu {margin-left:0}
+  .td-actions {gap:0; overflow:hidden}
+  .td-actions > .td-picker > summary,
+  .td-actions > #td-menu {min-width:40px; width:40px}
+}
+@media (max-width:1120px) {
   .td-icon,.td-download { min-width:44px; height:44px }
   #td-menu {margin-right:-6px}
   #td-links a {border-radius:8px;padding-inline:12px}
@@ -51,7 +66,7 @@
   .td-bar .td-brand:hover img {transform:rotate(-7deg) scale(1.08)}
   #td-theme svg,#td-menu[aria-expanded=true] svg {animation:td-icon-in .34s cubic-bezier(.2,.74,.3,1.16)}
   @keyframes td-icon-in {from {opacity:.35;transform:rotate(-50deg) scale(.7)}}
-  @media (min-width:881px) {
+  @media (min-width:1121px) {
     #td-links a {position:relative;}
     #td-links a::after {
       content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--accent);
@@ -59,7 +74,7 @@
     }
     #td-links a:is(:hover,:focus-visible,[aria-current])::after {transform:scaleX(1)}
   }
-  @media (max-width:880px) {
+  @media (max-width:1120px) {
     #td-links.td-open {animation:td-menu-in .24s cubic-bezier(.16,.75,.2,1)}
     @keyframes td-menu-in {from {opacity:.15;translate:0 -10px}}
   }

@@ -1,6 +1,6 @@
 ---
-import Frame from "@tunnelde/ui/Frame.astro";
-import { local } from "@tunnelde/ui/links";
+import Frame from '@tunnelde/ui/Frame.astro';
+import { local } from '@tunnelde/ui/links';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,16 +9,16 @@ import {
   ChevronRight,
   List,
   SquarePen,
-} from "@lucide/astro";
-import QuickStart from "../../components/QuickStart.astro";
-import SdkStart from "../../components/SdkStart.astro";
-import Sidebar from "../../components/Sidebar.astro";
-import Search from "../../components/Search.astro";
-import { pages, allPages } from "../../lib/library.ts";
-import { navigation, translate } from "../../lib/navigation.ts";
-import "../../styles/layout.css";
-import "../../styles/prose.css";
-import "../../styles/search.css";
+} from '@lucide/astro';
+import QuickStart from '../../components/QuickStart.astro';
+import SdkStart from '../../components/SdkStart.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import Search from '../../components/Search.astro';
+import { pages, allPages } from '../../lib/library.ts';
+import { navigation, translate } from '../../lib/navigation.ts';
+import '../../styles/layout.css';
+import '../../styles/prose.css';
+import '../../styles/search.css';
 
 export function getStaticPaths() {
   return allPages.map(({ lang, path, url }) => ({
@@ -33,41 +33,55 @@ const page = pages.get(Astro.props.url)!;
 const { lang, path, slug, channel, title, source, tag, repo, sha, id } = page;
 const t = translate(lang);
 const nav = navigation(page, allPages);
-const sdk = channel === "sdk";
+const sdk = channel === 'sdk';
 const chapters = {
-  guide: { title: t("用户指南", "User guide"), url: nav.guide },
-  development: { title: t("开发文档", "Development"), url: nav.dev },
-  sdk: { title: t("插件 SDK", "Plugin SDK"), url: nav.sdk },
+  guide: { title: t('用户指南', 'User guide'), url: nav.guide },
+  development: { title: t('开发文档', 'Development'), url: nav.dev },
+  sdk: { title: t('插件 SDK', 'Plugin SDK'), url: nav.sdk },
 };
 const chapter = chapters[nav.active];
-const root = t("文档", "Docs");
+const root = t('文档', 'Docs');
 const desc = slug
   ? page.description
   : sdk
     ? t(
-        "查阅插件开发指南、示例和宿主 API 目录。",
-        "Explore the plugin development guides, examples and host API catalogue.",
+        '查阅插件开发指南、示例和宿主 API 目录。',
+        'Explore the plugin development guides, examples and host API catalogue.',
       )
     : t(
-        "使用 Tunnelde 连接第一台 SSH 主机，管理文件并了解更多连接方式。",
-        "Connect to your first SSH host in Tunnelde, manage files and explore other connection methods.",
+        '使用 Tunnelde 连接第一台 SSH 主机，管理文件并了解更多连接方式。',
+        'Connect to your first SSH host in Tunnelde, manage files and explore other connection methods.',
       );
 const headings = slug
-  ? page.headings.filter((h) => h.depth <= (source === "sdk/api.md" ? 2 : 3))
+  ? page.headings.filter((h) => h.depth <= (source === 'sdk/api.md' ? 2 : 3))
   : sdk
     ? [
-        { id: "develop", title: t("开发插件", "Build a plugin"), depth: 2 },
-        { id: "api-reference", title: t("接口参考", "API reference"), depth: 2 },
+        { id: 'develop', title: t('开发插件', 'Build a plugin'), depth: 2 },
+        { id: 'api-reference', title: t('接口参考', 'API reference'), depth: 2 },
       ]
     : [
-        { id: "connect", title: t("连接 SSH 主机", "Connect to an SSH host"), depth: 2 },
-        { id: "explore", title: t("接下来做什么", "Where to go next"), depth: 2 },
+        { id: 'connect', title: t('连接 SSH 主机', 'Connect to an SSH host'), depth: 2 },
+        { id: 'explore', title: t('接下来做什么', 'Where to go next'), depth: 2 },
       ];
-const github = "https://github.com/" + repo;
-const edit = github + "/edit/" + (sdk ? "main" : "dev") + "/" + source;
-const view = github + "/blob/" + sha + "/" + source;
-const contents = t("本页内容", "On this page");
-const onPage = headings.map((h) => ({ ...h, href: "#" + h.id }));
+const github = 'https://github.com/' + repo;
+const edit = github + '/edit/' + (sdk ? 'main' : 'dev') + '/' + source;
+const view = github + '/blob/' + sha + '/' + source;
+// The translated editions retain the heading IDs of their source. Resolve
+// matching sections across English and Chinese when the outlines agree.
+const other = pages.get(local(lang.startsWith('zh-') ? 'en-us' : 'zh-cn', path));
+const anchors: Record<string, string> = Object.create(null);
+if (other && page.slug) {
+  if (page.id !== other.id) anchors[page.id] = other.id;
+  const aligned =
+    page.headings.length === other.headings.length &&
+    page.headings.every((h, i) => h.depth === other.headings[i].depth);
+  const shared = new Set(other.headings.map((h) => h.id));
+  page.headings.forEach((h, i) => {
+    if (!shared.has(h.id)) anchors[h.id] = aligned ? other.headings[i].id : '';
+  });
+}
+const contents = t('本页内容', 'On this page');
+const onPage = headings.map((h) => ({ ...h, href: '#' + h.id }));
 ---
 
 <Frame
@@ -75,97 +89,44 @@ const onPage = headings.map((h) => ({ ...h, href: "#" + h.id }));
   app="docs"
   wide
   path={path}
-  title={title + " · " + root + " · " + tag}
+  title={title + ' · ' + root + ' · ' + tag}
   description={desc}
 >
   <div class="doc-layout">
     <Sidebar page={page} nav={nav} />
-    <article class="doc-main" aria-labelledby={id}>
+    <article
+      class="doc-main"
+      aria-labelledby={id}
+      data-translated-anchors={Object.keys(anchors).length ? JSON.stringify(anchors) : undefined}
+    >
       <header>
-        <nav aria-label={t("当前位置", "Breadcrumb")} class="doc-crumbs">
-          <a href={nav.start}><BookOpen size={15} />{root}</a>
+        <nav aria-label={t('当前位置', 'Breadcrumb')} class="doc-crumbs">
+          <a href={nav.start}>
+            <BookOpen size={15} />
+            {root}
+          </a>
           <ChevronRight size={14} />
           <a href={chapter.url}>{chapter.title}</a>
-          <span>{sdk ? "SDK " : channel === "beta" ? "Beta " : ""}{tag}</span>
+          <span>
+            {sdk ? 'SDK ' : channel === 'beta' ? 'Beta ' : ''}
+            {tag}
+          </span>
         </nav>
-        <h1 id={id} lang={page.englishOnly ? "en" : undefined}>{title}</h1>
-        {
-          page.englishOnly && (
-            <p class="doc-note">
-              {tag} 暂无此页的中文译文，以下为英文原文。
-              <a href={local("en-us", path)} hreflang="en-US">
-                切换到英文版
-              </a>{" "}
-              ·<a href={chapter.url}>返回{chapter.title}</a>
-            </p>
-          )
-        }
-        {
-          onPage.length > 0 && (
-            <details class="doc-inline-toc">
-              <summary>
-                <List size={16} />
-                {contents}
-              </summary>
-              <nav aria-label={contents}>
-                {onPage.map(({ href, title, depth }) => (
-                  <a href={href} class:list={{ sub: depth > 2 }}>
-                    {title}
-                  </a>
-                ))}
-              </nav>
-            </details>
-          )
-        }
-      </header>
-      {
-        !slug ? (
-          sdk ? (
-            <SdkStart page={page} />
-          ) : (
-            <QuickStart page={page} />
-          )
-        ) : (
-          <div class="doc-prose" lang={page.englishOnly ? "en" : undefined} set:html={page.html} />
-        )
-      }
-      <div class="doc-links">
-        <a href={edit}><SquarePen size={15} />{t("在 GitHub 上编辑", "Edit on GitHub")}</a>
-        <a href={view}>{t("查看版本原文", "View release source")}<ArrowUpRight size={15} /></a>
-      </div>
-      <nav class="doc-pager" aria-label={t("相邻文档", "Adjacent pages")}>
-        {
-          nav.prev && (
-            <a href={nav.prev.url}>
-              <span>
-                <ArrowLeft size={16} />
-                {t("上一篇", "Previous")}
-              </span>
-              {nav.prev.title}
+        <h1 id={id}>{title}</h1>
+        {page.original && slug && (
+          <p class="doc-note">
+            {t('机器翻译', 'Machine translation')} ·{' '}
+            <a href={local(page.original, path)} hreflang={page.original}>
+              {t('阅读原文', 'Read original')}
             </a>
-          )
-        }
-        {
-          nav.next && (
-            <a class="next" href={nav.next.url}>
-              <span>
-                {t("下一篇", "Next")}
-                <ArrowRight size={16} />
-              </span>
-              {nav.next.title}
-            </a>
-          )
-        }
-      </nav>
-    </article>
-    <aside class="doc-right" aria-label={contents}>
-      {
-        onPage.length > 0 && (
-          <>
-            <div>
+          </p>
+        )}
+        {onPage.length > 0 && (
+          <details class="doc-inline-toc">
+            <summary>
               <List size={16} />
               {contents}
-            </div>
+            </summary>
             <nav aria-label={contents}>
               {onPage.map(({ href, title, depth }) => (
                 <a href={href} class:list={{ sub: depth > 2 }}>
@@ -173,21 +134,83 @@ const onPage = headings.map((h) => ({ ...h, href: "#" + h.id }));
                 </a>
               ))}
             </nav>
-          </>
+          </details>
+        )}
+      </header>
+      {!slug ? (
+        sdk ? (
+          <SdkStart page={page} />
+        ) : (
+          <QuickStart page={page} />
         )
-      }
-      <a href={edit}><SquarePen size={15} />{t("在 GitHub 上编辑", "Edit on GitHub")}</a>
-      <a href={view}>{t("查看版本原文", "View release source")}<ArrowUpRight size={15} /></a>
+      ) : (
+        <div class="doc-prose" set:html={page.html} />
+      )}
+      <div class="doc-links">
+        <a href={edit}>
+          <SquarePen size={15} />
+          {t('在 GitHub 上编辑', 'Edit on GitHub')}
+        </a>
+        <a href={view}>
+          {t('查看版本原文', 'View release source')}
+          <ArrowUpRight size={15} />
+        </a>
+      </div>
+      <nav class="doc-pager" aria-label={t('相邻文档', 'Adjacent pages')}>
+        {nav.prev && (
+          <a href={nav.prev.url}>
+            <span>
+              <ArrowLeft size={16} />
+              {t('上一篇', 'Previous')}
+            </span>
+            {nav.prev.title}
+          </a>
+        )}
+        {nav.next && (
+          <a class="next" href={nav.next.url}>
+            <span>
+              {t('下一篇', 'Next')}
+              <ArrowRight size={16} />
+            </span>
+            {nav.next.title}
+          </a>
+        )}
+      </nav>
+    </article>
+    <aside class="doc-right" aria-label={contents}>
+      {onPage.length > 0 && (
+        <>
+          <div>
+            <List size={16} />
+            {contents}
+          </div>
+          <nav aria-label={contents}>
+            {onPage.map(({ href, title, depth }) => (
+              <a href={href} class:list={{ sub: depth > 2 }}>
+                {title}
+              </a>
+            ))}
+          </nav>
+        </>
+      )}
+      <a href={edit}>
+        <SquarePen size={15} />
+        {t('在 GitHub 上编辑', 'Edit on GitHub')}
+      </a>
+      <a href={view}>
+        {t('查看版本原文', 'View release source')}
+        <ArrowUpRight size={15} />
+      </a>
     </aside>
     <Search page={page} />
   </div>
 </Frame>
 
 <script>
-  const contents = document.querySelector<HTMLElement>(".doc-right nav");
+  const contents = document.querySelector<HTMLElement>('.doc-right nav');
   if (contents) {
-    const links = Array.from(contents.querySelectorAll("a"));
-    const headings = links.map((a) => document.getElementById(a.getAttribute("href")!.slice(1))!);
+    const links = Array.from(contents.querySelectorAll('a'));
+    const headings = links.map((a) => document.getElementById(a.getAttribute('href')!.slice(1))!);
     let current = -1;
     let queued = false;
     function activate() {
@@ -209,14 +232,14 @@ const onPage = headings.map((h) => ({ ...h, href: "#" + h.id }));
       )
         index = links.length - 1;
       if (current === index) return;
-      links[current]?.removeAttribute("aria-current");
+      links[current]?.removeAttribute('aria-current');
       const item = links[index];
-      item.setAttribute("aria-current", "location");
+      item.setAttribute('aria-current', 'location');
       current = index;
       const top = item.offsetTop;
       const height = item.offsetHeight;
-      contents.style.setProperty("--toc-offset", top + "px");
-      contents.style.setProperty("--toc-height", height + "px");
+      contents.style.setProperty('--toc-offset', top + 'px');
+      contents.style.setProperty('--toc-height', height + 'px');
       if (top < contents.scrollTop || top + height > contents.scrollTop + contents.clientHeight)
         contents.scrollTop = top - contents.clientHeight / 3;
     }
@@ -226,18 +249,18 @@ const onPage = headings.map((h) => ({ ...h, href: "#" + h.id }));
         requestAnimationFrame(activate);
       }
     }
-    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener('scroll', queue, { passive: true });
     const observer = new ResizeObserver(() => {
-      links[current]?.removeAttribute("aria-current");
+      links[current]?.removeAttribute('aria-current');
       current = -1;
       queue();
     });
     observer.observe(contents);
-    observer.observe(document.querySelector(".doc-main")!);
+    observer.observe(document.querySelector('.doc-main')!);
     queue();
   }
-  const inline = document.querySelector<HTMLDetailsElement>(".doc-inline-toc");
-  inline?.querySelector("nav")?.addEventListener("click", () => {
+  const inline = document.querySelector<HTMLDetailsElement>('.doc-inline-toc');
+  inline?.querySelector('nav')?.addEventListener('click', () => {
     inline.open = false;
   });
 </script>

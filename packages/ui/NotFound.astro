@@ -1,7 +1,8 @@
 ---
 import restoreTheme from './restore-theme.js?raw';
 import './base.css';
-import { href, type App } from './links';
+import { translateLabel } from './locale';
+import { href, langs, names, tag, type App } from './links';
 interface Props {
   app: App;
 }
@@ -17,6 +18,7 @@ const { app } = Astro.props;
     <title>404 · Tunnelde</title>
     <link rel="icon" href="/mark.png" />
     <script is:inline set:html={restoreTheme}></script>
+    <meta name="theme-color" content="#0d1117" />
     <style>
       body {
         display: block;
@@ -43,12 +45,44 @@ const { app } = Astro.props;
   <body>
     <img src="/mark.png" alt="Tunnelde" width="68" height="68" />
     <h1>404</h1>
-    <p>
-      找不到这个页面。
-      <br />
-      We couldn't find this page.
+    <p id="td-error">
+      {langs.map((lang) => (
+        <span data-locale={lang} lang={tag(lang)} hidden={lang !== 'en-us'}>
+          {translateLabel(lang, '找不到这个页面。', "We couldn't find this page.")}
+        </span>
+      ))}
     </p>
-    <a href={href(app, 'zh-cn')}>返回首页</a>
-    <a href={href(app, 'en-us')}>Back home</a>
+    <nav>
+      {langs.map((lang) => (
+        <a href={href(app, lang)} lang={tag(lang)} hreflang={lang} title={names[lang]}>
+          {translateLabel(lang, '返回首页', 'Back home')}
+        </a>
+      ))}
+    </nav>
+    <script>
+      const errors = [...document.querySelectorAll<HTMLElement>('#td-error [data-locale]')];
+      const supported = (key: string | null | undefined) =>
+        errors.find((el) => el.dataset.locale === key);
+      let locale = supported(location.pathname.split('/')[1]);
+      try {
+        locale ??= supported(
+          /(?:^|; )__Secure-td-language=([a-z]{2}-[a-z]{2})(?:;|$)/.exec(document.cookie)?.[1],
+        );
+        locale ??= supported(localStorage.getItem('tunnelde-language'));
+      } catch {}
+      const preferred = navigator.language.toLowerCase();
+      locale ??=
+        supported(preferred) ??
+        errors.find((el) => el.lang.startsWith(preferred.split('-')[0] + '-')) ??
+        supported('en-us');
+      if (locale) {
+        for (const error of errors) error.hidden = error !== locale;
+        document.documentElement.lang = locale.lang;
+        document
+          .querySelector('nav')
+          ?.querySelector('a[hreflang="' + locale.dataset.locale + '"]')
+          ?.setAttribute('aria-current', 'true');
+      }
+    </script>
   </body>
 </html>

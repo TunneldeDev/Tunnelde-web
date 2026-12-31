@@ -90,7 +90,8 @@ const label = t("搜索文档", "Search docs");
           ? copy.empty!
           : hits.length + " " + copy.count;
     for (const hit of hits) {
-      if (!/^\/(?:zh-cn|en-us)\/(?:[a-z0-9-]+\/)*(?:#[^\\\s]*)?$/.test(hit.url)) continue;
+      if (!hit.url.startsWith("/" + document.documentElement.lang.toLowerCase() + "/") ||
+          !/^\/[a-z]{2}-[a-z]{2}\/(?:[a-z0-9-]+\/)*(?:#[^\\\s]*)?$/.test(hit.url)) continue;
       const a = document.createElement("a");
       a.href = hit.url;
       a.id = "doc-hit-" + results.childElementCount;
@@ -105,7 +106,7 @@ const label = t("搜索文档", "Search docs");
       a.addEventListener("click", () => dialog.close());
       results.append(a);
     }
-    if (hits.length) select(0);
+    if (results.childElementCount) select(0);
   }
   async function openSearch() {
     if (dialog.open) return;

@@ -5,13 +5,13 @@ export type SearchDoc = {
 };
 export type Result = { url: string; title: string; heading: string; excerpt: string; score: number };
 
-const fold = (value: string) => value.normalize("NFKC").toLowerCase();
+const fold = (value: string) => value.normalize('NFKC').toLowerCase();
 
-export function prepare(index: SearchDoc[], section = "guide") {
+export function prepare(index: SearchDoc[], section = 'guide') {
   const rows = index.map((doc) => ({
     doc,
     title: fold(doc.title),
-    preferred: doc.url.includes("/" + section + "/"),
+    preferred: doc.url.includes('/' + section + '/'),
     sections: doc.sections.map(([id, heading, text]) => ({
       id,
       heading,
@@ -53,9 +53,9 @@ export function prepare(index: SearchDoc[], section = "guide") {
         if (!match || (best && best.score >= score)) continue;
         const from = Number.isFinite(pos) ? Math.max(0, pos - 38) : 0;
         const excerpt =
-          (from ? "…" : "") + text.slice(from, from + 140) + (text.length > from + 140 ? "…" : "");
+          (from ? '…' : '') + text.slice(from, from + 140) + (text.length > from + 140 ? '…' : '');
         best = {
-          url: doc.url + (id ? "#" + encodeURIComponent(id) : ""),
+          url: doc.url + (id ? '#' + encodeURIComponent(id) : ''),
           title: doc.title,
           heading,
           excerpt,

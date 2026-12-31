@@ -39,7 +39,7 @@ const url = (slug: string) => local(page.lang, "sdk/" + slug);
           "examples",
           t("主机元数据、可信界面和语法高亮示例", "Host metadata, trusted UI and syntax examples"),
         ],
-        ["overview", t("SDK 安装与验证（英文）", "SDK setup and verification")],
+        ["overview", t("SDK 安装与验证", "SDK setup and verification")],
       ]
         .filter(([slug]) => pages.has(url(slug)))
         .map(([slug, label]) => (
@@ -71,7 +71,6 @@ const url = (slug: string) => local(page.lang, "sdk/" + slug);
         .map(([slug, label]) => (
           <a href={url(slug)}>
             {label}
-            {pages.get(url(slug))?.englishOnly ? "（英文）" : ""}
             <ArrowRight size={16} />
           </a>
         ))

@@ -1,3 +1,4 @@
+import { langs } from '../packages/ui/languages.mjs';
 import assert from 'node:assert/strict';
 import { open } from 'node:fs/promises';
 
@@ -57,7 +58,7 @@ export async function checkDeployment(page, roots) {
       Promise.all(['/robots.txt', '/sitemap.xml'].map(async (path) => (await fetch(path)).text())),
     );
     assert.ok(robots.includes('Sitemap: ' + root + '/sitemap.xml'));
-    for (const lang of ['zh-cn', 'en-us'])
+    for (const lang of langs)
       assert.ok(sitemap.includes('<loc>' + root + '/' + lang + '/</loc>'));
   }
 }

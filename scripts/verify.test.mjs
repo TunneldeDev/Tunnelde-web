@@ -9,7 +9,7 @@ const production = {
   PUBLIC_HUB_ORIGIN: 'https://hub.example.org',
 };
 const noindex = '<meta name="robots" content="noindex">';
-const languages = ['zh-cn', 'en-us'];
+import { langs as languages } from '../packages/ui/languages.mjs';
 const limit = 25 * 1024 * 1024;
 
 function fixture(env = {}) {
@@ -28,7 +28,7 @@ function fixture(env = {}) {
       files['/' + path + 'index.html'] =
         head('zh-CN') + noindex + links('') + '<h1>Choose</h1>' + fallback(path);
       for (const lang of languages) {
-        const other = languages.find((l) => l !== lang);
+        const choices = languages.map(code => '<a data-language="' + code + '" hreflang="' + code + '" href="/' + code + '/' + path + '">Switch</a>').join('');
         const route = '/' + lang + '/' + path;
         const canonical = `<link rel="canonical" href="${root + route}">`;
         files[route + 'index.html'] =
@@ -38,7 +38,7 @@ function fixture(env = {}) {
           <meta name="description" content="Test"><meta property="og:title" content="Title">
           <meta property="og:description" content="Test"><meta property="og:type" content="website">
           <meta property="og:image" content="${roots.site}/cover.webp"><meta property="og:url" content="${root + route}">
-          <h1 id="标题">Title</h1><a id="td-lang" hreflang="${other}" href="/${other}/${path}">Switch</a>`;
+          <h1 id="标题">Title</h1>${choices}`;
       }
     }
   }
@@ -114,7 +114,7 @@ test('checks assets from markup, CSS and scripts, refresh links and the inclusiv
   assert.match(issues, /large\.bin .*25 MiB/);
 });
 
-test('validates alias destinations, both fallback links, preview noindex and required error pages', async () => {
+test('validates alias destinations, all fallback links, preview noindex and required error pages', async () => {
   const { docs, hub, site, check } = fixture();
   docs['/topic/index.html'] = docs['/topic/index.html'].replace('/zh-cn/topic/', '/zh-cn/');
   hub['/404.html'] = hub['/404.html'].replace('/en-us/', '/zh-cn/');

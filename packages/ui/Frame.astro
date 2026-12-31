@@ -4,7 +4,8 @@ import restoreTheme from './restore-theme.js?raw';
 import './base.css';
 import './navigation.css';
 import './picker.css';
-import { alt, href, local, roots, type App, type Lang } from './links';
+import { translateLabel } from './locale';
+import { langs, names, tag, href, local, roots, type App, type Lang } from './links';
 import { isPublicOrigin } from './origins.mjs';
 interface Props {
   lang: Lang;
@@ -18,8 +19,7 @@ interface Props {
   noIndex?: boolean;
 }
 const { lang, title, description, app, path, altPath = path, image, wide, noIndex } = Astro.props;
-const zh = lang === 'zh-cn';
-const t = (z: string, e: string) => (zh ? z : e);
+const t = (z: string, e: string) => translateLabel(lang, z, e);
 const repository = 'https://github.com/TunneldeDev/Tunnelde';
 const nav = [
   [t('功能', 'Features'), href('site', lang, 'features'), app === 'site' && path === 'features'],
@@ -42,11 +42,12 @@ const footer = [
 ];
 const canonical = href(app, lang, path);
 const pageTitle = title.includes('Tunnelde') ? title : title + ' · Tunnelde';
-const nextLocale = alt(lang);
+const abbreviation = lang === 'zh-cn' ? '简' : lang === 'zh-tw' ? '繁' : lang.slice(0, 2).toUpperCase();
+const alternate = (code: Lang) => (code === lang ? path : altPath);
 ---
 
 <!doctype html>
-<html lang={t('zh-CN', 'en-US')} data-theme="dark">
+<html lang={tag(lang)} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -58,13 +59,18 @@ const nextLocale = alt(lang);
     ) : (
       <>
         <link rel="canonical" href={canonical} />
-        <link rel="alternate" hreflang={lang} href={canonical} />
-        <link rel="alternate" hreflang={nextLocale} href={href(app, nextLocale, altPath)} />
+        {langs.map((code) => (
+          <link rel="alternate" hreflang={code} href={href(app, code, alternate(code))} />
+        ))}
       </>
     )}
     <link rel="icon" href="/mark.png" />
-    <meta property="og:locale" content={t('zh_CN', 'en_US')} />
-    <meta property="og:locale:alternate" content={t('en_US', 'zh_CN')} />
+    <meta property="og:locale" content={tag(lang).replace('-', '_')} />
+    {langs
+      .filter((code) => code !== lang)
+      .map((code) => (
+        <meta property="og:locale:alternate" content={tag(code).replace('-', '_')} />
+      ))}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -102,17 +108,30 @@ const nextLocale = alt(lang);
               <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.08.55-.17.55-.38l-.01-1.49c-2.23.49-2.7-1.07-2.7-1.07-.37-.92-.9-1.17-.9-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.21-.35-1.02.08-2.12 0 0 .67-.21 2.2.82A7.7 7.7 0 0 1 8 3.74c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.43 1.1.16 1.91.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.54.74.54 1.49l-.01 2.31c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
             </svg>
           </a>
-          <a
-            href={local(nextLocale, altPath)}
-            id="td-lang"
-            hreflang={nextLocale}
-            class="td-icon"
-            title={t('English', '简体中文')}
-            aria-label={t('EN · English', '中 · 简体中文')}
-          >
-            <Languages size={18} />
-            <span>{t('EN', '中')}</span>
-          </a>
+          <details class="td-picker" name="td-preference">
+            <summary
+              id="td-lang"
+              class="td-icon"
+              aria-label={abbreviation + ' · ' + names[lang] + ' · ' + t('语言', 'Language')}
+              title={t('语言', 'Language')}
+            >
+              <Languages size={18} />
+              <span>{abbreviation}</span>
+            </summary>
+            <nav class="td-options" id="td-languages" aria-label={t('语言', 'Language')}>
+              {langs.map((code) => (
+                <a
+                  href={local(code, alternate(code))}
+                  lang={tag(code)}
+                  hreflang={code}
+                  data-language={code}
+                  aria-current={code === lang ? 'page' : undefined}
+                >
+                  {names[code]} <Check class="td-check" size={16} />
+                </a>
+              ))}
+            </nav>
+          </details>
           <details class="td-picker" name="td-preference">
             <summary
               id="td-theme"
@@ -137,9 +156,13 @@ const nextLocale = alt(lang);
               </button>
             </div>
           </details>
-          <a class="td-download" href={href('site', lang, 'download')}>
+          <a
+            class="td-download"
+            aria-label={t('下载', 'Download')}
+            href={href('site', lang, 'download')}
+          >
             <Download size={16} />
-            {t('下载', 'Download')}
+            <span>{t('下载', 'Download')}</span>
           </a>
           <button
             id="td-menu"
@@ -204,15 +227,44 @@ const nextLocale = alt(lang);
         if (e.target instanceof Node && !links.contains(e.target) && !menu.contains(e.target))
           setMenu(false);
       });
-      matchMedia('(min-width: 881px)').addEventListener('change', () => setMenu(false));
-      const langLink = document.querySelector<HTMLAnchorElement>('#td-lang')!;
-      const langPath = langLink.pathname;
-      langLink.addEventListener('click', () => {
-        langLink.href = langPath + location.search + location.hash;
-      });
+      matchMedia('(min-width: 1121px)').addEventListener('change', () => setMenu(false));
+      const languages = document.getElementById('td-languages')!;
+      const locale = container.lang.toLowerCase();
+      const choices = [...languages.querySelectorAll<HTMLAnchorElement>('a[hreflang]')];
+      const map = document.querySelector<HTMLElement>('[data-translated-anchors]')?.dataset
+        .translatedAnchors;
+      const anchors: Record<string, string> | null = map ? JSON.parse(map) : null;
+      function updateLinks() {
+        let id = '';
+        try {
+          id = decodeURIComponent(location.hash.slice(1));
+        } catch {}
+        for (const link of choices) {
+          link.search = location.search;
+          const sameSource = link.hreflang.startsWith('zh-') === locale.startsWith('zh-');
+          link.hash =
+            !sameSource && anchors && Object.hasOwn(anchors, id) ? anchors[id] : location.hash;
+        }
+      }
+      languages.parentElement!.addEventListener('toggle', updateLinks);
+      languages.addEventListener('click', updateLinks);
+      window.addEventListener('hashchange', updateLinks);
+      updateLinks();
       try {
-        localStorage.setItem('tunnelde-language', container.lang.toLowerCase());
+        localStorage.setItem('tunnelde-language', locale);
       } catch {}
+      if (
+        location.protocol === 'https:' &&
+        ['tunnelde.dev', 'docs.tunnelde.dev', 'plugins.tunnelde.dev'].includes(location.hostname) &&
+        choices.some((link) => link.hreflang === locale)
+      ) {
+        try {
+          document.cookie =
+            '__Secure-td-language=' +
+            locale +
+            '; Domain=tunnelde.dev; Path=/; Max-Age=31536000; SameSite=Lax; Secure';
+        } catch {}
+      }
     </script>
   </body>
 </html>

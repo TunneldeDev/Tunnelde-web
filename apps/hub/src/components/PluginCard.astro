@@ -22,7 +22,7 @@ const label = translate(lang, 'Tunnelde ' + (plugin.engines?.tunnelde ?? 'versio
       <span>{runtimeName(plugin.runtime, lang)} <span aria-hidden="true">·</span> v{plugin.version}</span>
     </div>
   </div>
-  <p lang={plugin.chineseDescription === plugin.description ? 'en' : undefined}>{description(plugin, lang)}</p>
+  <p>{description(plugin, lang)}</p>
   <p class="plugin-compatibility">{label}</p>
   <ul class="hub-tags" aria-label={translate(lang, 'Tags', '标签')}>
     {plugin.tags.slice(0, 2).map((tag: string) => (

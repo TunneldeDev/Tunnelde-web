@@ -76,6 +76,33 @@ jobs:
           pnpm sync
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - name: Collect public text and check the bundled dictionaries
+        if: steps.sync.outcome == 'success'
+        id: prose
+        run: |
+          node scripts/translation-inputs.mjs
+          if ! python3 scripts/translate.py --check; then
+            echo 'missing=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Reuse translations of new public text
+        if: steps.prose.outputs.missing == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tmp/translation-cache
+          key: prose-v1-${{ hashFiles('scripts/translate.py', 'packages/ui/prose.mjs') }}-${{ hashFiles('.tmp/translate-*.json') }}
+          restore-keys: |
+            prose-v1-${{ hashFiles('scripts/translate.py', 'packages/ui/prose.mjs') }}-
+      - name: Translate only unseen sentences with a checksum-pinned local model
+        if: steps.prose.outputs.missing == 'true'
+        run: |
+          python3 scripts/translate.py --restore
+          if ! python3 scripts/translate.py --check; then
+            python3 -m venv "$RUNNER_TEMP/translation"
+            source "$RUNNER_TEMP/translation/bin/activate"
+            python -m pip install --only-binary=:all: --require-hashes -r scripts/translation-requirements.txt
+            python -u scripts/translate.py --batch 16
+            python scripts/translate.py --check
+          fi
       - name: Test, type check, build and verify all internal links
         if: steps.sync.outcome == 'success'
         run: pnpm check

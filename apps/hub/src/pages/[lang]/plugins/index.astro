@@ -94,7 +94,7 @@ const categoryOptions = [
         ,
         <a href={listing + '?q=%40plugin%3Aquick'} data-search-example="@plugin:quick">
           <code>@plugin:quick</code>
-        </a>
+        </a>{' '}
         {t('or', '或')}{' '}
         <a href={listing + '?q=%22Quick%20Commands%22'} data-search-example='"Quick Commands"'>
           <code>"Quick Commands"</code>
@@ -154,7 +154,7 @@ const categoryOptions = [
     </div>
     <ul class="plugin-grid" aria-label={t('Matching plugins', '符合条件的插件')}>
       {order.map((plugin) => (
-        <li data-search-entry={JSON.stringify(searchEntry(plugin))}>
+        <li data-search-entry={JSON.stringify(searchEntry(plugin, lang))}>
           <PluginCard {lang} {plugin} />
         </li>
       ))}

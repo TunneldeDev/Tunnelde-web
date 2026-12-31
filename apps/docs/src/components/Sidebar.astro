@@ -65,7 +65,7 @@ const chapters = [
         </summary>
         {items.map((doc) => (
           <a href={doc.url} aria-current={doc.url === page.url ? 'page' : undefined}>
-            <span lang={doc.englishOnly ? 'en' : undefined}>{doc.title}</span>
+            <span>{doc.title}</span>
           </a>
         ))}
       </details>

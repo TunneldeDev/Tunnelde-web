@@ -1,3 +1,4 @@
+import { langs } from '../../../packages/ui/languages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -69,13 +70,13 @@ test('release content keeps project links and removes active HTML and external l
 });
 test('video variants are streamable and captions share the same cue times', async () => {
   const captions = [];
-  for (const lang of ['zh-cn', 'en-us']) {
+  for (const lang of langs) {
     const text = await readFile(new URL('../public/media/' + lang + '.vtt', import.meta.url), 'utf8');
     assert.ok(text.startsWith('WEBVTT'));
     captions.push(text.split(/\r?\n/).filter((line) => line.includes('-->')));
   }
   assert.ok(captions[0].length > 0);
-  assert.deepEqual(...captions);
+  for (const cues of captions.slice(1)) assert.deepEqual(cues, captions[0]);
   for (const shape of ['wide', 'tall']) {
     const file = await readFile(new URL('../public/media/encore-' + shape + '.mp4', import.meta.url));
     assert.ok(file.length < 25 * 1024 * 1024 && file.length > 1024);

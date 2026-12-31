@@ -5,7 +5,7 @@ import { parse } from 'parse5';
 import { origins } from '../packages/ui/origins.mjs';
 
 const limit = 25 * 1024 * 1024;
-const locales = ['zh-cn', 'en-us'];
+import { langs as locales } from '../packages/ui/languages.mjs';
 const excluded = new Set(['/robots.txt', '/sitemap.xml']);
 const apps = fileURLToPath(new URL('../apps/', import.meta.url));
 
@@ -52,7 +52,9 @@ function inspect(page, text) {
   const meta = new Map();
   const alternates = new Map();
   const anchors = new Set();
-  let lang, title, canonical, switchLang;
+  let lang, title, canonical;
+  const switches = new Map();
+  page.others = new Set();
   let hasHeading = false;
   let noindex = false;
   const bodyText = (node) =>
@@ -75,7 +77,11 @@ function inspect(page, text) {
       if (tag === 'a') {
         if (a.name) page.named.add(a.name);
         if (!locale && a.href) anchors.add(URL.parse(a.href, origin + route)?.href);
-        if (a.id === 'td-lang') switchLang = a;
+        if (a['data-language']) {
+          const name = a['data-language'];
+          if (switches.has(name)) fail('duplicate language switch ' + name);
+          switches.set(name, a);
+        }
       }
       if (tag === 'link' && rel.includes('canonical')) {
         if (canonical !== undefined) fail('multiple canonicals');
@@ -123,20 +129,16 @@ function inspect(page, text) {
     for (const key of ['description', 'og:title', 'og:description', 'og:type', 'og:image'])
       if (!meta.get(key)) fail('missing ' + key);
     if (meta.get('og:url') !== expected) fail('incorrect og:url, expected ' + expected);
-    const other = locales.find((l) => l !== locale);
-    const target = URL.parse(switchLang?.href ?? '', expected);
-    if (
-      switchLang?.hreflang?.toLowerCase() !== other ||
-      target?.origin !== origin ||
-      !target.pathname.startsWith('/' + other + '/')
-    )
-      fail('invalid language switch to ' + other);
-    else page.other = target.href;
-    if (publicPage && (alternates.get(locale) !== expected || alternates.get(other) !== page.other))
-      fail('incorrect hreflang alternates');
-    // A shared localized path has one language chooser, even when no page links to it.
-    const alias = route.slice(locale.length + 1);
-    if (locale === locales[0] && target?.pathname === '/' + other + alias) page.alias = alias;
+    for (const other of locales) {
+      const switchLang = switches.get(other);
+      const target = URL.parse(switchLang?.href ?? '', expected);
+      if (switchLang?.hreflang?.toLowerCase() !== other || target?.origin !== origin ||
+         !target.pathname.startsWith('/' + other + '/') || (other === locale && target.href !== expected)) {
+        fail('invalid language switch to ' + other);
+      } else page.others.add(target.href);
+      if (publicPage && (alternates.get(other) !== target?.href || !alternates.has(other))) fail('incorrect hreflang alternates');
+    }
+    if (locale === locales[0]) page.alias = route.slice(locale.length + 1);
   } else {
     page.redirect = !errorPage;
     for (const language of locales) {
@@ -211,7 +213,7 @@ export async function verify(env = process.env, read = files) {
           page.fail('missing target ' + ref);
           continue;
         }
-        if (url.href === page.other && dest.other !== base)
+        if (page.others?.has(url.href) && !dest.others?.has(base))
           page.fail('nonreciprocal language switch ' + ref);
         // Alias pages forward the hash to a language chosen at runtime.
         if (!url.hash || !dest.html || dest.redirect) continue;

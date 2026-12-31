@@ -1,7 +1,7 @@
 ---
 import restoreTheme from './restore-theme.js?raw';
 import './base.css';
-import { local } from './links';
+import { local, langs, names, tag } from './links';
 import pickLanguage from './pick-language.js?raw';
 interface Props {
   path?: string;
@@ -16,20 +16,23 @@ const { path = '' } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Tunnelde</title>
-    <link rel="alternate" hreflang="zh-CN" href={local('zh-cn', path)} />
-    <link rel="alternate" hreflang="en-US" href={local('en-us', path)} />
+    {langs.map((lang) => (
+      <link rel="alternate" hreflang={tag(lang)} href={local(lang, path)} />
+    ))}
     <link rel="icon" href="/mark.png" />
     <script is:inline set:html={restoreTheme}></script>
     <script is:inline set:html={pickLanguage}></script>
   </head>
   <body style="display:block;font:18px sans-serif;text-align:center;padding-top:20vh">
     <h1>Tunnelde</h1>
-    <a style="color:var(--accent)" href={local('zh-cn', path)}>
-      简体中文
-    </a>{' '}
-    ·{' '}
-    <a style="color:var(--accent)" href={local('en-us', path)}>
-      English
-    </a>
+    {langs.map((lang) => (
+      <a
+        style="display:inline-block;padding:12px;color:var(--accent)"
+        lang={tag(lang)}
+        href={local(lang, path)}
+      >
+        {names[lang]}
+      </a>
+    ))}
   </body>
 </html>

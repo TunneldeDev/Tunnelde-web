@@ -82,6 +82,7 @@
 }
 .platforms {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   color: var(--muted);
@@ -316,6 +317,7 @@
     justify-content: center;
   }
   .platforms {
+    width: 100%;
     margin-top: 14px;
     font-size: 12px;
     gap: 8px;
@@ -377,6 +379,7 @@
   }
   .intro .cta-row {
     gap: 9px;
+    justify-content: center;
   }
   .promise {
     max-width: 340px;
