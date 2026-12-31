@@ -12,12 +12,12 @@ import { githubFile, githubJson } from '../apps/hub/scripts/github.mjs';
 import { hubRepository, matchesCommit, matchesDigest } from '../apps/hub/scripts/pins.mjs';
 import { sha256, verifySnapshot } from '../apps/hub/scripts/snapshot.mjs';
 import { readReleases } from './releases.mjs';
+import { inconsistentSites, readMarker, writeMarkers } from './site-status.mjs';
 
 const json = async (file) => JSON.parse(await readFile(file, 'utf8'));
 const hash = (value) => sha256(JSON.stringify(value));
 const desktop = 'TunneldeDev/Tunnelde';
 const planFile = '.tmp/sync-plan.json';
-const marker = 'web-delivery.json';
 const redirect = 'apps/www/public/_redirects';
 
 // Dispatches are wake-ups. Optional assertions can only narrow the independently resolved sources.
@@ -113,16 +113,10 @@ export function changed(previous, inputs) {
   return !isDeepStrictEqual({ ...old, hub: old.hub.registry }, { ...inputs, hub: inputs.hub.registry });
 }
 
-export async function liveSnapshot() {
-  const response = await fetch('https://tunnelde.dev/' + marker + '?run=' + Date.now(), {
-    redirect: 'error',
-    signal: AbortSignal.timeout(20000),
-    cache: 'no-store',
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error('Cannot read published pins: ' + response.status);
-  const snapshot = await response.json();
-  if (snapshot.schema !== 1 || !matchesCommit(snapshot.inputs?.commit))
+export async function liveSnapshot(request = fetch) {
+  const snapshot = await readMarker('site', request);
+  if (snapshot === undefined) return null;
+  if (snapshot?.schema !== 1 || !matchesCommit(snapshot.inputs?.commit))
     throw new Error('Invalid published pins');
   return snapshot;
 }
@@ -135,8 +129,12 @@ async function prepare() {
       : null;
   if (!changed(previous, inputs)) {
     if (event) checkDispatch(event, inputs, previous.docs);
-    console.log('Website and published sources unchanged');
-    return;
+    const drift = await inconsistentSites(previous);
+    if (!drift.length) {
+      console.log('Website, public origins and published sources unchanged');
+      return;
+    }
+    console.warn('::warning::Repairing inconsistent public origins: ' + drift.join(', '));
   }
   if (event) checkDispatch(event, inputs);
   await mkdir('.tmp', { recursive: true });
@@ -189,7 +187,7 @@ async function seal() {
   const snapshot = verifyPins(plan, releases, docs, hub, entries);
   if (process.env.GITHUB_EVENT_NAME === 'repository_dispatch')
     checkDispatch(await json(process.env.GITHUB_EVENT_PATH), snapshot.inputs, snapshot.docs);
-  await writeFile('apps/site/dist/' + marker, JSON.stringify(snapshot));
+  await writeMarkers(snapshot);
   await appendFile(
     process.env.GITHUB_OUTPUT,
     'previous=' + (plan.previous ? hash(plan.previous) : 'bootstrap') + '\n',
