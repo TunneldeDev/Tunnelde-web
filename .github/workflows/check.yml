@@ -149,7 +149,9 @@ jobs:
       github.repository == 'TunneldeDev/Tunnelde-web' && github.ref == 'refs/heads/dev' &&
       contains(fromJSON('["push","workflow_dispatch","repository_dispatch","schedule"]'), github.event_name) &&
       vars.WEB_DELIVERY_ENABLED == 'true' && needs.verify.outputs.previous && needs.verify.outputs.artifact
-    environment: production
+    environment:
+      name: production
+      deployment: false
     permissions: {}
     runs-on: ubuntu-24.04
     timeout-minutes: 3

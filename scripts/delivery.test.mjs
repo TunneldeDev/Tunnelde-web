@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changed, checkDispatch, releaseInputs, verifyPins } from './delivery.mjs';
+import { changed, checkDispatch, liveSnapshot, releaseInputs, verifyPins } from './delivery.mjs';
 import { publish, rollback } from './cloudflare-delivery.mjs';
 import { hosts, inconsistentSites, siteMarker, snapshotHash } from './site-status.mjs';
 import { sha256 } from '../apps/hub/scripts/snapshot.mjs';
@@ -138,6 +138,19 @@ function publicSites(snapshot, stale = [], missing = []) {
     return Response.json(siteMarker(app, stale.includes(app) ? previous : snapshot));
   };
 }
+
+test('an invalid apex marker or transient request failure cannot start a new release history', async () => {
+  assert.equal(await liveSnapshot(async () => new Response(null, { status: 404 })), null);
+  assert.deepEqual(await liveSnapshot(async () => Response.json(previous)), previous);
+  await assert.rejects(
+    liveSnapshot(async () => Response.json(null)),
+    /Invalid published/,
+  );
+  await assert.rejects(
+    liveSnapshot(async () => new Response(null, { status: 503 })),
+    /503/,
+  );
+});
 
 test('only matching public origins and a path-preserving 308 qualify as unchanged', async () => {
   const target = { inputs };

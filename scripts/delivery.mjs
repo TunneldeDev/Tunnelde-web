@@ -113,9 +113,9 @@ export function changed(previous, inputs) {
   return !isDeepStrictEqual({ ...old, hub: old.hub.registry }, { ...inputs, hub: inputs.hub.registry });
 }
 
-export async function liveSnapshot() {
-  const snapshot = await readMarker('site');
-  if (snapshot === null) return null;
+export async function liveSnapshot(request = fetch) {
+  const snapshot = await readMarker('site', request);
+  if (snapshot === undefined) return null;
   if (snapshot?.schema !== 1 || !matchesCommit(snapshot.inputs?.commit))
     throw new Error('Invalid published pins');
   return snapshot;

@@ -44,7 +44,7 @@ const requestOptions = () => ({
 export async function readMarker(app, request = fetch) {
   const url = 'https://' + hosts[app] + '/' + marker + '?run=' + Date.now();
   const response = await request(url, requestOptions());
-  if (response.status === 404) return null;
+  if (response.status === 404) return undefined;
   if (!response.ok) throw new Error('Cannot read ' + app + ' marker (' + response.status + ')');
   return response.json();
 }
@@ -56,7 +56,12 @@ export async function redirectMatches(request = fetch) {
     redirect: 'manual',
   });
   await response.body?.cancel();
-  if (response.status === 429 || response.status >= 500)
+  if (
+    response.status === 401 ||
+    response.status === 403 ||
+    response.status === 429 ||
+    response.status >= 500
+  )
     throw new Error('Cannot check www redirect (' + response.status + ')');
   return response.status === 308 && response.headers.get('location') === 'https://' + hosts.site + path;
 }

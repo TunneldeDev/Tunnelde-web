@@ -125,7 +125,14 @@ async function switchTraffic(app, versions, request, message) {
   return result.id;
 }
 
-export async function publish({ previous, snapshot, request = api, stage = upload, record, probe = fetch }) {
+export async function publish({
+  previous,
+  snapshot,
+  request = api,
+  stage = upload,
+  record,
+  probe = fetch,
+}) {
   const before = {};
   for (const [app, hostname] of Object.entries(hosts)) {
     const bindings = await request('domains?hostname=' + hostname);
@@ -144,11 +151,13 @@ export async function publish({ previous, snapshot, request = api, stage = uploa
   const active = await message('site');
   const next = 'web:' + snapshotHash(snapshot);
   const duplicate = active === next;
-  if (!duplicate && (previous === 'bootstrap' ? active.startsWith('web:') : active !== 'web:' + previous))
+  if (
+    !duplicate &&
+    (previous === 'bootstrap' ? active.startsWith('web:') : active !== 'web:' + previous)
+  )
     throw new Error('Published pins do not match the active Worker version');
-  const drift = duplicate
-    ? await inconsistentSites(snapshot, probe)
-    : (await redirectMatches(probe)) ? [] : ['www'];
+  const drift = duplicate ? await inconsistentSites(snapshot, probe) : [];
+  if (!duplicate && !(await redirectMatches(probe))) drift.push('www');
   const www = await message('www');
   const rule = www.startsWith('rule:') ? www.slice(5) : www ? null : initialRule;
   const changes = [];
@@ -158,7 +167,10 @@ export async function publish({ previous, snapshot, request = api, stage = uploa
   for (const app of Object.keys(hosts)) {
     if (app === 'www') {
       if (rule === snapshot.inputs.www && !drift.includes(app)) continue;
-    } else if (duplicate && (app === 'site' || (!drift.includes(app) && await message(app) === next))) {
+    } else if (
+      duplicate &&
+      (app === 'site' || (!drift.includes(app) && (await message(app)) === next))
+    ) {
       continue;
     }
     const id = await stage(app, app === 'www' ? 'rule:' + snapshot.inputs.www : next);
@@ -171,7 +183,12 @@ export async function publish({ previous, snapshot, request = api, stage = uploa
     const { app, id, message } = change;
     if ((await current(app, request)).id !== before[app].id)
       throw new Error('Concurrent deployment of ' + app);
-    change.deployment = await switchTraffic(app, [{ version_id: id, percentage: 100 }], request, message);
+    change.deployment = await switchTraffic(
+      app,
+      [{ version_id: id, percentage: 100 }],
+      request,
+      message,
+    );
     await record(state);
   }
 }
@@ -197,9 +214,10 @@ export async function rollback({ before, changes }, request = api) {
 async function main(command) {
   if (command === 'check') {
     await checkBuild();
-    if (await stat(marker).catch((error) => {
-      if (error.code !== 'ENOENT') throw error;
-    })) await checkMarkers(JSON.parse(await readFile(marker, 'utf8')));
+    const source = await readFile(marker, 'utf8').catch((error) => {
+      if (error.code !== 'ENOENT' || process.env.DELIVERY === 'true') throw error;
+    });
+    if (source !== undefined) await checkMarkers(JSON.parse(source));
     return;
   }
   if (command === 'rollback') {
