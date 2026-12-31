@@ -89,6 +89,14 @@ export async function checkMotion(page, home) {
     );
 
     const tabs = page.locator('.story [role=tab]');
+    await page.locator('.story-replay').click();
+    await page.locator('.story-replay[data-playing]').waitFor();
+    await scroll(page, start + 0.66 * distance);
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('.story-replay[data-playing]') &&
+        document.querySelector('.transfer svg:last-child').style.opacity === '0',
+    );
     await tabs.last().click();
     await settled(page, 3);
     await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start + 3 * distance);

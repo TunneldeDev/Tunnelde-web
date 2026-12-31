@@ -34,7 +34,16 @@ mask = mask.resize(image.size,Image.Resampling.LANCZOS).filter(ImageFilter.Gauss
 mark=image.copy()
 mark.putalpha(mask)
 mark.save(assets/'aurora.webp', quality=94, method=6)
+# As the logo leaves the orbit, a flat silhouette would be visible behind it.
+# Feather outwards from the cut and continue the surrounding blue haze underneath.
 wide = mask.filter(ImageFilter.MaxFilter(19))
-cover = ImageChops.lighter(wide, wide.filter(ImageFilter.GaussianBlur(30)))
-sky = Image.composite(Image.new('RGB',image.size,'#102342'),image,cover)
+def blend(value):
+    t = min(1, value / 95)
+    return round(255 * t * t * (3 - 2 * t))
+
+cover = ImageChops.lighter(wide, wide.filter(ImageFilter.GaussianBlur(76)).point(blend))
+radial = Image.radial_gradient('L').resize(image.size, Image.Resampling.BICUBIC)
+light = Image.composite(Image.new('RGB',image.size,'#0d213d'),
+                        Image.new('RGB',image.size,'#235a87'), radial)
+sky = Image.composite(light,image,cover)
 sky.save(assets/'orbit.webp',quality=88,method=6)

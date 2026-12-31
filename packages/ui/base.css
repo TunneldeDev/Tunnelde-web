@@ -1,3 +1,6 @@
+@import '@fontsource-variable/manrope/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
 :root {
   --bg: #080f1b;
   --surface: #101b2b;

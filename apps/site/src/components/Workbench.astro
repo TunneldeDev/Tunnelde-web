@@ -5,6 +5,8 @@ import {
   ChartNoAxesCombined,
   Files,
   Maximize2,
+  RotateCcw,
+  MoveHorizontal,
   PanelsTopLeft,
   SquareTerminal,
   X,
@@ -49,8 +51,8 @@ const examples = [
     t('主机监控', 'Monitoring'),
     t('回看负载变化', 'Inspect a spike'),
     t(
-      '并排查看 CPU、内存、网络与磁盘。移动指针，核对负载升高时的读数。',
-      'See CPU, memory, network and disk activity side by side. Inspect the values at the time of a spike.',
+      '在任一曲线上移动指针或滑动手指，对照同一时刻的 CPU、内存、网络与磁盘读数。',
+      'Move or drag across a chart to compare CPU, memory, network and disk readings at the same instant.',
     ),
     'monitoring',
   ],
@@ -117,10 +119,15 @@ const examples = [
         <div class="story-stage">
           <DemoScreen {lang} />
           <div class="story-tools">
-            <span>{t('滚动演示 · 示例数据', 'Interactive demo · Sample data')}</span>
+            <span class="sample-label">{t('示例数据', 'Sample data')}</span>
+            <span class="swipe-tip"><MoveHorizontal size={15} />{t('滑动切换', 'Swipe')}</span>
+            <button type="button" class="story-replay" aria-label={t('重播本节演示', 'Replay this demo')}>
+              <RotateCcw size={15} />
+              {t('重播', 'Replay')}
+            </button>
             <button type="button" class="story-zoom">
               <Maximize2 size={14} />
-              {t('查看实机截图', 'View app screenshot')}
+              {t('实机截图', 'Screenshot')}
             </button>
           </div>
         </div>

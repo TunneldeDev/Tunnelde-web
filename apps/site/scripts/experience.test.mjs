@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { magneticTarget, between, approach, chapterProgress } from '../src/lib/progress.mjs';
+import {
+  magneticTarget,
+  between,
+  approach,
+  chapterProgress,
+  swipeTarget,
+  valueAt,
+} from '../src/lib/progress.mjs';
 import { releaseNotes } from '../src/lib/notes.mjs';
 import { readFile } from 'node:fs/promises';
 
@@ -22,7 +29,7 @@ test('chapter poses land on complete frames across fractional heights and frame 
     const distance = height * 0.68;
     for (let step = 0; step <= 3; step++) {
       assert.equal(chapterProgress(Math.round(step * distance), distance), step);
-      assert.equal(chapterProgress(Math.round((step + .5) * distance), distance), step + .5);
+      assert.equal(chapterProgress(Math.round((step + 0.5) * distance), distance), step + 0.5);
     }
     assert.ok(Math.abs(chapterProgress(distance * 1.5, distance) - 1.5) < 1e-9);
   }
@@ -30,6 +37,26 @@ test('chapter poses land on complete frames across fractional heights and frame 
   for (let i = 0; i < 6; i++) x = approach(x, 1, 10, 70);
   assert.ok(Math.abs(x - approach(0, 1, 60, 70)) < 1e-10);
   assert.equal(approach(1.00001, 1, 8, 70), 1);
+});
+test('workbench swipes respect vertical scrolling, taps, and both ends', () => {
+  assert.equal(swipeTarget(-90, 6, 390, 0, 3), 1);
+  assert.equal(swipeTarget(50, 18, 390, 1, 3), 0);
+  assert.equal(swipeTarget(69, 3, 800, 1, 3), 1);
+  assert.equal(swipeTarget(3, 1, 320, 1, 3), 1);
+  assert.equal(swipeTarget(65, 84, 390, 1, 3), 1);
+  assert.equal(swipeTarget(140, 8, 320, 0, 3), 0);
+  assert.equal(swipeTarget(-190, 2, 375, 3, 3), 3);
+});
+test('chart samples interpolate different curves at the same cursor time', () => {
+  const curve = [
+    { x: 0, y: 75 },
+    { x: 25, y: 5 },
+    { x: 50, y: 25 },
+  ];
+  assert.equal(valueAt(curve, -10), 75);
+  assert.equal(valueAt(curve, 12.5), 40);
+  assert.equal(valueAt(curve, 40), 17);
+  assert.equal(valueAt(curve, 250), 25);
 });
 test('release content keeps project links and removes active HTML and external links', () => {
   const html = releaseNotes(
