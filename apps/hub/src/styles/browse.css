@@ -1,4 +1,8 @@
-.catalog-form { display: grid; gap: 11px; }
+.catalog-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
 .catalog-search {
   display: flex;
   align-items: center;
@@ -26,9 +30,36 @@
 .catalog-search .clear-query { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 6px; }
 .catalog-search .clear-query:hover { background: var(--raised); color: var(--text); }
 .search-help { color: var(--muted); font-size: .79rem; }
-.search-help a { color: var(--accent); }
-.search-help a:hover { text-decoration: underline; }
-.search-help code { font-size: .77rem; }
+#catalog-help { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.search-help a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+}
+.search-help a:is(:hover, :focus-visible, [aria-current]) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--accent-soft);
+}
+.search-help a[aria-current] { box-shadow: inset 0 0 0 1px currentColor; }
+.search-help code { font-size: .77rem; white-space: normal; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .search-help a { transition: background-color .16s, border-color .16s, transform .14s; }
+  .search-help a:active { transform: scale(.97); }
+}
+@media (max-width: 575px), (pointer: coarse) {
+  .search-help a, .catalog-form .catalog-categories a, .catalog-form .catalog-selects select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
 .catalog-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 13px; margin-block-start: 11px; }
 .catalog-categories, .catalog-selects { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 .catalog-categories a, .catalog-selects select {
@@ -42,6 +73,11 @@
   color: var(--muted);
   font-size: .82rem;
   font-weight: 760;
+}
+.catalog-selects,
+.catalog-selects label {
+  min-width: 0;
+  max-width: 100%;
 }
 .catalog-selects select { padding-inline-end: 5px; max-width: 100%; }
 .catalog-categories a:hover, .catalog-selects select:hover { border-color: var(--accent); color: var(--text); }
@@ -58,5 +94,5 @@
   .catalog-search { gap: 6px; padding-inline-start: 9px; }
   .catalog-search kbd { display: none; }
   .catalog-search .hub-button { padding-inline: 10px; }
-  .catalog-search .clear-query { width: 27px; }
+  .catalog-search .clear-query { width: 40px; height: 40px; flex-shrink: 0; }
 }

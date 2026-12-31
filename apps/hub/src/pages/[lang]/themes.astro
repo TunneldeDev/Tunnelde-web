@@ -3,7 +3,7 @@ import { ArrowRight, Moon, Sun } from '@lucide/astro';
 import { langs, local, type Lang } from '@tunnelde/ui/links';
 import HubFrame from '../../components/HubFrame.astro';
 import PluginCard from '../../components/PluginCard.astro';
-import { pluginById, themes, translate } from '../../lib/catalog';
+import { pluginById, plugins, themes, translate } from '../../lib/catalog';
 import '../../styles/themes.css';
 
 export function getStaticPaths() {
@@ -12,52 +12,111 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = (english: string, chinese: string) => translate(lang, english, chinese);
 const studio = pluginById('studio-themes');
-const icons = [pluginById('application-icons'), pluginById('file-icons')];
+const appearance = plugins.filter((plugin) => plugin.category === 'appearance' && plugin !== studio);
 const title = t('Themes', '主题');
-const intro = t('Explore real workbench and terminal palettes from Studio Themes, or choose icons for your app and files.',
-  '预览 Studio 主题包里的工作区与终端配色，也可为应用和文件更换图标。');
+const intro =
+  !studio && !appearance.length
+    ? t('No matching plugins', '没有找到匹配的插件')
+    : t('Themes and icon packs', '主题与图标包');
 ---
 <HubFrame {lang} {title} description={intro} path="themes">
   <div class="shell">
     <header class="page-heading theme-intro">
-      <div><h1>{title}</h1><p>{intro}</p></div>
-      <a class="hub-button primary" href={local(lang, 'plugins/' + studio.id)}>{t('View Studio Themes', '查看 Studio 主题')}<ArrowRight size={18} aria-hidden="true"/></a>
+      <div>
+        <h1>{title}</h1>
+        <p>{intro}</p>
+      </div>
+      {studio ? (
+        <a class="hub-button primary" href={local(lang, 'plugins/' + studio.id)}>
+          {t('View Studio Themes', '查看 Studio 主题')}
+          <ArrowRight size={18} aria-hidden="true" />
+        </a>
+      ) : (
+        <a class="hub-button primary" href={local(lang, 'plugins')}>
+          {t('Browse all plugins', '浏览全部插件')}
+          <ArrowRight size={18} aria-hidden="true" />
+        </a>
+      )}
     </header>
-    <section aria-labelledby="palette-heading">
-      <div class="section-heading"><h2 id="palette-heading">{t('Studio Themes palettes', 'Studio 主题配色')}</h2></div>
-      <ul role="list" class="palette-grid clean-list">
-        {themes.map(({ id, name, appearance, accent, colors }) => (
-          <li>
-            <figure class="theme-palette" id={id}>
-              <div class="theme-sample" aria-hidden="true" style={{
-                '--sample-bg': colors.background,
-                '--sample-sidebar': colors.sidebar,
-                '--sample-editor': colors.editor,
-                '--sample-terminal': colors.terminalBackground,
-                '--sample-fg': colors.terminalForeground,
-                '--sample-accent': accent,
-              }}>
-                <div class="sample-title"><i></i><i></i><i></i></div>
-                <div class="sample-side"><i></i><i></i><i></i></div>
-                <div class="sample-body"><i></i><i></i><i></i></div>
-                <div class="sample-terminal"><span>❯</span> pwd<i></i></div>
-              </div>
-              <figcaption>
-                <strong>{name}</strong>
-                {appearance === 'light'
-                  ? <span><Sun size={15} aria-hidden="true"/>{t('Light', '浅色')}</span>
-                  : <span><Moon size={15} aria-hidden="true"/>{t('Dark', '深色')}</span>}
-              </figcaption>
-            </figure>
-          </li>
-        ))}
-      </ul>
-      <p class="themepack-note">{t('Install Studio Themes, open the plugin details, and choose Apply theme beside a palette. Applying a palette replaces your current appearance, accent and region color overrides.',
-        '安装 Studio 主题包后，打开插件详情，在需要的配色旁选择「应用主题」。应用后会替换当前外观、强调色和区域配色覆盖。')}</p>
-    </section>
-    <section class="hub-section" aria-labelledby="icons-heading">
-      <div class="section-heading"><h2 id="icons-heading">{t('Application and file icons', '应用与文件图标')}</h2></div>
-      <ul class="plugin-grid">{icons.map((plugin) => <li><PluginCard {lang} {plugin}/></li>)}</ul>
-    </section>
+    {studio && (
+      <section aria-labelledby="palette-heading">
+        <div class="section-heading">
+          <h2 id="palette-heading">{t('Studio Themes palettes', 'Studio 主题配色')}</h2>
+        </div>
+        <ul role="list" class="palette-grid clean-list">
+          {themes.map(({ id, name, appearance, accent, colors }) => (
+            <li>
+              <figure class="theme-palette" id={id}>
+                <div
+                  class="theme-sample"
+                  aria-hidden="true"
+                  style={{
+                    '--sample-bg': colors.background,
+                    '--sample-sidebar': colors.sidebar,
+                    '--sample-editor': colors.editor,
+                    '--sample-terminal': colors.terminalBackground,
+                    '--sample-fg': colors.terminalForeground,
+                    '--sample-accent': accent,
+                  }}
+                >
+                  <div class="sample-title">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </div>
+                  <div class="sample-side">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </div>
+                  <div class="sample-body">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </div>
+                  <div class="sample-terminal">
+                    <span>❯</span> pwd<i></i>
+                  </div>
+                </div>
+                <figcaption>
+                  <strong>{name}</strong>
+                  {appearance === 'light' ? (
+                    <span>
+                      <Sun size={15} aria-hidden="true" />
+                      {t('Light', '浅色')}
+                    </span>
+                  ) : (
+                    <span>
+                      <Moon size={15} aria-hidden="true" />
+                      {t('Dark', '深色')}
+                    </span>
+                  )}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+        <p class="themepack-note">
+          {t(
+            'Install Studio Themes, open the plugin details, and choose Apply theme beside a palette. Applying a palette replaces your current appearance, accent and region color overrides.',
+            '安装 Studio 主题包后，打开插件详情，在需要的配色旁选择「应用主题」。应用后会替换当前外观、强调色和区域配色覆盖。',
+          )}
+        </p>
+      </section>
+    )}
+    {appearance.length > 0 && (
+      <section class="hub-section" aria-labelledby="appearance-heading">
+        <div class="section-heading">
+          <h2 id="appearance-heading">{t('Appearance', '外观')}</h2>
+        </div>
+        <ul class="plugin-grid">
+          {appearance.map((plugin) => (
+            <li>
+              <PluginCard {lang} {plugin} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
   </div>
 </HubFrame>

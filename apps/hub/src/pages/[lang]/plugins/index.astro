@@ -4,17 +4,16 @@ import { langs, local, type Lang } from '@tunnelde/ui/links';
 import HubFrame from '../../../components/HubFrame.astro';
 import PluginCard from '../../../components/PluginCard.astro';
 import {
-  categories,
+  availableCategories,
+  catalogOrder as order,
   categoryName,
-  pluginById,
-  plugins,
+  quick,
   runtimeName,
   runtimeNames,
   searchEntry,
   tagName,
   tags,
   translate,
-  type Category,
   type Runtime,
 } from '../../../lib/catalog';
 import '../../../styles/browse.css';
@@ -25,21 +24,22 @@ const lang = Astro.params.lang as Lang;
 const t = (english: string, chinese: string) => translate(lang, english, chinese);
 const title = t('Browse plugins', '浏览插件');
 const introduction = t(
-  'Explore extensions for commands, files, themes and assistants, sourced from the Tunnelde Hub registry.',
-  '探索来自 Tunnelde Hub 注册表的命令、文件、主题与助手扩展。',
+  'Browse plugins for your SSH workspace. Check compatibility and permissions before you install.',
+  '为 SSH 工作区挑选插件，安装前请查看兼容性和所需权限。',
 );
 const listing = local(lang, 'plugins');
-const order = [
-  pluginById('quick-commands'),
-  ...plugins.filter((plugin) => plugin.id !== 'quick-commands'),
-];
-const categoryKeys = Object.keys(categories) as Category[];
-const runtimes = Object.keys(runtimeNames) as Runtime[];
+const example = order[0];
+const term = quick ? 'quick' : example.id;
+const qualified = '@plugin:' + term;
+const phrase = '"' + (/["\r\n]/.test(example.name) ? example.id : example.name.trim()) + '"';
+const runtimes = (Object.keys(runtimeNames) as Runtime[]).filter((type) =>
+  order.some((plugin) => plugin.runtime === type),
+);
 const count = t('{count} plugins', '{count} 个插件');
 const singular = t('{count} plugin', '{count} 个插件');
 const categoryOptions = [
   ['', t('All plugins', '全部插件')],
-  ...categoryKeys.map((key) => [key, categoryName(key, lang)]),
+  ...availableCategories.map((key) => [key, categoryName(key, lang)]),
 ];
 ---
 
@@ -87,19 +87,12 @@ const categoryOptions = [
         </button>
       </div>
       <p id="catalog-help" class="search-help">
-        {t('Try', '试试')}{' '}
-        <a href={listing + '?q=quick'} data-search-example="quick">
-          <code>quick</code>
-        </a>
-        ,
-        <a href={listing + '?q=%40plugin%3Aquick'} data-search-example="@plugin:quick">
-          <code>@plugin:quick</code>
-        </a>{' '}
-        {t('or', '或')}{' '}
-        <a href={listing + '?q=%22Quick%20Commands%22'} data-search-example='"Quick Commands"'>
-          <code>"Quick Commands"</code>
-        </a>
-        .
+        <span>{t('Try', '试试')}</span>
+        {[term, qualified, phrase].map((query) => (
+          <a href={listing + '?q=' + encodeURIComponent(query)} data-search-example={query}>
+            <code dir="ltr">{query}</code>
+          </a>
+        ))}
       </p>
       <div class="catalog-tools">
         <nav aria-label={t('Plugin categories', '插件类别')} class="catalog-categories">

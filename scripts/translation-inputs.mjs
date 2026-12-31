@@ -3,7 +3,7 @@ import { langs } from '../packages/ui/languages.mjs';
 import { localizeProse, proseText, matchesSlots } from '../packages/ui/prose.mjs';
 import { translatedNotes, releaseText } from '../apps/site/src/lib/translated-notes.mjs';
 import { compile } from '../apps/docs/src/lib/markdown.ts';
-import { renderReadme } from '../apps/hub/src/lib/markdown.mjs';
+import { publisherReadme } from '../apps/hub/src/lib/markdown.mjs';
 import { verifySnapshot } from '../apps/hub/scripts/snapshot.mjs';
 
 const parse = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -29,14 +29,12 @@ for (const page of documents.values()) {
     }
   }
 }
-const hub = verifySnapshot(parse('apps/hub/.data/hub.json'),parse('apps/hub/scripts/pins.json'));
-for (const {id, description, readme} of hub.entries) {
+const hub = verifySnapshot(parse('apps/hub/.data/hub.json'), parse('apps/hub/scripts/pins.json'));
+for (const plugin of hub.entries) {
   for (const target of Object.keys(inputs)) {
-    const source = target.startsWith('zh-') ? 'zh-cn' : 'en-us';
-    const md = id === 'quick-commands' ? hub.quickReadmes[source] : readme;
-    const markup = renderReadme(md.replace(/^# [^\r\n]+\r?\n*/, ''), 'https://github.com/TunneldeDev/');
-    localizeProse(markup, source, target, collect);
-    proseText(description, target, collect);
+    const { source, html } = publisherReadme(plugin, target, hub);
+    localizeProse(html, source, target, collect);
+    proseText(plugin.description, target, collect);
   }
 }
 for (const release of parse('packages/content/releases.json').history) {

@@ -3,6 +3,7 @@ import Frame from '@tunnelde/ui/Frame.astro';
 import { ArrowRight, Play } from '@lucide/astro';
 import { langs, href, local, type Lang } from '@tunnelde/ui/links';
 import Film from '../../components/Film.astro';
+import { quick } from '../../../../hub/src/lib/catalog';
 import { choose } from '../../lib/site';
 import '../../styles/site.css';
 export function getStaticPaths() {
@@ -86,36 +87,38 @@ const scenes = [
       <p>{description}</p>
     </header>
     <div class="scenes">
-      {scenes.map(([name, start, heading, copy, target]) => {
-        const time =
-          String(Math.floor(start / 60)).padStart(2, '0') + ':' + String(start % 60).padStart(2, '0');
-        return (
-          <article>
-            <button
-              data-film={start}
-              type="button"
-              aria-label={time + ' · ' + t('观看视频 · ', 'Watch · ') + heading}
-            >
-              <img
-                loading="lazy"
-                width="1024"
-                height="576"
-                src={'/media/feature-' + name + '.webp'}
-                alt=""
-              />
-              <span>
-                <Play size={14} fill="currentColor" /> {time}
-              </span>
-            </button>
-            <h2>{heading}</h2>
-            <p>{copy}</p>
-            <a class="more" href={href('docs', lang, 'guide/' + target)}>
-              {t('阅读指南', 'Read the guide')}
-              <ArrowRight size={16} />
-            </a>
-          </article>
-        );
-      })}
+      {scenes
+        .filter(([name]) => name !== 'market' || quick)
+        .map(([name, start, heading, copy, target]) => {
+          const time =
+            String(Math.floor(start / 60)).padStart(2, '0') + ':' + String(start % 60).padStart(2, '0');
+          return (
+            <article>
+              <button
+                data-film={start}
+                type="button"
+                aria-label={time + ' · ' + t('观看视频 · ', 'Watch · ') + heading}
+              >
+                <img
+                  loading="lazy"
+                  width="1024"
+                  height="576"
+                  src={'/media/feature-' + name + '.webp'}
+                  alt=""
+                />
+                <span>
+                  <Play size={14} fill="currentColor" /> {time}
+                </span>
+              </button>
+              <h2>{heading}</h2>
+              <p>{copy}</p>
+              <a class="more" href={href('docs', lang, 'guide/' + target)}>
+                {t('阅读指南', 'Read the guide')}
+                <ArrowRight size={16} />
+              </a>
+            </article>
+          );
+        })}
     </div>
     <aside>
       <h2>{t('自己试试看', 'Try it yourself')}</h2>

@@ -8,12 +8,14 @@ import {
   FileCodeCorner,
   Play,
   SquareTerminal,
+  Puzzle,
   Image,
 } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
 import { href, langs, local, type Lang } from '@tunnelde/ui/links';
 import Film from '../../components/Film.astro';
 import Workbench from '../../components/Workbench.astro';
+import { description, pluginName, showcasePlugins } from '../../../../hub/src/lib/catalog';
 import { stable, choose } from '../../lib/site';
 import '../../styles/site.css';
 import '../../styles/home.css';
@@ -23,7 +25,7 @@ export function getStaticPaths() {
 }
 const lang = Astro.params.lang as Lang;
 const t = choose(lang);
-const plugins = [
+const cards = [
   [
     SquareTerminal,
     'quick-commands',
@@ -46,6 +48,11 @@ const plugins = [
     t('在文件编辑器里整理代码格式。', 'Format your code right inside the file editor.'),
   ],
 ] as const;
+const plugins = showcasePlugins(cards.map(([, id]) => id)).map(
+  (plugin) =>
+    cards.find(([, id]) => id === plugin.id) ??
+    ([Puzzle, plugin.id, pluginName(plugin, lang), description(plugin, lang)] as const),
+);
 ---
 
 <Frame

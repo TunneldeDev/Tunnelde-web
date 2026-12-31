@@ -1,9 +1,10 @@
 import type { Lang } from '@tunnelde/ui/links';
 import { translation } from '@tunnelde/ui/dictionary';
+import { proseText } from '@tunnelde/ui/prose';
 import { label, translateLabel } from '@tunnelde/ui/locale';
 import data from '../../.data/hub.json';
 import pins from '../../scripts/pins.json';
-import { hubRepository } from '../../scripts/pins.mjs';
+import { hubRepository, quickId } from '../../scripts/pins.mjs';
 import { verifySnapshot } from '../../scripts/snapshot.mjs';
 import type { SearchEntry } from './search';
 
@@ -11,9 +12,8 @@ export const hubRevision = pins.revision;
 export const registryUrl =
   'https://github.com/' + hubRepository + '/blob/' + hubRevision + '/registry.json';
 
-const snapshot = verifySnapshot(data, pins);
+export const snapshot = verifySnapshot(data, pins);
 export const themes = snapshot.themes;
-export const quickReadmes = snapshot.quickReadmes;
 export const { permissions, manifestRevisions } = snapshot;
 
 export const categories = {
@@ -189,11 +189,20 @@ function inferCategory(entry: RegistryEntry): Category {
   return entry.runtime === 'theme' ? 'appearance' : 'workflow';
 }
 
-export function pluginById(id: string): Plugin {
-  const plugin = plugins.find((entry) => entry.id === id);
-  if (!plugin) throw new Error('Plugin absent from pinned Hub registry: ' + id);
-  return plugin;
+export const pluginById = (id: string) => plugins.find((entry) => entry.id === id);
+export const quick = pluginById(quickId);
+export const catalogOrder = quick ? [quick, ...plugins.filter((plugin) => plugin !== quick)] : plugins;
+// Fill vacant slots from the registry without duplicating a card or the hero.
+export function showcasePlugins(ids: string[], exclude?: Plugin) {
+  const preferred = ids.map(pluginById).filter((plugin) => plugin !== undefined);
+  return [...preferred, ...plugins.filter((plugin) => !preferred.includes(plugin))]
+    .filter((plugin) => plugin !== exclude)
+    .slice(0, ids.length);
 }
+
+export const availableCategories = (Object.keys(categories) as Category[]).filter((key) =>
+  plugins.some((plugin) => plugin.category === key),
+);
 
 export const pluginName = (plugin: Plugin, lang: Lang) =>
   translate(lang, plugin.name, plugin.chineseName);
@@ -202,7 +211,7 @@ export const originalName = (plugin: Plugin, lang: Lang) =>
 export function description(plugin: Plugin, lang: Lang) {
   if (lang === 'zh-cn' && plugin.chineseDescription !== plugin.description)
     return plugin.chineseDescription;
-  return label(lang, plugin.description) ?? translation(plugin.description, lang) ?? plugin.description;
+  return label(lang, plugin.description) ?? proseText(plugin.description, lang, translation);
 }
 export const tags = [...new Set(plugins.flatMap((plugin) => plugin.tags as string[]))].sort();
 

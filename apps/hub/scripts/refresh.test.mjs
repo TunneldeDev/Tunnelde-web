@@ -28,7 +28,6 @@ function mockSources() {
     colors: { background: '#ffffff', sidebar: '#ffffff', editor: '#ffffff',
       terminalBackground: '#ffffff', terminalForeground: '#000000' },
   }];
-  const registry = JSON.stringify({ version: 1, plugins: entries });
   const getJson = async (endpoint) => {
     if (endpoint.endsWith('/branches/main')) return { commit: { sha: hubCommit } };
     if (endpoint.endsWith('/commits/refs%2Ftags%2Fv1.0.0')) return { sha: tagCommit };
@@ -41,7 +40,7 @@ function mockSources() {
   const getFile = async ({ repo, commit, file }) => {
     if (file === 'registry.json') {
       assert.equal(commit, hubCommit);
-      return registry;
+      return JSON.stringify({ version: 1, plugins: entries });
     }
     assert.equal(commit, tagCommit);
     if (file.startsWith('README.')) return '# ' + file;
@@ -97,7 +96,7 @@ test('rejects a moved existing release tag at the same declared version', async 
   assert.doesNotThrow(() => verifyExistingVersions(candidate.pins, candidate.sources.registry, candidate));
 });
 
-test('protects committed Hub pins against downgrades and unchanged-version README rewrites', async () => {
+test('allows updated guides on new releases and rejects rewrites at an existing version', async () => {
   const { getJson, getFile } = mockSources();
   const candidate = await collectRefresh(getJson, getFile);
   const { pins, sources } = candidate;
@@ -105,7 +104,63 @@ test('protects committed Hub pins against downgrades and unchanged-version READM
   assert.throws(() => verifyExistingVersions({ ...pins, registry: sha256(newer) }, newer, candidate), /downgrade/);
   const older = sources.registry.replaceAll('1.0.0', '0.9.0');
   assert.doesNotThrow(() => verifyExistingVersions({ ...pins, registry: sha256(older) }, older, candidate));
-  const previous = structuredClone(pins);
-  previous.quickReadmes['en-us'] = sha256('original');
-  assert.throws(() => verifyExistingVersions(previous, sources.registry, candidate), /quick-commands/);
+  const updated = structuredClone(candidate);
+  updated.sources['quickReadme/en-us'] = '# Updated guide';
+  updated.pins.quickReadmes['en-us'] = sha256(updated.sources['quickReadme/en-us']);
+  verifySnapshot(updated.sources, updated.pins);
+  assert.throws(() => verifyExistingVersions(pins, sources.registry, updated), /quick-commands/);
+  assert.doesNotThrow(() => verifyExistingVersions({ ...pins, registry: sha256(older) }, older, updated));
+});
+
+test('refresh follows listings without requiring either featured package', async () => {
+  for (const drop of [['quick-commands'], ['studio-themes'], ['quick-commands', 'studio-themes']]) {
+    const { entries, getJson, getFile } = mockSources();
+    const previous = await collectRefresh(getJson, getFile);
+    for (const id of drop)
+      entries.splice(
+        entries.findIndex((entry) => entry.id === id),
+        1,
+      );
+    const candidate = await collectRefresh(getJson, async (file) => {
+      assert.ok(!drop.some((id) => file.repo.endsWith('-' + id)), file.repo);
+      return getFile(file);
+    });
+    verifyExistingVersions(previous.pins, previous.sources.registry, candidate);
+    const { pins, sources } = candidate;
+    const snapshot = verifySnapshot(sources, pins);
+    assert.deepEqual(
+      snapshot.entries.map(({ id }) => id),
+      entries.map(({ id }) => id),
+    );
+    assert.equal(snapshot.themes.length, drop.includes('studio-themes') ? 0 : 1);
+    if (drop.includes('quick-commands')) {
+      assert.deepEqual(pins.quickReadmes, {});
+      assert.equal(snapshot.quickReadmes, undefined);
+      assert.throws(
+        () => verifySnapshot(sources, { ...pins, quickReadmes: previous.pins.quickReadmes }),
+        /README/,
+      );
+      assert.throws(
+        () => verifySnapshot({ ...sources, 'quickReadme/en-us': 'stale' }, pins),
+        /sources/,
+      );
+    } else {
+      assert.equal(snapshot.quickReadmes['en-us'], sources['quickReadme/en-us']);
+      assert.throws(
+        () => verifySnapshot({ ...sources, 'quickReadme/zh-cn': 'modified' }, pins),
+        /digest/,
+      );
+      assert.throws(() => verifySnapshot(sources, { ...pins, quickReadmes: {} }), /README/);
+    }
+  }
+});
+
+test('listed Studio Themes still requires valid palettes, even without Quick Commands', async () => {
+  const { entries, getJson, getFile, packages } = mockSources();
+  entries.splice(1, 1);
+  const studio = packages['studio-themes'];
+  studio.themes[0].colors.background = 'invalid';
+  await assert.rejects(collectRefresh(getJson, getFile), /palette color/);
+  delete studio.themes;
+  await assert.rejects(collectRefresh(getJson, getFile), /palettes/);
 });

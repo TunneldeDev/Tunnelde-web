@@ -402,6 +402,20 @@
   border-radius: 1cqw;
   padding: 0.9cqw;
 }
+.demo-plugins
+  :is(
+    .demo-query span,
+    .demo-hit > div,
+    .demo-tag,
+    .demo-commands strong,
+    .demo-commands code,
+    .demo-output
+  ) {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .demo-hit small {
   margin-top: 0.3cqw;
   color: #acc0d5;

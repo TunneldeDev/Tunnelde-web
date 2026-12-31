@@ -11,6 +11,7 @@
   gap: clamp(28px, 6vw, 92px);
   padding-block: clamp(40px, 7vw, 96px);
 }
+.hub-introduction:only-child { grid-column: 1 / -1; }
 .hub-introduction h1 {
   max-width: 12ch;
   margin-block-start: 12px;
@@ -94,7 +95,7 @@
 }
 
 @media (max-width: 790px) {
-  .hub-hero-layout { grid-template-columns: 1fr; align-items: start; }
+  .hub-hero-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .hub-introduction h1 { max-width: 15ch; }
   .hub-featured { max-width: 600px; }
 }

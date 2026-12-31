@@ -43,12 +43,17 @@ export async function collectRefresh(getJson = githubJson, getFile = githubFile)
     pins.manifests[id] = { commit, sha256: sha256(manifest) };
   }
   const quick = entries.find(({ id }) => id === quickId);
-  if (!quick) throw new Error('Quick Commands is missing from the Hub registry');
-  for (const lang of readmeLocales) {
-    const file = 'README.' + lang + '.md';
-    const readme = await getFile({ repo: quick.repository, commit: pins.manifests[quickId].commit, file });
-    sources['quickReadme/' + lang] = readme;
-    pins.quickReadmes[lang] = sha256(readme);
+  if (quick) {
+    for (const lang of readmeLocales) {
+      const file = 'README.' + lang + '.md';
+      const readme = await getFile({
+        repo: quick.repository,
+        commit: pins.manifests[quickId].commit,
+        file,
+      });
+      sources['quickReadme/' + lang] = readme;
+      pins.quickReadmes[lang] = sha256(readme);
+    }
   }
   verifySnapshot(sources, pins);
   return { pins, sources };

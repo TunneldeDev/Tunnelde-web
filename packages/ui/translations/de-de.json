@@ -47,6 +47,7 @@
   "Browse and manage remote files": "Remote-Dateien durchsuchen und verwalten",
   "Browse by category": "Nach Kategorie durchsuchen",
   "Browse plugins": "Plugins durchsuchen",
+  "Browse plugins for your SSH workspace. Check compatibility and permissions before you install.": "Entdecken Sie Plugins für Ihren SSH-Arbeitsbereich. Prüfen Sie vor der Installation die Kompatibilität und die erforderlichen Berechtigungen.",
   "Browse plugins · Tunnelde": "Plugins durchsuchen · Tunnelde",
   "Build a plugin": "Ein Plugin entwickeln",
   "Build and test": "Build und Test",

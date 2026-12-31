@@ -190,6 +190,8 @@
   gap: 20px;
 }
 .plug-grid a {
+  min-width: 0;
+  overflow-wrap: anywhere;
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 18px;
