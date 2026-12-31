@@ -44,6 +44,8 @@ CI 会恢复增量词条缓存，在临时检出目录中仅翻译缺失文本�
 3. 将 GitHub 的 `production` 环境限于 `dev`，添加环境密钥 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌限目标账号的 Workers Scripts Write，需能读取自定义域名、版本和部署记录。无需授予 DNS、区域或路由写权限。无人值守发布时避免设置每次环境运行都要人工批准。
 4. 最后设置仓库变量 `WEB_DELIVERY_ENABLED=true`。在 `dev` 手动运行 **Website** 完成首次发布。未启用时推送和 PR 仍执行 CI，定时和外部更新停用。缺少密钥时工作流会发出警告，将发布作业标为跳过。检查配置本身不会创建 GitHub 部署记录。移除密钥前先关闭开关。
 
+添加或轮换令牌后，在 `dev` 手动运行 **Website**。如果来源和线上四个站点都已是最新状态，**Check production configuration** 会读取四个域名绑定、部署记录和生效版本的标记，并与公网快照核对。此时不会构建、上传或切换流量。写权限要等实际发布才能确认。如果来源有变化或站点需要修复，工作流会照常构建和发布。定时检查和上游通知在内容未变时跳过凭据检查。
+
 [Website 工作流](../.github/workflows/check.yml) 固定使用上表三个 HTTPS 地址。本地构建默认使用本机地址并禁止索引。复现正式构建时先导出[示例](../.env.example)中的变量，再执行 `pnpm sync`、`pnpm check` 和 `pnpm test:browser`。Windows 默认使用 Edge，CI 使用 Chrome。
 
 ### 来源通知
