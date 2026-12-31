@@ -2,7 +2,7 @@
 
 [English](README.md) · [Tunnelde 桌面端](https://github.com/TunneldeDev/Tunnelde) · [下载桌面端](https://github.com/TunneldeDev/Tunnelde/releases)
 
-官网、文档和插件市场共用一套中英文导航，三个站点均可独立托管。
+在 [Tunnelde 官网](https://tunnelde.dev/zh-cn/)体验远程工作台，查阅[使用文档](https://docs.tunnelde.dev/zh-cn/)，或浏览[插件市场](https://plugins.tunnelde.dev/zh-cn/)。
 
 | 站点                 | 本地预览                                       | 可以体验的内容                                         |
 | -------------------- | ---------------------------------------------- | ------------------------------------------------------ |

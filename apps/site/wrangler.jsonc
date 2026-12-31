@@ -1,8 +1,13 @@
 {
   "name": "tunnelde-site",
+  "main": "./film-worker.mjs",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "tunnelde.dev", "custom_domain": true }],
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/media/encore-wide.mp4", "/media/encore-tall.mp4"],
     "directory": "./dist",
     "html_handling": "force-trailing-slash",
     "not_found_handling": "404-page"

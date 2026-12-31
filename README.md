@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-cn.md) · [Tunnelde desktop](https://github.com/TunneldeDev/Tunnelde) · [Releases](https://github.com/TunneldeDev/Tunnelde/releases)
 
-Three bilingual, static sites for the Tunnelde remote workbench.
+Explore the Tunnelde remote workbench on the [website](https://tunnelde.dev/en-us/), read the [documentation](https://docs.tunnelde.dev/en-us/) or browse the [Plugin Hub](https://plugins.tunnelde.dev/en-us/).
 
 | App                        | Local preview                                  | What to try                                                                                         |
 | -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
