@@ -44,6 +44,7 @@ test('separates stable from public beta, skips drafts and sorts tags by SemVer',
 });
 test('invalid asset sources, incomplete packages and mismatched tags stop a refresh', () => {
   const row = fake();
+  assert.throws(() => release({ ...row, assets: [...row.assets, row.assets[0]] }), /Duplicate/);
   row.assets[0].browser_download_url = 'https://example.com/';
   assert.throws(() => release(row), /metadata/);
   row.assets.shift();

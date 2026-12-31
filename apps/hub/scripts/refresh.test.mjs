@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collectRefresh, verifyExistingVersions, verifyRelease } from './refresh-sources.mjs';
-import { verifySnapshot } from './snapshot.mjs';
+import { sha256, verifySnapshot } from './snapshot.mjs';
 
 const hubCommit = 'a'.repeat(40);
 const tagCommit = 'b'.repeat(40);
@@ -31,7 +31,7 @@ function mockSources() {
   const registry = JSON.stringify({ version: 1, plugins: entries });
   const getJson = async (endpoint) => {
     if (endpoint.endsWith('/branches/main')) return { commit: { sha: hubCommit } };
-    if (endpoint.endsWith('/commits/v1.0.0')) return { sha: tagCommit };
+    if (endpoint.endsWith('/commits/refs%2Ftags%2Fv1.0.0')) return { sha: tagCommit };
     assert.ok(endpoint.endsWith('/releases/tags/v1.0.0'));
     const repository = endpoint.split('/').slice(1, 3).join('/');
     const entry = entries.find(({ id }) => id === repositories.get(repository));
@@ -95,4 +95,17 @@ test('rejects a moved existing release tag at the same declared version', async 
   assert.throws(() => verifyExistingVersions(previous, candidate.sources.registry, candidate),
     /Existing release changed without a new version: quick-commands/);
   assert.doesNotThrow(() => verifyExistingVersions(candidate.pins, candidate.sources.registry, candidate));
+});
+
+test('protects committed Hub pins against downgrades and unchanged-version README rewrites', async () => {
+  const { getJson, getFile } = mockSources();
+  const candidate = await collectRefresh(getJson, getFile);
+  const { pins, sources } = candidate;
+  const newer = sources.registry.replaceAll('1.0.0', '1.1.0');
+  assert.throws(() => verifyExistingVersions({ ...pins, registry: sha256(newer) }, newer, candidate), /downgrade/);
+  const older = sources.registry.replaceAll('1.0.0', '0.9.0');
+  assert.doesNotThrow(() => verifyExistingVersions({ ...pins, registry: sha256(older) }, older, candidate));
+  const previous = structuredClone(pins);
+  previous.quickReadmes['en-us'] = sha256('original');
+  assert.throws(() => verifyExistingVersions(previous, sources.registry, candidate), /quick-commands/);
 });

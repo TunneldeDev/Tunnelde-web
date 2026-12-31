@@ -29,7 +29,9 @@ export function release(row) {
   const assets = {};
   for (const [key, suffix] of Object.entries(filenames)) {
     const name = 'Tunnelde_' + version + '_' + suffix;
-    const asset = row.assets.find((a) => a.name === name);
+    const matches = row.assets.filter((a) => a.name === name);
+    if (matches.length > 1) throw new Error('Duplicate installer ' + name);
+    const [asset] = matches;
     if (!asset) continue;
     const url = releaseBase + '/download/' + tag + '/' + name;
     if (
@@ -106,9 +108,13 @@ async function api(path) {
   }
 }
 
-export async function syncReleases() {
+export async function readReleases() {
   const [latest, recent] = await Promise.all([api('/latest'), api('?per_page=100')]);
-  const data = collect(latest, recent);
+  return collect(latest, recent);
+}
+
+export async function syncReleases() {
+  const data = await readReleases();
   const dir = new URL('../packages/content/', import.meta.url);
   await mkdir(dir, { recursive: true });
   const tmp = fileURLToPath(new URL('releases.json.' + process.pid + '.tmp', dir));
