@@ -78,10 +78,8 @@ def save(file, obj):
 
 # Model output is never treated as markup. Keep identifiers and versions
 # exact, and reject invented dates, dropped quantities and damaged slots.
-TECH = re.compile(
-    r"(?<![A-Za-z0-9_])(?:Tunnelde(?:Dev)?|GitHub|xterm|OpenSSH|SSHFS|SFTP|SSH|RDP|VNC|"
-    r"TELNET|HTTPS?|JSONC?|WebView2|MCP|API|SDK|RPC|UTF-(?:8|16)|SHA-256|IPv[46]|"
-    r"macOS|Windows|Linux|shfmt|Node\.js)(?![A-Za-z0-9_])")
+TERMS = read(Path(__file__).with_name("translation-terms.json"))
+TECH = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(map(re.escape, TERMS)) + r")(?![A-Za-z0-9_])")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 PROTECT = re.compile(r"\[\d+\]|" + TECH.pattern + "|" + NUMBER.pattern)
 FULLWIDTH = re.compile(r"[！-～]")

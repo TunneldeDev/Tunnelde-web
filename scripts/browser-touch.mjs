@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 
+async function checkCompactMenus(page) {
+  await page.goto(roots.docs + '/de-de/guide/terminal/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 568], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    for (const [control, panel] of [
+      ['#td-lang', '#td-languages'],
+      ['#td-theme', '#td-theme + .td-options'],
+      ['#td-menu', '#td-links'],
+      ['#doc-menu', '#doc-tree'],
+      ['.doc-version summary', '.doc-version div'],
+    ]) {
+      await page.locator(control).tap();
+      const menu = page.locator(panel);
+      await menu.waitFor();
+      const fits = await menu.evaluate((el) => {
+        const { x, y, width, height, right, bottom } = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        return (
+          x >= 0 && y >= 0 && right <= innerWidth + 1 && bottom <= innerHeight + 1 &&
+          el.scrollWidth <= el.clientWidth + 1 && el.contains(hit)
+        );
+      });
+      assert.ok(fits, panel + ' is clipped or covered at ' + width + '×' + height);
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+    }
+  }
+}
+
 export async function checkTouch(browser, live) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -78,6 +108,7 @@ export async function checkTouch(browser, live) {
     await drag('.demo-window', 104, 3);
     await page.locator('#tab-ssh-terminal[aria-selected=true]').waitFor();
     assert.equal(await page.locator('.demo-canvas').evaluate((el) => el.style.translate), '');
+    await checkCompactMenus(page);
     assert.deepEqual(errors, []);
   } catch (error) {
     await page.screenshot({ path: 'test-results/touch.png' }).catch(() => {});
