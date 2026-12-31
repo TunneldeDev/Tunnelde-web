@@ -29,20 +29,58 @@ test('language choosers accept only local alternates and preserve the full route
   const source = read('packages/ui/pick-language.js');
   for(const [languages,stored,cookie,expected] of [
     [['zh-Hant-HK'], undefined, '', 'zh-tw'], [['zh-SG'],null,'','zh-cn'],
+    [['zh-Hans-TW'],null,'','zh-cn'], [['zh_Hant_CN'],null,'','zh-tw'],
+    [['zh-HK'],null,'','zh-tw'], [['zh-MO'],null,'','zh-tw'],
+    [['de-DE-x-hant'],null,'','de-de'], [['zh-CN-x-hant'],null,'','zh-cn'],
+    [['!', 'zh-Hant-CN'],null,'','zh-tw'],
     [['it-IT','pt-PT'],undefined,'', 'pt-br'], [['pt-br'],'not-a-language','', 'pt-br'],
     [['en-GB'],'ja-jp','__Secure-td-language=ko-kr','ko-kr'],
     [['nl-NL'],'https://untrusted.invalid','__Secure-td-language=xx-xx','en-us'],
     [['de-AT'],null,'disabled','de-de'],
+    [[],null,'','fr-fr'],
   ]){
     let result;
     runInNewContext(source,{
-      navigator:{languages},
+      navigator:{languages,language:'fr-CA'},
       document:{get cookie(){if(cookie==='disabled')throw Error('Denied');return cookie},
         querySelectorAll:()=>langs.map(l=>({hreflang:tag(l),href:'/'+l+'/guide/'}))},
       localStorage:{getItem(){if(cookie==='disabled')throw Error('Denied');return stored}},
       location:{search:'?view=a%2Fb',hash:'#first', replace:url=>{result=url}},
     });
     assert.equal(result,'/'+expected+'/guide/?view=a%2Fb#first');
+  }
+});
+
+test('404 pages keep explicit routes and use the same preference order without redirecting', () => {
+  const source = read('packages/ui/pick-language.js');
+  for (const [pathname, cookie, stored, expected] of [
+    ['/ja-jp/lost', '__Secure-td-language=zh-cn', 'de-de', 'ja-jp'],
+    ['/lost', '__Secure-td-language=ko-kr', 'de-de', 'ko-kr'],
+    ['/missing', 'blocked', 'fr-fr', 'fr-fr'],
+    ['/missing', '', 'invalid', 'zh-tw'],
+  ]) {
+    const errors = langs.map((locale) => ({ dataset: { locale }, lang: tag(locale) }));
+    const root = {};
+    let marked;
+    runInNewContext(source, {
+      navigator: { languages: ['nl', 'zh-Hant-CN'] },
+      document: {
+        documentElement: root,
+        get cookie() {
+          if (cookie === 'blocked') throw Error('Denied');
+          return cookie;
+        },
+        querySelectorAll: (selector) => selector.startsWith('link') ? [] : errors,
+        querySelector: (selector) => ({
+          setAttribute: (name, value) => { marked = [selector, name, value]; },
+        }),
+      },
+      localStorage: { getItem: () => stored },
+      location: { pathname },
+    });
+    assert.equal(root.lang, tag(expected));
+    assert.deepEqual(errors.filter((item) => !item.hidden).map((item) => item.dataset.locale), [expected]);
+    assert.deepEqual(marked, ['nav a[hreflang="' + expected + '"]', 'aria-current', 'true']);
   }
 });
 
@@ -57,6 +95,9 @@ test('prose localization can reorder links and commands but cannot invent markup
   assert.equal(proseText('Do [1] first.', 'fr-fr',()=> 'Do [2] instead.'),'Do [1] first.');
   assert.equal(proseText('  Find hosts \\n','de-de',()=> 'Hosts suchen'),'  Hosts suchen \\n');
   assert.equal(proseText('已经翻译的正文', 'zh-cn',()=> 'wrong'),'已经翻译的正文');
+  assert.equal(proseText('更改前询问。', 'de-de',()=> 'Vor Änderungen nachfragen.'),'Vor Änderungen nachfragen.');
+  assert.equal(proseText('MCP 访问', 'en-us',()=> 'MCP access'),'MCP access');
+  assert.equal(proseText('Open a new session.', 'en-us',()=> 'wrong'),'Open a new session.');
   const literal='<p>See [1] <code>[2]</code> and [3].</p>';
   for(let i=0;i<3;i++)assert.equal(localizeProse(literal,'en-us','pt-br',s=>s),literal);
   const api='<h2 id="example"><a href="#example">example</a></h2><h3 id="method"><a href="#method">example.method</a></h3>';
@@ -66,7 +107,7 @@ test('prose localization can reorder links and commands but cannot invent markup
 
 test('reviewed translations preserve technical identifiers and avoid obvious machine artifacts',()=>{
   const terms = /\b(?:Tunnelde(?:Dev)?|SSHFS|SFTP|SSH|RDP|VNC|TELNET|HTTPS?|JSONC?|WebView2|MCP|API|SDK|RPC|UTF-(?:8|16)|SHA-256|IPv[46]|macOS|Windows|Linux|shfmt|Node.js)\b/g;
-  for (const lang of langs.slice(2)) {
+  for (const lang of langs) {
     const dict = json('apps/docs/translations/'+lang+'.json');
     const bad = [];
     for (const [source,value] of Object.entries(dict)) {

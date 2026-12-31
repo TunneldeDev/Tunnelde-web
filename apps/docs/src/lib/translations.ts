@@ -14,7 +14,8 @@ export function localizePages(originals: Map<string, Page>) {
     for (const lang of langs) {
       if (sourceLocale(lang) !== page.lang) continue;
       const url = '/' + lang + page.url.slice(page.lang.length + 1);
-      if (lang === page.lang && !page.englishOnly) {
+      const mixedEnglish = lang === 'en-us' && /\p{Script=Han}/u.test(page.title + page.html);
+      if (lang === page.lang && !page.englishOnly && !mixedEnglish) {
         localized.set(url, page);
         continue;
       }
@@ -56,7 +57,7 @@ export function localizePages(originals: Map<string, Page>) {
         headings,
         search,
         englishOnly: false,
-        original: page.englishOnly || page.lang === 'en-us' ? 'en-us' : 'zh-cn',
+        original: mixedEnglish ? undefined : page.englishOnly || page.lang === 'en-us' ? 'en-us' : 'zh-cn',
         description: lead.length > 160 ? lead.slice(0, 156) + '…' : lead || title,
       });
     }

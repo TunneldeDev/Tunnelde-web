@@ -6,7 +6,7 @@ import { matchesSlots } from './prose.mjs';
 // Server-only. A page receives translated HTML, never the source dictionaries.
 const cache = new Map();
 export function translation(text, locale) {
-  if (locale === 'en-us' || !isLanguage(locale)) return undefined;
+  if (!isLanguage(locale)) return undefined;
   if (!cache.has(locale)) {
     const file = resolve('../docs/translations', locale + '.json');
     cache.set(locale, JSON.parse(readFileSync(file, 'utf8')));

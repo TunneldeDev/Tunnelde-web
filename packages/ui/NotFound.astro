@@ -1,4 +1,5 @@
 ---
+import pickLanguage from './pick-language.js?raw';
 import restoreTheme from './restore-theme.js?raw';
 import './base.css';
 import { translateLabel } from './locale';
@@ -10,7 +11,7 @@ const { app } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -59,30 +60,6 @@ const { app } = Astro.props;
         </a>
       ))}
     </nav>
-    <script>
-      const errors = [...document.querySelectorAll<HTMLElement>('#td-error [data-locale]')];
-      const supported = (key: string | null | undefined) =>
-        errors.find((el) => el.dataset.locale === key);
-      let locale = supported(location.pathname.split('/')[1]);
-      try {
-        locale ??= supported(
-          /(?:^|; )__Secure-td-language=([a-z]{2}-[a-z]{2})(?:;|$)/.exec(document.cookie)?.[1],
-        );
-        locale ??= supported(localStorage.getItem('tunnelde-language'));
-      } catch {}
-      const preferred = navigator.language.toLowerCase();
-      locale ??=
-        supported(preferred) ??
-        errors.find((el) => el.lang.startsWith(preferred.split('-')[0] + '-')) ??
-        supported('en-us');
-      if (locale) {
-        for (const error of errors) error.hidden = error !== locale;
-        document.documentElement.lang = locale.lang;
-        document
-          .querySelector('nav')
-          ?.querySelector('a[hreflang="' + locale.dataset.locale + '"]')
-          ?.setAttribute('aria-current', 'true');
-      }
-    </script>
+    <script is:inline set:html={pickLanguage}></script>
   </body>
 </html>

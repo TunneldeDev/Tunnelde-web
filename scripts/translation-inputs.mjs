@@ -7,10 +7,11 @@ import { renderReadme } from '../apps/hub/src/lib/markdown.mjs';
 import { verifySnapshot } from '../apps/hub/scripts/snapshot.mjs';
 
 const parse = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const en = new Set(), zh = new Set(), tw = new Set();
+const en = new Set(), zh = new Set(), tw = new Set(), mixed = new Set();
 const inputs = {'de-de': en, 'zh-cn': zh, 'zh-tw': tw};
 function collect(text, locale) {
   inputs[locale].add(text);
+  if (locale === 'de-de' && /\p{Script=Han}/u.test(text)) mixed.add(text);
   return text;
 }
 const documents = compile(parse('apps/docs/.data/sources.json'));
@@ -46,15 +47,15 @@ for (const release of parse('packages/content/releases.json').history) {
 }
 const dir = process.env.TD_TRANSLATION_INPUTS ?? '.tmp';
 mkdirSync(dir, { recursive: true });
-for (const [name, entries] of Object.entries({en,zh,tw})) {
+for (const [name, entries] of Object.entries({en,zh,tw,mixed})) {
   const texts = [...entries].sort();
   writeFileSync(dir + '/translate-'+name+'.json',JSON.stringify(texts));
   console.log(name, texts.length, texts.join('').length, 'characters');
 }
 
 if (process.argv.includes('--check')) {
-  for (const lang of langs.filter(l=>l!=='en-us')) {
-    const terms = inputs[lang] ?? en;
+  for (const lang of langs) {
+    const terms = lang === 'en-us' ? mixed : inputs[lang] ?? en;
     const translated = parse('apps/docs/translations/'+lang+'.json');
     const missing = [...terms].filter(key => !Object.hasOwn(translated,key) || !matchesSlots(key,translated[key]));
     if(missing.length) {

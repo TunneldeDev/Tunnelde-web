@@ -21,7 +21,9 @@ pnpm build
 pnpm preview
 ```
 
-Each site supports `/en-us/` and `/zh-cn/`. A link without a language prefix uses the last language selected on that site or the browser language. Downloads go to the desktop project's GitHub Releases.
+All three sites offer the desktop app’s ten languages. Use the language menu to switch between English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Brazilian Portuguese and Russian. A link without a language prefix uses your saved preference, then your browser’s languages. Public sites share your choice. The theme menu offers GitHub Dark (default), GitHub Light and Follow system.
+
+Documentation, plugin guides, release notes and video captions are available in all ten languages. Translated guides link to the source. Installers come from the desktop project’s GitHub Releases.
 
 For development, source refreshes, browser checks and custom domains, see the [operations guide](docs/operations.md).
 

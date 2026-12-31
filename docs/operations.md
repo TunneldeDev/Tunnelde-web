@@ -11,10 +11,20 @@ The browser fixture intercepts requests to the three build origins and reads the
 ## Update content
 
 - `pnpm sync` reads the public [desktop releases](https://github.com/TunneldeDev/Tunnelde/releases). The stable version and a newer public beta, when available, must have the five expected installers. Only official, versioned asset URLs are accepted. A failed refresh must leave the previous deployment in place.
-- The documentation build reads Markdown from the desktop release commits and the pinned [SDK](https://github.com/TunneldeDev/Tunnelde-plugin-sdk). When a translation is missing, the page identifies the English source. In `apps/docs`, run `node scripts/refresh.mjs --dry-run` to inspect an SDK update. Run it without the flag to update the pin.
+- The documentation build reads Markdown from the desktop release commits and the pinned [SDK](https://github.com/TunneldeDev/Tunnelde-plugin-sdk). The English and Simplified Chinese source trees are paired by path. The SDK also supplies English-only pages. Their translations retain the original anchors and API identifiers. In `apps/docs`, run `node scripts/refresh.mjs --dry-run` to inspect an SDK update. Run it without the flag to update the pin.
 - The Hub combines the reviewed [registry](https://github.com/TunneldeDev/Tunnelde-hub) with pinned permission manifests and documentation. Follow the [refresh procedure](../apps/hub/scripts/README.md) when the registry changes.
 - Review pin changes, sync from the workspace root and rerun both checks. Only the pinned metadata belongs in Git. Cached sources, release JSON, local paths and service credentials stay out of the repository.
 - For a GitHub rate limit, pass a read-only `GITHUB_TOKEN` to the sync step. Browser code never needs this token.
+
+### Languages and translated content
+
+The [language registry](../packages/ui/languages.mjs) defines the ten routes. Explicit routes take precedence. Routes without a language prefix and error pages try the shared preference, the local preference, browser languages in order, then English. A Chinese script tag (`Hans` or `Hant`) takes precedence over the region. The same route, query and section are kept when switching languages where a matching destination exists.
+
+Keep interface text and captions under `packages/ui/translations` and `apps/site/public/media`. Reviewed prose is keyed by source sentence in `apps/docs/translations`, including Chinese passages in English plugin guides. Keep inline placeholders, commands, versions and names intact. Search indexes are built from each localized page.
+
+After `pnpm sync`, run `pnpm check:translations` and `python scripts/translate.py --check` (Python 3.11+). For new sentences, install the pinned dependencies in a virtual environment with `python -m pip install --only-binary=:all: --require-hashes -r scripts/translation-requirements.txt`, then run `pnpm translate`. The first generation downloads and verifies a local model of about 3 GB. Review changed wording, especially permissions and steps that can change user data. Run the checks again before building.
+
+CI restores cached additions and translates only missing sentences in the disposable checkout. Reviewed entries in Git take priority. The generated text is part of the verified build. CI leaves the repository unchanged. If validation fails, check the language and missing sentences before retrying. A passing structural check cannot guarantee translation quality.
 
 ## Publish to Cloudflare
 

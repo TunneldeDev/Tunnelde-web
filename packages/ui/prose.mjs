@@ -70,7 +70,8 @@ export function proseText(text, locale, lookup) {
   const result = segments(value)
     .map((s) => {
       // Standalone identifiers, shortcuts and addresses retain their spelling.
-      if (!/[a-z]{2}/.test(s) && !(locale === 'zh-tw' && han.test(s))) return s;
+      // Some publisher READMEs include Chinese paragraphs even in the English file.
+      if (!han.test(s) && (locale === 'en-us' || !/[a-z]{2}/.test(s))) return s;
       if (
         /^(?:\S+:\/\/\S+|[.\w/-]+\.[\w.-]+(?:\(\))?|[a-zA-Z]+(?:[A-Z][a-z]+)+|[\w.-]+@[\w.-]+|[a-z0-9]+(?:-[a-z0-9]+)+|[a-z_]+\/[a-z_./]+)$/u.test(
           s,
