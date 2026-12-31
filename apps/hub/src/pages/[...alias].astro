@@ -1,0 +1,9 @@
+---
+import Root from '@tunnelde/ui/Root.astro';
+import { plugins } from '../lib/catalog';
+export function getStaticPaths(){
+ const paths=['plugins','themes','publish', ...plugins.map(plugin=>'plugins/'+plugin.id)];
+ return paths.map(alias=>({params:{alias}}));
+}
+---
+<Root path={Astro.params.alias}/>

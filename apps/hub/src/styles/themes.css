@@ -1,0 +1,34 @@
+.theme-intro { display: flex; align-items: end; flex-wrap: wrap; justify-content: space-between; gap: 17px; }
+.palette-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.theme-palette { display: grid; gap: 9px; padding: 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+.theme-palette figcaption { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 0 5px 3px; font-size: .88rem; flex-wrap: wrap; }
+.theme-palette figcaption span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .76rem; }
+.theme-sample {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  grid-template-rows: 17% 51% 1fr;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 2.5;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--sample-bg);
+  color: var(--sample-fg);
+}
+.theme-sample i { display: block; height: 3px; border-radius: 4px; background: currentColor; opacity: .43; }
+.sample-title { grid-column: 1 / -1; display: flex; gap: 3px; align-items: center; padding-inline: 7px; }
+.sample-title i { width: 5px; height: 5px; }
+.sample-title i:first-child { background: var(--sample-accent); opacity: 1; }
+.sample-side { grid-row: 2 / 4; display: grid; align-content: start; gap: 6px; padding: 10px; background: var(--sample-sidebar); }
+.sample-side i:nth-child(2) { width: 60%; }
+.sample-side i:nth-child(3) { width: 80%; }
+.sample-body { display: grid; align-content: center; gap: 6px; padding-inline: 9%; background: var(--sample-editor); }
+.sample-body i:first-child { width: 38%; background: var(--sample-accent); opacity: 1; }
+.sample-body i:nth-child(2) { width: 70%; }
+.sample-body i:nth-child(3) { width: 54%; }
+.sample-terminal { display: flex; align-items: center; padding-inline: 9%; gap: 5px; background: var(--sample-terminal); font: .69rem var(--mono); }
+.sample-terminal span { color: var(--sample-accent); }
+.sample-terminal i { width: 4px; height: 10px; background: var(--sample-accent); opacity: .85; }
+.themepack-note { color: var(--muted); margin-block-start: 17px; max-width: 75ch; }
+@media (max-width: 760px) { .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .palette-grid { grid-template-columns: minmax(0, 1fr); } }

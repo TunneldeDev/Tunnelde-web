@@ -1,0 +1,38 @@
+---
+import { ArrowUpRight, ShieldCheck } from '@lucide/astro';
+import { local, type Lang } from '@tunnelde/ui/links';
+import CopyValue from './CopyValue.astro';
+import { permissions, runtimeName, tagName, translate, type Plugin } from '../lib/catalog';
+
+interface Props { lang: Lang; plugin: Plugin; releaseManifest: string; }
+const { lang, plugin, releaseManifest } = Astro.props;
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const packagePermissions = permissions[plugin.id];
+---
+<aside class="plugin-facts" aria-label={t('Package details', '插件包详情')}>
+  <section class="fact-panel">
+    <h2>{t('Package information', '包信息')}</h2>
+    <dl>
+      <div><dt>{t('Plugin ID', '插件 ID')}</dt><dd><CopyValue {lang} value={plugin.id} label={t('Copy plugin ID', '复制插件 ID')}/></dd></div>
+      <div><dt>{t('Listed version', '收录版本')}</dt><dd>v{plugin.version}</dd></div>
+      <div><dt>{t('Tunnelde compatibility', 'Tunnelde 兼容性')}</dt><dd>{plugin.engines?.tunnelde ? <code>{plugin.engines.tunnelde}</code> : t('Not specified in the registry', '注册表未注明')}</dd></div>
+      <div><dt>{t('Runtime', '运行时')}</dt><dd>{runtimeName(plugin.runtime, lang)}{plugin.engines?.node ? ' ' + plugin.engines.node : ''}</dd></div>
+      <div><dt>{t('Plugin API version', '插件 API 版本')}</dt><dd>{plugin.apiVersion}</dd></div>
+    </dl>
+    <ul class="hub-tags" aria-label={t('Tags', '标签')}>
+      {plugin.tags.map((tag: string) => <li><a href={local(lang, 'plugins') + '?tag=' + encodeURIComponent(tag)}>{tagName(tag, lang)}</a></li>)}
+    </ul>
+  </section>
+  <section class="fact-panel">
+    <h2><ShieldCheck size={19} aria-hidden="true"/>{t('Permissions', '权限')}</h2>
+    {packagePermissions.length
+      ? <ul class="permission-list">{packagePermissions.map((permission) => <li><code>{permission}</code></li>)}</ul>
+      : <p>{t('The pinned release manifest declares no permissions.', '该版本的固定清单未声明权限。')}</p>}
+    <a class="hub-text-link" href={releaseManifest}>{t('Release manifest', '发布清单')}<ArrowUpRight size={15} aria-hidden="true"/></a>
+  </section>
+  <section class="fact-panel">
+    <h2>{t('Release ZIP checksum', '发布 ZIP 校验和')}</h2>
+    <p>{t('Compare the archive’s SHA-256 with the value in the registry.', '请对照注册表中的数值核验压缩包的 SHA-256。')}</p>
+    <CopyValue {lang} value={plugin.sha256} label={t('Copy SHA-256 checksum', '复制 SHA-256 校验和')}/>
+  </section>
+</aside>

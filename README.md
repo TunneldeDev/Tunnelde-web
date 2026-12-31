@@ -1,0 +1,30 @@
+# Tunnelde Web
+
+[简体中文](README.zh-cn.md) · [Tunnelde desktop](https://github.com/TunneldeDev/Tunnelde) · [Releases](https://github.com/TunneldeDev/Tunnelde/releases)
+
+Three bilingual, static sites for the Tunnelde remote workbench.
+
+| App                        | Local preview                                  | What to try                                                                                         |
+| -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [Website](apps/site)       | [127.0.0.1:4321](http://127.0.0.1:4321/en-us/) | Follow a deployment from SSH to SFTP, inspect a CPU spike, or jump to a chapter of the Encore film. |
+| [Documentation](apps/docs) | [127.0.0.1:4322](http://127.0.0.1:4322/en-us/) | Search with `/`, switch between release channels and explore the SDK.                               |
+| [Plugin Hub](apps/hub)     | [127.0.0.1:4323](http://127.0.0.1:4323/en-us/) | Find `@plugin:quick`, check permission requests and browse themes.                                  |
+
+## Local preview
+
+Use Node.js 24 and pnpm 10.17.1. The first sync downloads public release data, documentation and plugin metadata from GitHub.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm sync
+pnpm build
+pnpm preview
+```
+
+Each site supports `/en-us/` and `/zh-cn/`. A link without a language prefix uses the last language selected on that site or the browser language. Downloads go to the desktop project's GitHub Releases.
+
+For development, source refreshes, browser checks and custom domains, see the [operations guide](docs/operations.md).
+
+## Licensing
+
+[GPL-3.0-only](LICENSE) covers the site code. See [asset credits and notices](LICENSES/README.md) for the film, artwork, fonts and upstream content.

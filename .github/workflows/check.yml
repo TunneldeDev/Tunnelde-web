@@ -1,0 +1,66 @@
+name: Website
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [dev, 'feat/**', 'fix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Static sites and browser checks
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
+      PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN || 'http://127.0.0.1:4321' }}
+      PUBLIC_DOCS_ORIGIN: ${{ vars.PUBLIC_DOCS_ORIGIN || 'http://127.0.0.1:4322' }}
+      PUBLIC_HUB_ORIGIN: ${{ vars.PUBLIC_HUB_ORIGIN || 'http://127.0.0.1:4323' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read public releases and pinned sources
+        run: pnpm sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Test, type check, build and verify all internal links
+        run: pnpm check
+      - name: Install the browser used by browser checks
+        run: pnpm exec playwright install --with-deps chrome
+      - name: Exercise the built sites in Chrome
+        run: pnpm test:browser
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+      - name: Save browser failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failure
+          path: test-results/failure.png
+          if-no-files-found: ignore
+          retention-days: 5
+      - name: Save verified static sites
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tunnelde-static-sites
+          path: apps/*/dist/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { magneticTarget, between, approach, chapterProgress } from '../src/lib/progress.mjs';
+import { releaseNotes } from '../src/lib/notes.mjs';
+import { readFile } from 'node:fs/promises';
+
+test('a gentle snap never reverses user scroll or traps the first/last chapter', () => {
+  for (const p of [-1, -0.1, 0, 3, 3.1, 4]) assert.equal(magneticTarget(p, 1, 3), null);
+  assert.equal(magneticTarget(0.15, 1, 3), null);
+  assert.equal(magneticTarget(0.83, 1, 3), 1);
+  assert.equal(magneticTarget(1.15, -1, 3), 1);
+  assert.equal(magneticTarget(2.87, -1, 3), null);
+  assert.equal(magneticTarget(1.5, 1, 3), null);
+  assert.equal(magneticTarget(0.998, 1, 3), null);
+  assert.equal(magneticTarget(1.91, 0, 3), null);
+  assert.equal(between(0.5, 0, 1), 0.5);
+  assert.equal(between(-2, 0, 1), 0);
+  assert.equal(between(1.1, 0, 1), 1);
+});
+test('chapter poses land on complete frames across fractional heights and frame rates', () => {
+  for (const height of [667, 795, 840, 937, 1024]) {
+    const distance = height * 0.68;
+    for (let step = 0; step <= 3; step++) {
+      assert.equal(chapterProgress(Math.round(step * distance), distance), step);
+      assert.equal(chapterProgress(Math.round((step + .5) * distance), distance), step + .5);
+    }
+    assert.ok(Math.abs(chapterProgress(distance * 1.5, distance) - 1.5) < 1e-9);
+  }
+  let x = 0;
+  for (let i = 0; i < 6; i++) x = approach(x, 1, 10, 70);
+  assert.ok(Math.abs(x - approach(0, 1, 60, 70)) < 1e-10);
+  assert.equal(approach(1.00001, 1, 8, 70), 1);
+});
+test('release content keeps project links and removes active HTML and external links', () => {
+  const html = releaseNotes(
+    '**New** [PR](https://github.com/TunneldeDev/Tunnelde/pull/8)\n\n' +
+      '<script>abc</script><a href="javascript:alert(1)">unsafe</a><img onerror="bad" src="x"><a href="https://other.example">test</a>',
+  );
+  assert.match(html, /pull\/8/);
+  assert.match(html, /<strong>New<\/strong>/);
+  assert.doesNotMatch(html, /script|onerror|other\.example|<img|javascript/);
+});
+test('video variants are streamable and captions share the same cue times', async () => {
+  const captions = [];
+  for (const lang of ['zh-cn', 'en-us']) {
+    const text = await readFile(new URL('../public/media/' + lang + '.vtt', import.meta.url), 'utf8');
+    assert.ok(text.startsWith('WEBVTT'));
+    captions.push(text.split(/\r?\n/).filter((line) => line.includes('-->')));
+  }
+  assert.ok(captions[0].length > 0);
+  assert.deepEqual(...captions);
+  for (const shape of ['wide', 'tall']) {
+    const file = await readFile(new URL('../public/media/encore-' + shape + '.mp4', import.meta.url));
+    assert.ok(file.length < 25 * 1024 * 1024 && file.length > 1024);
+    assert.equal(file.toString('ascii', 4, 8), 'ftyp');
+    assert.ok(file.indexOf('moov') > 0 && file.indexOf('moov') < file.indexOf('mdat'));
+  }
+});

@@ -1,0 +1,49 @@
+:root {
+  --bg: #080f1b;
+  --surface: #101b2b;
+  --raised: #17263b;
+  --text: #f1f6ff;
+  --muted: #a6b7cc;
+  --line: #26364d;
+  --accent: #77dfff;
+  --accent-soft: #113249;
+  --code-bg: #060d18;
+  --font: 'Manrope Variable','PingFang SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif;
+  --mono: 'JetBrains Mono Variable', 'Cascadia Mono',monospace;
+  --header-height: 68px;
+  color-scheme:dark;
+}
+:root[data-theme="light"] {
+  --bg:#f7f9fd;
+  --surface:#fff;
+  --raised:#ecf1f8;
+  --text:#111f34;
+  --muted:#4e627c;
+  --line:#d6dfeb;
+  --accent:#05649e;
+  --accent-soft:#e0f2ff;
+  --code-bg:#edf2f7;
+  color-scheme:light;
+}
+*,*::before,*::after { box-sizing:border-box }
+html { scroll-padding-top:calc(var(--header-height) + 24px); -webkit-text-size-adjust:100% }
+body { background:var(--bg); color:var(--text); font: 16px/1.65 var(--font); margin:0; min-height:100svh; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased }
+#td-main { flex:1; min-width:0; outline:none }
+a {color:inherit; text-decoration:none; text-underline-offset:.22em}
+button,select,input,textarea {color:inherit;font:inherit}
+button,select,summary {cursor:pointer}
+button {border:0; background:none; padding:0}
+[hidden] { display:none !important }
+img,video {display:block;max-width:100%}
+svg {flex-shrink:0}
+code,pre,kbd {font-family:var(--mono)}
+h1,h2,h3,h4,p,figure {margin:0}
+h1,h2,h3,h4 {line-height:1.23;text-wrap:balance}
+:focus-visible {outline:3px solid var(--accent);outline-offset:4px}
+::selection {background:#99dfff;color:#07111c}
+.shell {width:min(1200px, calc(100% - 96px)); margin-inline:auto}
+.skip-nav {position:fixed;top:8px;left:8px;transform:translateY(-180%);z-index:100;background:var(--surface);border-radius:8px;padding:8px 15px}
+.skip-nav:focus {transform:translateY(0)}
+@media(max-width:1000px) { .shell {width:calc(100% - 56px)} }
+@media(max-width:640px) { .shell {width:calc(100% - 36px)} }
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}

@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
+import releases from '../packages/content/releases.json' with { type: 'json' };
+import { mountBuild, roots } from './browser-fixture.mjs';
+import { checkMotion } from './browser-motion.mjs';
+import { checkLibrary } from './browser-library.mjs';
+
+async function checkFilm(page, requests) {
+  await page.goto(roots.site + '/');
+  await page.waitForURL(roots.site + '/zh-cn/');
+  assert.ok(
+    !requests.some((url) => url.endsWith('.mp4')),
+    'The landing page downloaded a film before play',
+  );
+  const film = page.locator('#encore');
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video');
+    return !video.paused && video.currentTime > 0 && video.videoWidth === 1920;
+  });
+  await page.locator('[data-seek="61"]').click();
+  await page.waitForFunction(() => document.querySelector('video').currentTime >= 61);
+  await page.locator('#film-subtitles').selectOption('en');
+  await film.evaluate((video) => video.pause());
+  const time = await film.evaluate((video) => video.currentTime);
+  await page.locator('[data-shape=tall]').click();
+  await page.waitForFunction((t) => {
+    const video = document.querySelector('video');
+    return (
+      video.paused &&
+      video.videoHeight === 1440 &&
+      Math.abs(video.currentTime - t) < 0.3 &&
+      [...video.textTracks].some(
+        (track) => track.language === 'en' && track.mode === 'showing' && track.cues?.length,
+      )
+    );
+  }, time);
+  await page.keyboard.press('Escape');
+  await page.locator('#film').waitFor({ state: 'hidden' });
+  assert.ok(await film.evaluate((el) => el.paused));
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(
+    (t) => document.querySelector('video').currentTime >= t && !document.querySelector('video').paused,
+    time,
+  );
+  await page.locator('#film-exit').click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(roots.site + '/zh-cn/');
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(() => document.querySelector('video').videoHeight === 1440);
+  await page.locator('#film-exit').click();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.locator('[data-film]').click();
+  await page.waitForFunction(() => document.querySelector('video').videoWidth === 1920);
+  await page.locator('#film-exit').click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(roots.site + '/features/');
+  await page.waitForURL(roots.site + '/zh-cn/features/');
+  await page.locator('[data-film="21"]').click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video');
+    return video.videoHeight === 1440 && video.currentTime >= 21 && !video.paused;
+  });
+  await page.locator('#film-exit').click();
+  assert.ok(await film.evaluate((el) => el.paused));
+}
+
+async function checkNavigation(page) {
+  await page.goto(roots.site + '/download/?from=test#td-main');
+  await page.waitForURL(roots.site + '/zh-cn/download/?from=test#td-main');
+  await page.locator('#td-theme').click();
+  await page.locator('#td-lang').click();
+  await page.waitForURL(roots.site + '/en-us/download/?from=test#td-main');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+  assert.equal(await page.locator('[data-install]').count(), 5);
+  const file = releases.stable.assets.windows;
+  assert.equal(await page.locator('[data-install=windows]').getAttribute('href'), file.url);
+  const section = page.locator('[data-os=windows]');
+  await section.locator('summary').click();
+  if (file.digest) {
+    await section.locator('.copy-digest').click();
+    await section.getByText('Copied', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), file.digest);
+  }
+  await page.locator('.channels nav a').last().click();
+  await page.waitForURL(roots.site + '/en-us/download/beta/');
+  assert.equal(await page.locator('[data-install]').count(), releases.beta ? 5 : 0);
+  if (releases.beta)
+    assert.equal(
+      await page.locator('[data-install=windows]').getAttribute('href'),
+      releases.beta.assets.windows.url,
+    );
+  await page.locator('#td-menu').click();
+  await page.locator('#td-links').getByText('Docs', { exact: true }).click();
+  await page.waitForURL(roots.docs + '/en-us/');
+  await page.locator('#td-menu').click();
+  await page.locator('#td-links').getByText('Plugin Hub', { exact: true }).click();
+  await page.waitForURL(roots.hub + '/en-us/');
+  for (const root of Object.values(roots)) {
+    const missing = await page.goto(root + '/__missing__/');
+    assert.equal(missing.status(), 404);
+    await page.getByRole('heading', { name: '404' }).waitFor();
+    await page.getByRole('link', { name: 'Back home' }).click();
+    await page.waitForURL(root + '/en-us/');
+  }
+}
+
+async function audit(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 840 });
+  for (const [site, path] of [
+    ['site', 'zh-cn/'],
+    ['site', 'en-us/features/'],
+    ['site', 'zh-cn/download/'],
+    ['docs', 'zh-cn/'],
+    ['docs', 'en-us/guide/terminal/'],
+    ['hub', 'zh-cn/plugins/'],
+    ['hub', 'en-us/plugins/quick-commands/'],
+    ['hub', 'zh-cn/themes/'],
+  ]) {
+    const url = roots[site] + '/' + path;
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const failures = violations.filter((v) => ['critical', 'serious'].includes(v.impact));
+    assert.deepEqual(
+      failures.map((v) => [v.id, v.nodes[0].target]),
+      [],
+      url,
+    );
+  }
+}
+
+const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
+});
+try {
+  const context = await browser.newContext({
+    locale: 'zh-CN',
+    permissions: ['clipboard-read', 'clipboard-write'],
+    viewport: { width: 1440, height: 900 },
+  });
+  const { requests, errors } = await mountBuild(context);
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  try {
+    for (const [name, run] of [
+      ['Video, chapters and subtitles', () => checkFilm(page, requests)],
+      ['Navigation, downloads and 404', () => checkNavigation(page)],
+      ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
+      ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots)],
+      ['Accessibility', () => audit(page)],
+    ]) {
+      console.log(name);
+      await run();
+      assert.deepEqual(errors, []);
+    }
+    console.log('Browser checks passed');
+  } catch (error) {
+    console.error('Failed at', page.url(), errors.slice(0, 4));
+    await page.screenshot({ path: 'test-results/failure.png' }).catch(() => {});
+    throw error;
+  }
+} finally {
+  await browser.close();
+}

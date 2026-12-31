@@ -1,0 +1,29 @@
+{
+  "name": "tunnelde-web",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.17.1",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "dev": "pnpm --parallel -r run dev",
+    "build": "pnpm -r --workspace-concurrency=2 run build",
+    "preview": "pnpm --parallel -r run preview",
+    "test": "node scripts/test.mjs",
+    "typecheck": "pnpm -r --workspace-concurrency=2 run typecheck",
+    "check": "pnpm test && pnpm typecheck && pnpm build && node scripts/verify.mjs",
+    "test:browser": "node scripts/browser.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@types/node": "^24.0.0",
+    "parse5": "^8.1.1",
+    "playwright": "1.66.1",
+    "prettier": "^3.7.0",
+    "prettier-plugin-astro": "^1.1.2",
+    "semver": "^7.7.3",
+    "typescript": "^6.0.3"
+  }
+}

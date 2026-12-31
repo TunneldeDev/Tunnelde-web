@@ -1,0 +1,25 @@
+{
+  "name": "@tunnelde/hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "dev": "astro dev",
+    "typecheck": "astro check",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@tunnelde/ui": "workspace:*",
+    "astro": "7.5.5",
+    "@lucide/astro": "1.98.0",
+    "marked": "18.4.5",
+    "sanitize-html": "2.19.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/sanitize-html": "^2.16.0",
+    "typescript": "^6.0.3",
+    "@types/node": "^24.0.0"
+  }
+}

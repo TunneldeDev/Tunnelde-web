@@ -1,0 +1,90 @@
+---
+import { ArrowRight, ArrowUpRight, Search, SquareTerminal } from '@lucide/astro';
+import { langs, local, type Lang } from '@tunnelde/ui/links';
+import HubFrame from '../../components/HubFrame.astro';
+import Categories from '../../components/Categories.astro';
+import PluginCard from '../../components/PluginCard.astro';
+import PluginIcon from '../../components/PluginIcon.astro';
+import { description, originalName, pluginById, pluginName, translate } from '../../lib/catalog';
+import '../../styles/home.css';
+
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const title = t('Tunnelde Plugin Hub', 'Tunnelde 插件市场');
+const introduction = t('Find plugins and themes for your SSH workspace. Save frequent commands, format code, or change how your workspace looks.',
+  '为你的 SSH 工作区挑选插件和主题。保存常用命令、格式化代码，或换一套工作区配色。');
+const feature = pluginById('quick-commands');
+const showcase = [pluginById('studio-themes'), pluginById('file-previews'), pluginById('prettier')];
+const pluginIndex = local(lang, 'plugins');
+---
+<HubFrame {lang} {title} description={introduction} path="">
+  <div class="hub-hero">
+    <div class="shell hub-hero-layout">
+      <section class="hub-introduction">
+        <p class="eyebrow">{title}</p>
+        <h1>{t('Make Tunnelde yours.', '打造你的 SSH 工作区')}</h1>
+        <p class="hero-description">{introduction}</p>
+        <form action={pluginIndex} method="get" class="hero-search" role="search" aria-label={t('Find plugins', '查找插件')}>
+          <label class="hero-search-input">
+            <Search size={19} aria-hidden="true"/>
+            <span class="sr-only">{t('Search plugins', '搜索插件')}</span>
+            <input type="search" name="q" maxlength="300" placeholder={t('Search plugins, e.g. quick', '搜索插件，例如：快捷命令')}/>
+          </label>
+          <button class="hub-button primary" type="submit">{t('Search', '搜索')}<ArrowRight size={16} aria-hidden="true"/></button>
+        </form>
+        <a class="hub-text-link" href={pluginIndex}>{t('Browse all plugins', '浏览全部插件')} <ArrowRight size={16} aria-hidden="true"/></a>
+      </section>
+      <section class="hub-featured" aria-labelledby="featured-plugin">
+        <div class="hub-featured-top">
+          <PluginIcon plugin={feature} large />
+          <div>
+            <p class="feature-label">{t('Featured plugin', '精选插件')}</p>
+            <h2 id="featured-plugin">{pluginName(feature, lang)}</h2>
+            {originalName(feature, lang) && <p class="plugin-original-name" lang="en">{feature.name}</p>}
+          </div>
+          <a href={local(lang, 'plugins/quick-commands')} class="featured-arrow"
+            aria-label={t('View Quick Commands', '查看快捷命令')}><ArrowUpRight size={23} aria-hidden="true"/></a>
+        </div>
+        <p>{description(feature, lang)}</p>
+        <div class="command-preview" aria-hidden="true" data-command-preview>
+          <div class="preview-title"><SquareTerminal size={15}/><span>{t('Target terminal', '目标终端')}</span><span class="preview-target">SSH</span></div>
+          <div class="preview-command preview-selected"><span>{t('Working directory', '当前目录')}</span><code>pwd</code></div>
+          <div class="preview-command"><span>{t('Repository status', '仓库状态')}</span><code>git status --short</code></div>
+          <div class="preview-output"><span>❯</span><code>pwd</code></div>
+          <div class="preview-actions"><span>{t('Insert', '插入')}</span><span>{t('Run', '运行')} <span class="preview-enter">↵</span></span></div>
+        </div>
+        <a class="hub-text-link" href={local(lang, 'plugins/quick-commands')}>{t('Explore Quick Commands', '了解快捷命令')} <ArrowRight size={16} aria-hidden="true"/></a>
+      </section>
+    </div>
+  </div>
+  <div class="shell">
+    <section class="hub-section" aria-labelledby="category-heading">
+      <div class="section-heading"><h2 id="category-heading">{t('Browse by category', '按类别浏览')}</h2></div>
+      <Categories {lang} />
+    </section>
+    <section class="hub-section" aria-labelledby="discover-heading">
+      <div class="section-heading">
+        <h2 id="discover-heading">{t('Explore the catalog', '探索插件目录')}</h2>
+        <a class="hub-text-link" href={pluginIndex}>{t('All plugins', '全部插件')}<ArrowRight size={16} aria-hidden="true"/></a>
+      </div>
+      <ul class="plugin-grid">
+        {showcase.map((plugin) => <li><PluginCard {lang} {plugin}/></li>)}
+      </ul>
+    </section>
+  </div>
+</HubFrame>
+<script>
+  const preview = document.querySelector<HTMLElement>('[data-command-preview]');
+  if (preview && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        preview.classList.add('preview-playing');
+        observer.disconnect();
+      }
+    }, { threshold: 0.45 });
+    observer.observe(preview);
+  }
+</script>

@@ -1,0 +1,141 @@
+.intro:focus-within {
+  opacity: 1 !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+  .scroll-cue i svg {
+    animation: td-nudge 1.85s 0.8s ease-in-out 2;
+  }
+  @keyframes td-nudge {
+    0%,
+    100% {
+      transform: translateY(-1px);
+    }
+    55% {
+      transform: translateY(4px);
+    }
+  }
+  .intro .cta,
+  .last-stage .cta,
+  .latest {
+    transition:
+      translate 0.34s cubic-bezier(0.18, 0.83, 0.25, 1.25),
+      border-color 0.25s,
+      background 0.25s,
+      box-shadow 0.25s,
+      scale 0.18s;
+  }
+  .cta:hover {
+    scale: 1.025;
+  }
+  .cta:active {
+    scale: 0.975;
+  }
+  .intro h1,
+  .intro .tagline,
+  .intro .promise,
+  .intro .cta-row,
+  .intro .platforms,
+  .latest,
+  .plug-grid.in-view a,
+  .home-plugins .section-row.in-view,
+  .last-stage.in-view {
+    animation: td-rise 0.72s cubic-bezier(0.16, 0.76, 0.23, 1) backwards;
+  }
+  .intro h1 {
+    animation-delay: 0.045s;
+  }
+  .intro .tagline {
+    animation-delay: 0.11s;
+  }
+  .intro .promise {
+    animation-delay: 0.16s;
+  }
+  .intro .cta-row {
+    animation-delay: 0.215s;
+  }
+  .intro .platforms {
+    animation-delay: 0.26s;
+  }
+  .sky-mark img {
+    animation: td-arrive 1.25s cubic-bezier(0.17, 0.84, 0.18, 1) backwards;
+  }
+  .sky-mark span {
+    animation: td-shine 1.8s 0.55s cubic-bezier(0.36, 0.02, 0.36, 1) both;
+  }
+  .sky-background img {
+    animation: td-orbit 1.7s cubic-bezier(0.14, 0.84, 0.18, 1) both;
+  }
+  .plug-grid.in-view a:nth-child(2) {
+    animation-delay: 0.085s;
+  }
+  .plug-grid.in-view a:nth-child(3) {
+    animation-delay: 0.17s;
+  }
+  .plug-grid a {
+    transition:
+      translate 0.3s,
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+  .plug-grid a:hover {
+    translate: 0 -5px;
+    box-shadow: 0 16px 22px #01081b12;
+  }
+  .more svg,
+  .plug-grid a svg {
+    transition: transform 0.25s cubic-bezier(0.17, 0.8, 0.22, 1);
+  }
+  .more:hover svg {
+    transform: translateX(4px);
+  }
+  .plug-grid a:hover div > svg {
+    transform: translate(2px, -2px);
+  }
+  #film[open],
+  #zoom[open] {
+    animation: td-dialog 0.35s cubic-bezier(0.16, 0.84, 0.24, 1);
+  }
+}
+@keyframes td-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes td-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(7%) scale(0.82) rotate(-7deg);
+  }
+}
+@keyframes td-orbit {
+  from {
+    opacity: 0.15;
+    transform: scale(0.88) rotate(4deg);
+  }
+}
+@keyframes td-shine {
+  0% {
+    background-position: 100% 50%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.46;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  100% {
+    background-position: 0 50%;
+    opacity: 0;
+  }
+}
+@keyframes td-dialog {
+  from {
+    opacity: 0.1;
+    transform: translateY(16px) scale(0.96);
+  }
+}

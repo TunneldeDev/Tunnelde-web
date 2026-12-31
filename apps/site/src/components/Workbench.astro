@@ -1,0 +1,177 @@
+---
+import {
+  ArrowDown,
+  ArrowRight,
+  ChartNoAxesCombined,
+  Files,
+  Maximize2,
+  PanelsTopLeft,
+  SquareTerminal,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from '@lucide/astro';
+import { type Lang, href, local } from '@tunnelde/ui/links';
+import { choose } from '../lib/site';
+import DemoScreen from './DemoScreen.astro';
+import '../styles/story.css';
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = choose(lang);
+const examples = [
+  [
+    'ssh-terminal',
+    SquareTerminal,
+    t('SSH 终端', 'Terminal'),
+    t('连接第一台主机', 'Open a terminal'),
+    t(
+      '从主机列表选择 Atlas，核对主机密钥后登录。在终端里查看准备部署的文件。',
+      'Choose Atlas, verify the host key and sign in. Check which files are already on the server.',
+    ),
+    'terminal',
+  ],
+  [
+    'files',
+    Files,
+    t('文件管理', 'Files'),
+    t('拖到远端，传输开始', 'Drop a file to upload'),
+    t(
+      '在左右两栏对照目录，把 atlas.zip 拖到远端。切回终端时，后台任务会继续传输。',
+      'Drag atlas.zip from the local folder to the server. The transfer continues while you work in the terminal.',
+    ),
+    'files',
+  ],
+  [
+    'monitor',
+    ChartNoAxesCombined,
+    t('主机监控', 'Monitoring'),
+    t('回看负载变化', 'Inspect a spike'),
+    t(
+      '并排查看 CPU、内存、网络与磁盘。移动指针，核对负载升高时的读数。',
+      'See CPU, memory, network and disk activity side by side. Inspect the values at the time of a spike.',
+    ),
+    'monitoring',
+  ],
+  [
+    'plugins',
+    PanelsTopLeft,
+    t('插件市场', 'Plugins'),
+    t('保存常用命令', 'Keep commands handy'),
+    t(
+      '搜索 Quick Commands，查看插件来源和权限。安装并授权后，就能在选定的终端里运行常用命令。',
+      'Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.',
+    ),
+    'plugins',
+  ],
+] as const;
+---
+
+<section class="story" id="workbench" aria-labelledby="story-title">
+  <div class="story-pin">
+    <div class="shell story-shell">
+      <div class="section-row">
+        <h2 id="story-title">{t('看看工作台', 'Explore the workbench')}</h2>
+        <a class="more" href={local(lang, 'features')}>
+          {t('全部功能', 'All features')}
+          <ArrowRight size={17} />
+        </a>
+      </div>
+      <div class="story-layout">
+        <div
+          class="story-rail"
+          role="tablist"
+          aria-label={t('工作台演示', 'Workbench walkthrough')}
+          aria-orientation="vertical"
+        >
+          <span class="story-track" aria-hidden="true">
+            <b></b>
+          </span>
+          {examples.map(([id, Icon, label], i) => (
+            <button
+              type="button"
+              role="tab"
+              id={'tab-' + id}
+              aria-controls={'demo-' + id}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              <Icon size={19} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+        <div class="story-copy">
+          {examples.map(([id, , , title, copy, guide], i) => (
+            <div id={'demo-' + id} inert={i !== 0} role="tabpanel" aria-labelledby={'tab-' + id}>
+              <h3>{title}</h3>
+              <p>{copy}</p>
+              <a href={href('docs', lang, 'guide/' + guide)} class="more">
+                {t('使用指南', 'Read the guide')}
+                <ArrowRight size={16} />
+              </a>
+            </div>
+          ))}
+        </div>
+        <div class="story-stage">
+          <DemoScreen {lang} />
+          <div class="story-tools">
+            <span>{t('滚动演示 · 示例数据', 'Interactive demo · Sample data')}</span>
+            <button type="button" class="story-zoom">
+              <Maximize2 size={14} />
+              {t('查看实机截图', 'View app screenshot')}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="story-position" aria-hidden="true">
+        <span>01</span>
+        <div>
+          <i></i>
+        </div>
+        04
+      </div>
+      <a href="#extensions" class="skip-story">
+        {t('跳过演示', 'Skip demo')}
+        <ArrowDown size={14} />
+      </a>
+    </div>
+  </div>
+  <dialog id="zoom" aria-label={t('工作台截图', 'Workbench screenshot')}>
+    <div class="zoom-toolbar">
+      <span class="zoom-title"></span>
+      <button
+        type="button"
+        class="zoom-resize"
+        aria-pressed="false"
+        aria-label={t('原始大小', 'Actual size')}
+      >
+        <ZoomIn size={20} />
+        <ZoomOut size={20} />
+      </button>
+      <button type="button" class="zoom-close" aria-label={t('关闭预览', 'Close preview')}>
+        <X size={22} />
+      </button>
+    </div>
+    <div
+      class="zoom-view"
+      tabindex="0"
+      role="region"
+      aria-label={t('点按图片放大，滚动查看细节', 'Tap to zoom and scroll to pan')}
+    >
+      {examples.map(([id, , label]) => (
+        <img
+          hidden
+          draggable="false"
+          width="1920"
+          height="1200"
+          loading="lazy"
+          src={'/media/' + id + '.webp'}
+          alt={'Tunnelde · ' + label}
+        />
+      ))}
+    </div>
+  </dialog>
+</section>
+<script src="../lib/story.ts"></script>

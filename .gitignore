@@ -6,6 +6,8 @@ dist/
 .env.*
 !.env.example
 .tmp/
+.data/
+packages/content/releases.json*
 .DS_Store
 test-results/
 playwright-report/

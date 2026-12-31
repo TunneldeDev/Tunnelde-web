@@ -1,0 +1,22 @@
+---
+import type { Lang } from '@tunnelde/ui/links';
+import { Copy } from '@lucide/astro';
+import { translate } from '../lib/catalog';
+interface Props {
+  lang: Lang;
+  value: string;
+  label: string;
+}
+const { lang, value, label } = Astro.props;
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+---
+<div class="copy-group" data-copy-group>
+  <code>{value}</code>
+  <button class="hub-button copy-button" type="button" aria-label={label} title={label}
+    data-hub-copy={value} data-copied={t('Copied', '已复制')}
+    data-copy-failed={t('Clipboard unavailable. Select and copy the text.', '无法访问剪贴板，请选中并手动复制。')} hidden><Copy size={16} aria-hidden="true"/></button>
+  <small data-copy-status role="status"></small>
+</div>
+<script>
+  import '../lib/copy';
+</script>

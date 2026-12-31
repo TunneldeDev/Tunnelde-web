@@ -1,0 +1,214 @@
+---
+import Frame from '@tunnelde/ui/Frame.astro';
+import { ArrowRight, Play } from '@lucide/astro';
+import { langs, href, local, type Lang } from '@tunnelde/ui/links';
+import Film from '../../components/Film.astro';
+import { choose } from '../../lib/site';
+import '../../styles/site.css';
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = choose(lang);
+const title = t('远程工作，一个窗口', 'Remote work in one window');
+const description = t(
+  '选一个工作场景，直接跳到宣传片里的对应演示。',
+  'Choose a workflow to jump to its chapter in the product film.',
+);
+const scenes = [
+  [
+    'desktop',
+    12,
+    t('远程桌面开在标签页里', 'A desktop in a tab'),
+    t(
+      '用内置 SSH 终端登录，在相邻标签里打开 RDP 或 VNC 桌面。TELNET 和串口可以调用外部客户端。',
+      'Use the built-in SSH terminal and open RDP or VNC in the next tab. TELNET and serial connections use external clients.',
+    ),
+    'connection-methods',
+  ],
+  [
+    'files',
+    21,
+    t('从本地拖放到远端', 'Drag files between machines'),
+    t(
+      '用 SFTP 传输文件夹，随时暂停或恢复。开启“关闭后留在托盘”，收起窗口后传输仍会继续。',
+      'Transfer folders over SFTP with pause and resume. Enable close-to-tray to keep your transfers running after the window closes.',
+    ),
+    'files',
+  ],
+  [
+    'connections',
+    35,
+    t('通过跳板机访问内网', 'Route through jump hosts'),
+    t(
+      '在 SSH 主机设置里按顺序选择跳板机，逐跳核对主机密钥。下次可从已保存的主机直接连接。',
+      'Choose the jump hosts in order and check the host key at each hop. Reuse the saved route next time.',
+    ),
+    'network-storage',
+  ],
+  [
+    'proxy',
+    40,
+    t('把端口转发到需要的地方', 'Forward a port in either direction'),
+    t(
+      '用本地转发预览远端站点，或用远程转发让服务器访问本机服务。为各项功能分别设置网络代理。',
+      'Use a local forward to preview a remote site, or a remote forward to reach a local service from your server. Choose separate proxies for different tasks.',
+    ),
+    'network-storage',
+  ],
+  [
+    'market',
+    61,
+    t('把重复操作变成快捷命令', 'Save a command for later'),
+    t(
+      '打开插件市场，搜索 Quick Commands。查看来源与权限后，可把常用命令插入终端或选择执行。',
+      'Find Quick Commands in the marketplace, check its source and permissions, then insert a reusable command or run it in a chosen terminal.',
+    ),
+    'plugins',
+  ],
+  [
+    'panels',
+    77,
+    t('一边执行，一边观察', 'Watch the result as you work'),
+    t(
+      '把主机监控、终端和文件面板拖入分栏，对照操作前后的 CPU、内存、网络与磁盘读数。',
+      'Split the workspace to see monitoring, files and the terminal together. Compare CPU, memory, network and disk readings as you work.',
+    ),
+    'monitoring',
+  ],
+] as const;
+---
+
+<Frame app="site" {lang} {title} {description} path="features">
+  <div class="inner-page shell">
+    <header class="page-intro">
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </header>
+    <div class="scenes">
+      {scenes.map(([name, start, heading, copy, target]) => {
+        const time =
+          String(Math.floor(start / 60)).padStart(2, '0') + ':' + String(start % 60).padStart(2, '0');
+        return (
+          <article>
+            <button
+              data-film={start}
+              type="button"
+              aria-label={time + ' · ' + t('观看视频 · ', 'Watch · ') + heading}
+            >
+              <img
+                loading="lazy"
+                width="1024"
+                height="576"
+                src={'/media/feature-' + name + '.webp'}
+                alt=""
+              />
+              <span>
+                <Play size={14} fill="currentColor" /> {time}
+              </span>
+            </button>
+            <h2>{heading}</h2>
+            <p>{copy}</p>
+            <a class="more" href={href('docs', lang, 'guide/' + target)}>
+              {t('阅读指南', 'Read the guide')}
+              <ArrowRight size={16} />
+            </a>
+          </article>
+        );
+      })}
+    </div>
+    <aside>
+      <h2>{t('自己试试看', 'Try it yourself')}</h2>
+      <div class="cta-row">
+        <a class="cta primary" href={local(lang, 'download')}>
+          {t('下载 Tunnelde', 'Download Tunnelde')}
+        </a>
+        <a class="cta secondary" href={href('docs', lang)}>
+          {t('快速开始', 'Get started')}
+        </a>
+      </div>
+    </aside>
+  </div>
+  <Film {lang} />
+</Frame>
+<style>
+  .scenes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 55px 32px;
+  }
+  article button {
+    width: 100%;
+    border-radius: 17px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 22px;
+    border: 1px solid var(--line);
+    background: var(--raised);
+    display: block;
+  }
+  article img {
+    width: 100%;
+    height: auto;
+    transition: scale 0.62s cubic-bezier(0.17, 0.78, 0.27, 1);
+  }
+  article button:hover img {
+    scale: 1.045;
+  }
+  article span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    backdrop-filter: blur(10px);
+    color: white;
+    background: #081220cb;
+    border: 1px solid #ffffff59;
+    padding: 7px 12px;
+    border-radius: 2em;
+    font: 13px var(--mono);
+  }
+  h2 {
+    font-size: clamp(22px, 2vw, 29px);
+    letter-spacing: -0.03em;
+  }
+  article p {
+    margin: 13px 0;
+    line-height: 1.8;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  aside {
+    margin-top: 66px;
+    padding-top: 52px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 760px) {
+    .scenes {
+      grid-template-columns: 1fr;
+      gap: 39px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      article {
+        animation: lift-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 32%;
+      }
+      @keyframes lift-in {
+        from {
+          opacity: 0.38;
+          transform: translateY(36px);
+        }
+      }
+    }
+  }
+</style>

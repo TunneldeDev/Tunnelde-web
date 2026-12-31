@@ -1,0 +1,80 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import { local } from "@tunnelde/ui/links";
+import { pages } from "../lib/library.ts";
+import type { Page } from "../lib/markdown.ts";
+import { translate } from "../lib/navigation.ts";
+interface Props {
+  page: Page;
+}
+const { page } = Astro.props;
+const t = translate(page.lang);
+const url = (slug: string) => local(page.lang, "sdk/" + slug);
+---
+
+<p class="doc-lead">
+  {
+    t(
+      "Tunnelde 插件 SDK 提供 RPC 接口、前端开发工具、清单校验和打包工具。SDK 与桌面应用分别发布，本文档对应 ",
+      "The Tunnelde plugin SDK includes RPC and frontend APIs, manifest validation and packaging tools. These docs cover the independent SDK release ",
+    )
+  }<code>{page.tag}</code>{t("。", ".")}
+</p>
+<div class="doc-prose">
+  <h2 id="develop"><a href="#develop">{t("开发插件", "Build a plugin")}</a></h2>
+  <p>
+    {
+      t(
+        "请将指定版本的 GitHub Release 压缩包安装为开发依赖。发布插件时，需将运行时使用的 SDK 文件打包或复制到插件中。",
+        "Install a pinned GitHub release archive as a development dependency. Bundle or copy the SDK files your plugin needs at runtime into the plugin itself.",
+      )
+    }
+  </p>
+  <div class="doc-topics">
+    {
+      [
+        ["development", t("插件开发文档", "Plugin development guides")],
+        ["development/plugin-activation", t("插件依赖与激活", "Dependencies and activation")],
+        [
+          "examples",
+          t("主机元数据、可信界面和语法高亮示例", "Host metadata, trusted UI and syntax examples"),
+        ],
+        ["overview", t("SDK 安装与验证（英文）", "SDK setup and verification")],
+      ]
+        .filter(([slug]) => pages.has(url(slug)))
+        .map(([slug, label]) => (
+          <a href={url(slug)}>
+            {label}
+            <ArrowRight size={16} />
+          </a>
+        ))
+    }
+  </div>
+  <h2 id="api-reference"><a href="#api-reference">{t("接口参考", "API reference")}</a></h2>
+  <p>
+    {
+      t(
+        "宿主 API 目录来自 SDK 发布时固定的接口快照。可调用 ",
+        "The host API catalogue is a snapshot shipped with this SDK. Use ",
+      )
+    }<code>host.describe()</code>{t(" 查询实际运行的宿主版本。", " to check the running host version.")}
+  </p>
+  <div class="doc-topics">
+    {
+      [
+        ["development/plugin-api", t("核心 API 兼容性", "Core API compatibility")],
+        ["reference", t("SDK 使用参考", "SDK reference")],
+        ["api", t("宿主 API 目录", "Host API catalogue")],
+        ["releases", t("历史版本说明", "Historical release notes")],
+      ]
+        .filter(([slug]) => pages.has(url(slug)))
+        .map(([slug, label]) => (
+          <a href={url(slug)}>
+            {label}
+            {pages.get(url(slug))?.englishOnly ? "（英文）" : ""}
+            <ArrowRight size={16} />
+          </a>
+        ))
+    }
+  </div>
+</div>

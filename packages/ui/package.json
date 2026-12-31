@@ -1,0 +1,19 @@
+{
+  "name": "@tunnelde/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./Frame.astro": "./Frame.astro",
+    "./links": "./links.ts",
+    "./Root.astro": "./Root.astro",
+    "./NotFound.astro": "./NotFound.astro"
+  },
+  "dependencies": {
+    "@lucide/astro": "1.98.0",
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource-variable/jetbrains-mono": "^5.2.0"
+  },
+  "peerDependencies": {
+    "astro": "7.5.5"
+  }
+}

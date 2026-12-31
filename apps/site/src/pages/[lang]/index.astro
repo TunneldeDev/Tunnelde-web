@@ -1,0 +1,152 @@
+---
+import {
+  ArrowUpRight,
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  FileCodeCorner,
+  Play,
+  SquareTerminal,
+  Image,
+} from '@lucide/astro';
+import Frame from '@tunnelde/ui/Frame.astro';
+import { href, langs, local, type Lang } from '@tunnelde/ui/links';
+import Film from '../../components/Film.astro';
+import Workbench from '../../components/Workbench.astro';
+import { stable, choose } from '../../lib/site';
+import '../../styles/site.css';
+import '../../styles/home.css';
+
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = choose(lang);
+const plugins = [
+  [
+    SquareTerminal,
+    'quick-commands',
+    'Quick Commands',
+    t(
+      '把常用指令保存下来，选好终端再运行。',
+      'Save a command and choose which terminal should run it.',
+    ),
+  ],
+  [
+    Image,
+    'file-previews',
+    'Common File Previews',
+    t('选中远程图片，按下空格直接预览。', 'Press Space to preview a remote image in place.'),
+  ],
+  [
+    FileCodeCorner,
+    'prettier',
+    'Prettier',
+    t('在文件编辑器里整理代码格式。', 'Format your code right inside the file editor.'),
+  ],
+] as const;
+---
+
+<Frame
+  app="site"
+  lang={lang}
+  path=""
+  title={t('Tunnelde · 不止于 SSH 与 SFTP', 'Tunnelde · Beyond SSH and SFTP')}
+  description={t(
+    '开源的跨平台远程工作台。用 SSH 连接主机，通过 SFTP 管理文件，在标签页打开远程桌面。',
+    'An open-source desktop workbench for SSH, SFTP and remote desktops on Windows, macOS and Linux.',
+  )}
+>
+  <section class="landing">
+    <div class="shell landing-in">
+      <div class="intro">
+        <a class="latest" href={local(lang, 'releases/' + stable.tag)}>
+          <span>{stable.tag}</span>
+          {t('查看新版变化', 'What’s new')} <ChevronRight size={14} />
+        </a>
+        <h1>Tunnelde</h1>
+        <p class="tagline">{t('不止于 SSH 与 SFTP', 'Beyond SSH and SFTP')}</p>
+        <p class="promise">
+          {t(
+            '把 SSH 终端、文件传输和远程桌面放进同一个工作台。自由分栏，随时查看主机状态。',
+            'Keep terminals, file transfers and remote desktops together. Split the view and watch your servers as you work.',
+          )}
+        </p>
+        <div class="cta-row">
+          <a class="cta primary" href={local(lang, 'download')}>
+            <Download size={19} />
+            {t('下载 Tunnelde', 'Download Tunnelde')}
+          </a>
+          <button type="button" data-film="" class="cta secondary">
+            <Play size={16} fill="currentColor" />
+            {t('观看演示', 'Watch demo')}
+            <span>1:30</span>
+          </button>
+        </div>
+        <p class="platforms">
+          Windows <i>·</i> macOS <i>·</i> Linux <em></em>
+          {t('免费开源', 'Free & open source')}
+        </p>
+      </div>
+      <div class="sky" aria-hidden="true">
+        <div class="sky-background">
+          <img src="/media/orbit.webp" alt="" width="1389" height="1500" />
+        </div>
+        <div class="sky-mark">
+          <img src="/media/aurora.webp" fetchpriority="high" alt="" width="1389" height="1500" />
+          <span></span>
+        </div>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#workbench">
+      <span>{t('向下探索', 'Explore')}</span>
+      <i aria-hidden="true">
+        <ChevronDown size={14} />
+      </i>
+    </a>
+  </section>
+
+  <Workbench lang={lang} />
+
+  <section class="home-plugins shell" id="extensions">
+    <div class="section-row">
+      <h2>{t('为工作台装上顺手的工具', 'Make it your own')}</h2>
+      <a class="more" href={href('hub', lang)}>
+        {t('浏览插件市场', 'Explore the Plugin Hub')}
+        <ArrowRight size={17} />
+      </a>
+    </div>
+    <div class="plug-grid">
+      {plugins.map(([Icon, id, name, copy]) => (
+        <a href={href('hub', lang, 'plugins/' + id)}>
+          <div>
+            <span>
+              <Icon size={23} />
+            </span>
+            <ArrowUpRight size={18} />
+          </div>
+          <h3>{name}</h3>
+          <p>{copy}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+  <section class="last-stage shell">
+    <div>
+      <h2>{t('连接第一台主机', 'Connect your first host')}</h2>
+      <p>
+        {t(
+          '从创建 SSH 主机到核对主机密钥，跟着指南完成首次连接。',
+          'Follow the guide to add an SSH host and verify its host key.',
+        )}
+      </p>
+    </div>
+    <a class="cta secondary" href={href('docs', lang)}>
+      {t('开始使用', 'Get started')}
+      <ArrowRight size={18} />
+    </a>
+  </section>
+  <Film lang={lang} />
+</Frame>
+<script src="../../lib/home-motion.ts"></script>

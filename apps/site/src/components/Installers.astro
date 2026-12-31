@@ -1,0 +1,257 @@
+---
+import { AppWindow, Laptop, Terminal, Download, Copy, ShieldCheck } from '@lucide/astro';
+import { type Lang } from '@tunnelde/ui/links';
+import { type DesktopRelease, choose } from '../lib/site';
+interface Props {
+  release: DesktopRelease;
+  lang: Lang;
+  recommend?: boolean;
+}
+const { release, lang, recommend = false } = Astro.props;
+const t = choose(lang);
+const platforms = [
+  ['windows', 'Windows', AppWindow, 'Windows 10 / 11 · x64', [['windows', 'Windows x64', '.exe']]],
+  [
+    'mac',
+    'macOS',
+    Laptop,
+    'macOS 12+',
+    [
+      ['armMac', 'Apple Silicon', '.dmg'],
+      ['intelMac', 'Intel', '.dmg'],
+    ],
+  ],
+  [
+    'linux',
+    'Linux',
+    Terminal,
+    'x64 · WebKitGTK 4.1',
+    [
+      ['linux', 'AppImage', '.AppImage'],
+      ['deb', 'Debian / Ubuntu', '.deb'],
+    ],
+  ],
+] as const;
+---
+
+<div class="installers" data-suggest={recommend ? 'yes' : 'no'}>
+  {platforms.map(([id, os, Icon, system, targets]) => (
+    <section data-os={id}>
+      <header>
+        <Icon size={25} stroke-width={1.7} />
+        <h2>{os}</h2>
+        <span class="recommend" hidden>
+          {t('当前系统', 'Your OS')}
+        </span>
+      </header>
+      <p>{system}</p>
+      <div class="assets">
+        {targets.map(([key, label, ext]) => {
+          const file = release.assets[key];
+          return (
+            file && (
+              <div class="package">
+                <a href={file.url} data-install={key} title={file.name}>
+                  <span>
+                    {label}
+                    <small>
+                      {ext} · {(file.size / 1048576).toFixed(1)} MiB
+                    </small>
+                  </span>
+                  <Download size={18} />
+                </a>
+                <details>
+                  <summary>
+                    <ShieldCheck size={14} />
+                    {t('文件与校验值', 'File and checksum')}
+                  </summary>
+                  <code>{file.name}</code>
+                  {file.digest ? (
+                    <>
+                      <button type="button" class="copy-digest">
+                        <Copy size={14} />
+                        <span aria-live="polite">{t('复制 SHA-256', 'Copy SHA-256')}</span>
+                      </button>
+                      <code>{file.digest}</code>
+                    </>
+                  ) : (
+                    <a class="more" href={release.url}>
+                      GitHub Releases ↗
+                    </a>
+                  )}
+                </details>
+              </div>
+            )
+          );
+        })}
+      </div>
+    </section>
+  ))}
+</div>
+<script>
+  const system = navigator.userAgent;
+  const os =
+    /Android|iPad|iPhone|Mobile/i.test(system) ||
+    (/Macintosh/i.test(system) && navigator.maxTouchPoints > 1)
+      ? null
+      : /Windows/i.test(system)
+        ? 'windows'
+        : /Macintosh/i.test(system)
+          ? 'mac'
+          : /Linux/i.test(system)
+            ? 'linux'
+            : null;
+  if (os) {
+    const group = document.querySelector<HTMLElement>('.installers[data-suggest="yes"]');
+    const selected = group?.querySelector<HTMLElement>('[data-os="' + os + '"]');
+    if (selected && group) {
+      selected.classList.add('suggested');
+      selected.querySelector<HTMLElement>('.recommend')!.hidden = false;
+      group.prepend(selected);
+    }
+  }
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('.copy-digest')) {
+    const label = btn.querySelector('span')!;
+    const original = label.textContent;
+    const zh = document.documentElement.lang === 'zh-CN';
+    let id: number;
+    btn.addEventListener('click', async () => {
+      const code = btn.nextElementSibling!;
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        label.textContent = zh ? '已复制' : 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        label.textContent = zh ? '请手动复制' : 'Copy selected text';
+      }
+      clearTimeout(id);
+      id = window.setTimeout(() => (label.textContent = original), 2500);
+    });
+  }
+</script>
+<style>
+  .installers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+  .installers section {
+    padding: clamp(20px, 2.2vw, 32px);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 18px;
+    min-height: 370px;
+  }
+  .installers header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .installers h2 {
+    font-size: 23px;
+    letter-spacing: -0.03em;
+  }
+  .installers header svg {
+    color: var(--accent);
+  }
+  .installers p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 9px;
+  }
+  .installers section.suggested {
+    border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+    background: linear-gradient(150deg, var(--accent-soft), var(--surface) 60%);
+  }
+  .recommend {
+    font-size: 12px;
+    color: var(--accent);
+    margin-left: auto;
+    font-weight: 700;
+  }
+  .assets {
+    display: grid;
+    gap: 16px;
+    margin-top: 26px;
+  }
+  .package > a {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    align-items: center;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    padding: 12px 15px;
+    background: var(--bg);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .package > a:hover {
+    border-color: var(--accent);
+  }
+  .package > a svg {
+    color: var(--accent);
+  }
+  .package small {
+    display: block;
+    font: 12px/1.4 var(--mono);
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .package summary,
+  .copy-digest {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    width: fit-content;
+    list-style: none;
+    padding: 7px 3px;
+  }
+  .package summary::-webkit-details-marker {
+    display: none;
+  }
+  .package summary:hover,
+  .copy-digest,
+  .package details[open] summary {
+    color: var(--accent);
+  }
+  .package details code {
+    display: block;
+    word-break: break-all;
+    font: 12px/1.65 var(--mono);
+    padding: 5px 4px;
+    user-select: all;
+  }
+  @media (max-width: 960px) {
+    .installers {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+    .installers section {
+      min-height: auto;
+    }
+    .assets {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .package:only-child {
+      grid-column: 1/-1;
+    }
+  }
+  @media (max-width: 600px) {
+    .assets {
+      grid-template-columns: 1fr;
+      gap: 11px;
+    }
+    .installers h2 {
+      font-size: 20px;
+    }
+  }
+</style>

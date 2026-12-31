@@ -1,0 +1,82 @@
+---
+import { ArrowUpRight, BookOpen, FileCode, GitPullRequest, PackageCheck } from '@lucide/astro';
+import { langs, type Lang } from '@tunnelde/ui/links';
+import HubFrame from '../../components/HubFrame.astro';
+import { hubRevision, translate } from '../../lib/catalog';
+import '../../styles/publish.css';
+
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const title = t('Publish a plugin', '发布插件');
+const intro = t('Build and test your plugin in its own repository, publish a release, then submit an entry for the Hub catalog.',
+  '在独立仓库中构建和测试插件，发布版本，再向 Hub 提交目录条目。');
+const template = 'https://github.com/TunneldeDev/Tunnelde-plugin-template';
+const sdk = 'https://github.com/TunneldeDev/Tunnelde-plugin-sdk';
+const contributing = 'https://github.com/TunneldeDev/Tunnelde-hub/blob/' + hubRevision + '/' +
+  t('CONTRIBUTING.md', 'CONTRIBUTING.zh-cn.md');
+const steps = [
+  {
+    heading: t('Build and test', '构建和测试'),
+    description: t('Start from the template. Declare the plugin ID, minimum Tunnelde version, runtime, permissions, and how the plugin handles user data. Keep the package and manifest versions aligned.',
+      '从模板开始，声明插件 ID、所需的最低 Tunnelde 版本、运行时、权限及用户数据处理方式，并保持包版本与清单版本一致。'),
+    followUp: t('Run the project’s build, verification and packaging scripts. Test the actual ZIP in Tunnelde and record what you tested.',
+      '运行项目的构建、验证和打包脚本。在 Tunnelde 中测试实际生成的 ZIP，并记录测试范围与结果。'),
+    Icon: FileCode,
+  },
+  {
+    heading: t('Publish a versioned release', '发布带版本号的版本'),
+    description: t('Publish a GitHub Release under a matching vX.Y.Z tag, with a plugin ZIP, marketplace.json and SHA256SUMS. Installation must work without running scripts or fetching dependencies.',
+      '使用匹配的 vX.Y.Z 标签发布 GitHub Release，附上插件 ZIP、marketplace.json 和 SHA256SUMS。安装过程中不得运行脚本或下载依赖。'),
+    followUp: t('For an update, publish a new version. Each recorded release URL and checksum stay associated with their original bytes.',
+      '更新时请发布新版本。每个已收录的发布链接和校验和都应对应原始文件。'),
+    Icon: PackageCheck,
+  },
+  {
+    heading: t('Submit the catalog entry', '提交目录条目'),
+    description: t('Add catalogue/<id>.json to the Hub with the plugin repository, release channel and exact contents of the published marketplace.json.',
+      '在 Hub 中添加 catalogue/<id>.json，填写插件仓库、发布渠道，并使用已发布的 marketplace.json 原文作为条目内容。'),
+    followUp: t('Use the published ZIP checksum. Run the Hub registry, verify and audit commands, then open a pull request describing the plugin, its permissions and the verification you ran.',
+      '使用已发布 ZIP 的校验和。运行 Hub 的注册表生成、验证和审计命令，再提交拉取请求，说明插件功能、权限和验证结果。'),
+    Icon: GitPullRequest,
+  },
+];
+---
+<HubFrame {lang} {title} description={intro} path="publish">
+  <div class="shell publish-page">
+    <header class="page-heading publish-intro">
+      <p class="eyebrow">{t('For plugin developers', '面向插件开发者')}</p>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+      <div class="hub-actions">
+        <a class="hub-button primary" href={template}>{t('Plugin template', '插件模板')}<ArrowUpRight size={17} aria-hidden="true"/></a>
+        <a class="hub-button" href={sdk}>{t('SDK and examples', 'SDK 与示例')}<ArrowUpRight size={17} aria-hidden="true"/></a>
+      </div>
+    </header>
+    <div class="publish-layout">
+      <section aria-labelledby="publish-workflow">
+        <div class="section-heading"><h2 id="publish-workflow">{t('Release workflow', '发布流程')}</h2></div>
+        <ol class="publish-steps">
+          {steps.map(({ heading, description, followUp, Icon }) => (
+            <li>
+              <div class="publish-step"><Icon size={23} aria-hidden="true"/><h3>{heading}</h3></div>
+              <p>{description}</p>
+              <p>{followUp}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <aside class="publish-facts" aria-label={t('Hub review and policy', 'Hub 审核与规则')}>
+        <BookOpen size={25} aria-hidden="true"/>
+        <h2>{t('Before you submit', '提交前检查')}</h2>
+        <p>{t('Include the license, required manifest, and README. Hub checks the published ZIP, checksum, package identity and archive safety.',
+          '请附上许可证、必需的插件清单和 README。Hub 会核验已发布的 ZIP、校验和、包身份及压缩包安全性。')}</p>
+        <p>{t('First releases require a catalog PR. The Hub’s update workflow proposes subsequent releases for review.',
+          '首次发布需要提交目录拉取请求。后续版本由 Hub 更新工作流提出，经审核后收录。')}</p>
+        <a href={contributing} class="hub-text-link">{t('Hub contribution guide', 'Hub 贡献指南')}<ArrowUpRight size={16} aria-hidden="true"/></a>
+      </aside>
+    </div>
+  </div>
+</HubFrame>
