@@ -3,12 +3,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { liveSnapshot } from './delivery.mjs';
 import {
   checkMarkers,
   hosts,
   inconsistentSites,
   markerPath,
+  readMarker,
   redirectMatches,
   snapshotHash,
 } from './site-status.mjs';
@@ -125,14 +125,7 @@ async function switchTraffic(app, versions, request, message) {
   return result.id;
 }
 
-export async function publish({
-  previous,
-  snapshot,
-  request = api,
-  stage = upload,
-  record,
-  probe = fetch,
-}) {
+async function inspectWorkers(request) {
   const before = {};
   for (const [app, hostname] of Object.entries(hosts)) {
     const bindings = await request('domains?hostname=' + hostname);
@@ -148,6 +141,33 @@ export async function publish({
     const info = await request('scripts/tunnelde-' + app + '/versions/' + version);
     return info.annotations?.['workers/message'] ?? '';
   };
+  return { before, message };
+}
+
+function redirectDigest(message) {
+  return message.startsWith('rule:') ? message.slice(5) : message ? null : initialRule;
+}
+
+// The manual no-change path must never upload, switch or roll back a Worker.
+export async function checkAccess(snapshot, request = api) {
+  const { message } = await inspectWorkers(request);
+  const expected = 'web:' + snapshotHash(snapshot);
+  for (const app of Object.keys(hosts)) {
+    const active = await message(app);
+    if (app === 'www' ? redirectDigest(active) !== snapshot.inputs.www : active !== expected)
+      throw new Error('Active Worker version does not match the public snapshot for ' + app);
+  }
+}
+
+export async function publish({
+  previous,
+  snapshot,
+  request = api,
+  stage = upload,
+  record,
+  probe = fetch,
+}) {
+  const { before, message } = await inspectWorkers(request);
   const active = await message('site');
   const next = 'web:' + snapshotHash(snapshot);
   const duplicate = active === next;
@@ -158,8 +178,7 @@ export async function publish({
     throw new Error('Published pins do not match the active Worker version');
   const drift = duplicate ? await inconsistentSites(snapshot, probe) : [];
   if (!duplicate && !(await redirectMatches(probe))) drift.push('www');
-  const www = await message('www');
-  const rule = www.startsWith('rule:') ? www.slice(5) : www ? null : initialRule;
+  const rule = redirectDigest(await message('www'));
   const changes = [];
   const state = { before, changes };
   await record(state);
@@ -212,6 +231,19 @@ export async function rollback({ before, changes }, request = api) {
 }
 
 async function main(command) {
+  if (command === 'check-access') {
+    const live = await readMarker('site');
+    if (
+      live?.schema !== 1 ||
+      !process.env.GITHUB_SHA ||
+      live.inputs?.commit !== process.env.GITHUB_SHA ||
+      live.inputs.www !== hash(await readFile('apps/www/public/_redirects'))
+    )
+      throw new Error('The live website no longer matches this run. Run Website on the latest dev.');
+    await checkAccess(live);
+    console.log('Read and verified all four Worker bindings, deployments and active versions.');
+    return;
+  }
   if (command === 'check') {
     await checkBuild();
     const source = await readFile(marker, 'utf8').catch((error) => {
@@ -237,6 +269,8 @@ async function main(command) {
   )
     throw new Error('Wrong website commit or redirect');
   if (command === 'wait') {
+    // Keep check-access usable in a clean checkout without installing dependencies.
+    const { liveSnapshot } = await import('./delivery.mjs');
     for (let attempt = 0; attempt < 12; attempt++) {
       const live = await liveSnapshot().catch(() => null);
       if (JSON.stringify(live) === JSON.stringify(snapshot)) {

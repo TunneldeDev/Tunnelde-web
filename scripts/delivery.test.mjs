@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changed, checkDispatch, liveSnapshot, releaseInputs, verifyPins } from './delivery.mjs';
-import { publish, rollback } from './cloudflare-delivery.mjs';
+import { checkAccess, publish, rollback } from './cloudflare-delivery.mjs';
 import { hosts, inconsistentSites, siteMarker, snapshotHash } from './site-status.mjs';
 import { sha256 } from '../apps/hub/scripts/snapshot.mjs';
 import { filenames } from './releases.mjs';
@@ -342,6 +342,7 @@ function cloud({
     uploads,
     writes,
     deployments,
+    request,
     publish: () =>
       publish({
         snapshot,
@@ -361,6 +362,44 @@ function cloud({
     rollback: () => rollback(journal, request),
   };
 }
+
+test('an unchanged manual run reads all four bindings, deployments and versions without writes', async () => {
+  const snapshot = { inputs };
+  const settings = { active: 'web:' + snapshotHash(snapshot), split: false };
+  for (const www of ['', 'rule:' + inputs.www]) {
+    const deployment = cloud({ ...settings, www });
+    const paths = new Set();
+    await checkAccess(snapshot, async (path, body) => {
+      assert.equal(body, undefined);
+      paths.add(path);
+      return deployment.request(path);
+    });
+    for (const [app, host] of Object.entries(hosts)) {
+      assert.ok(paths.has('domains?hostname=' + host));
+      assert.ok(paths.has('scripts/tunnelde-' + app + '/deployments'));
+      assert.ok(paths.has('scripts/tunnelde-' + app + '/versions/' + id(1)));
+    }
+    assert.deepEqual(deployment.writes, []);
+  }
+  for (const problem of [
+    { unbound: 'hub' },
+    { active: 'web:' + sha256('older') },
+    { www: 'rule:' + sha256('different') },
+    { split: true },
+  ]) {
+    const deployment = cloud({ ...settings, ...problem });
+    await assert.rejects(checkAccess(snapshot, deployment.request), /binding|version|split/);
+    assert.deepEqual(deployment.writes, []);
+  }
+  const deployment = cloud(settings);
+  await assert.rejects(
+    checkAccess(snapshot, (path) => {
+      if (path.includes('tunnelde-www/versions/')) throw new Error('Version read denied');
+      return deployment.request(path);
+    }),
+    /read denied/,
+  );
+});
 
 test('validates every domain and snapshot before writes and leaves the original www rule alone', async () => {
   for (const options of [{ unbound: 'site' }, { active: 'web:' + sha256('different') }]) {

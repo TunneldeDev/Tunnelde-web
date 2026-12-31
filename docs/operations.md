@@ -44,6 +44,8 @@ The zone's **HTTPS for Tunnelde website, docs and plugins** Single Redirect upgr
 3. Restrict the GitHub `production` environment to `dev`. Add environment secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Limit the token to the target account with Workers Scripts Write, including reads of custom domains, versions and deployments. Grant no DNS, zone or route writes. For unattended releases, avoid a mandatory approval on each environment run.
 4. Set the repository variable `WEB_DELIVERY_ENABLED=true` last. Run **Website** manually on `dev` for the first deployment. Without the flag, pushes and PRs still run CI, while scheduled and external updates stay off. Missing secrets produce a warning and a skipped publisher. The configuration check does not create a GitHub deployment. Turn the flag off before removing credentials.
 
+After adding or rotating a token, run **Website** on `dev`. If all inputs and public sites are current, **Check production configuration** reads the four domain bindings, deployments and active version annotations and compares them with the public snapshot. This path needs no build or upload and leaves traffic unchanged. Only a subsequent deployment can confirm write access. If sources changed or a site needs repair, the normal build and publication process runs instead. Unchanged scheduled and upstream events skip the credentials check.
+
 The [Website workflow](../.github/workflows/check.yml) uses the three HTTPS origins above. Local builds default to loopback and noindex. To reproduce a public build, export the values in [the example](../.env.example) before running `pnpm sync`, `pnpm check` and `pnpm test:browser`. Windows uses Edge by default. CI uses Chrome.
 
 ### Source notifications
