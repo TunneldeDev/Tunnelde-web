@@ -91,4 +91,4 @@ test('release note translations preserve attribution, package coordinates and pu
   assert.match(html,/npm 1.2.3 → 1.2.4 · tooling/);
   assert.equal(releaseText('7fef2c0','ja-jp',()=> 'incorrect'),'7fef2c0');
   assert.equal(releaseText('hosts: add a panel','fr-fr',()=> 'ajouter un panneau'),'hosts: ajouter un panneau');
-});\n
+});
