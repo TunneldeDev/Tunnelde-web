@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changed, checkDispatch, releaseInputs, verifyPins } from './delivery.mjs';
 import { publish, rollback } from './cloudflare-delivery.mjs';
+import { hosts, inconsistentSites, siteMarker, snapshotHash } from './site-status.mjs';
 import { sha256 } from '../apps/hub/scripts/snapshot.mjs';
 
 const ref = (tag) => ({ tag, sha: 'a'.repeat(40) });
@@ -118,16 +119,52 @@ test('compares verified Markdown and each plugin to the last deployment and dete
 const id = (n) => '00000000-0000-4000-8000-00000000000' + n;
 const traffic = (n, percentage = 100) => ({ version_id: id(n), percentage });
 
+function publicSites(snapshot, stale = [], missing = []) {
+  return async (target, options) => {
+    const url = new URL(target);
+    assert.equal(options.cache, 'no-store');
+    assert.ok(url.searchParams.has('run'));
+    if (url.hostname === hosts.www) {
+      assert.equal(options.redirect, 'manual');
+      url.hostname = hosts.site;
+      if (stale.includes('www')) url.search = '';
+      return Response.redirect(url, 308);
+    }
+    const app = Object.keys(hosts).find((key) => hosts[key] === url.hostname);
+    assert.ok(['docs', 'hub'].includes(app));
+    assert.equal(url.pathname, '/web-delivery.json');
+    assert.equal(options.redirect, 'error');
+    if (missing.includes(app)) return new Response(null, { status: 404 });
+    return Response.json(siteMarker(app, stale.includes(app) ? previous : snapshot));
+  };
+}
+
+test('only matching public origins and a path-preserving 308 qualify as unchanged', async () => {
+  const target = { inputs };
+  const check = (stale, missing) => inconsistentSites(target, publicSites(target, stale, missing));
+  assert.deepEqual(await check(), []);
+  assert.deepEqual(await check(['hub']), ['hub']);
+  assert.deepEqual(await check(['docs', 'www'], ['hub']), ['docs', 'hub', 'www']);
+  await assert.rejects(
+    inconsistentSites(target, async () => new Response(null, { status: 503 })),
+    /503/,
+  );
+});
+
 function cloud({
   unbound,
   fail,
   rule = inputs.www,
   active = 'legacy',
-  www = 'legacy',
+  www = '',
   prior = 'bootstrap',
+  stale = [],
+  independent,
+  split = true,
 } = {}) {
+  const snapshot = { inputs: { ...inputs, www: rule } };
   const initial = {
-    docs: [traffic(1, 25), traffic(2, 75)],
+    docs: split ? [traffic(1, 25), traffic(2, 75)] : [traffic(1)],
     site: [traffic(1)],
     hub: [traffic(1)],
     www: [traffic(1)],
@@ -135,6 +172,13 @@ function cloud({
   const live = structuredClone(initial),
     uploads = [],
     writes = [];
+  const deployments = Object.fromEntries(Object.keys(initial).map((app) => [app, { id: id(0) }]));
+  function checkJournal() {
+    for (const [app, versions] of Object.entries(initial)) {
+      assert.equal(journal.before[app].id, id(0));
+      assert.deepEqual(journal.before[app].versions, versions);
+    }
+  }
   let journal;
   const request = async (path, body) => {
     if (path.startsWith('domains?hostname=')) {
@@ -152,31 +196,35 @@ function cloud({
       /^scripts\/tunnelde-(site|docs|hub|www)\/(deployments|versions\/[\da-f-]+)$/.exec(path);
     if (!body)
       return resource === 'deployments'
-        ? { deployments: [{ versions: live[app] }] }
-        : { annotations: { 'workers/message': app === 'site' ? active : www } };
+        ? { deployments: [{ ...deployments[app], versions: live[app] }] }
+        : { annotations: { 'workers/message': app === 'www' ? www : active } };
     assert.equal(resource, 'deployments');
-    assert.deepEqual(journal.before, initial);
+    checkJournal();
     assert.equal(journal.changes.length, uploads.length);
     writes.push(app);
     live[app] = body.versions;
+    deployments[app] = { id: id(writes.length), annotations: body.annotations };
     if (app === fail && writes.filter((x) => x === app).length === 1) throw new Error('lost response');
-    return {};
+    return deployments[app];
   };
   return {
     initial,
     live,
     uploads,
     writes,
+    deployments,
     publish: () =>
       publish({
-        snapshot: { inputs: { ...inputs, www: rule } },
+        snapshot,
+        probe: publicSites(snapshot, stale),
         previous: prior,
         request,
         record: (state) => {
           journal = structuredClone(state);
         },
         stage: (app) => {
-          assert.deepEqual(journal.before, initial);
+          checkJournal();
+          if (app === independent) deployments[app] = { id: id(9) };
           uploads.push(app);
           return id(2 + uploads.length);
         },
@@ -214,9 +262,34 @@ test('checks the previous version digest and skips duplicate rollouts and unchan
   const deployment = cloud({ active, prior, rule, www: 'rule:' + rule });
   await deployment.publish();
   assert.deepEqual(deployment.writes, ['docs', 'hub', 'site']);
-  const duplicate = cloud({ active: 'web:' + sha256(JSON.stringify({ inputs })) });
+  const duplicate = cloud({ active: 'web:' + snapshotHash({ inputs }), split: false });
   await duplicate.publish();
   assert.deepEqual(duplicate.uploads, []);
+});
+
+test('repairs only stale origins even when the apex already advertises this snapshot', async () => {
+  for (const stale of [['docs'], ['hub'], ['docs', 'hub'], ['www']]) {
+    const deployment = cloud({ active: 'web:' + snapshotHash({ inputs }), split: false, stale });
+    await deployment.publish();
+    assert.deepEqual(deployment.writes, stale);
+    await deployment.rollback();
+    assert.deepEqual(deployment.live, deployment.initial);
+  }
+});
+
+test('an unrelated deployment of the same version blocks both promotion and rollback', async () => {
+  const conflict = cloud({ independent: 'docs' });
+  await assert.rejects(conflict.publish(), /Concurrent deployment/);
+  assert.deepEqual(conflict.writes, []);
+  for (const fail of [undefined, 'hub']) {
+    const deployment = cloud({ fail });
+    if (fail) await assert.rejects(deployment.publish(), /lost response/);
+    else await deployment.publish();
+    const hub = deployment.live.hub;
+    deployment.deployments.hub = { id: id(9) };
+    await assert.rejects(deployment.rollback(), /Incomplete/);
+    assert.deepEqual(deployment.live, { ...deployment.initial, hub });
+  }
 });
 
 test('does not overwrite an independent rollout, still restores other Workers', async () => {

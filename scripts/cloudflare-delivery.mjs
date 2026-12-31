@@ -1,18 +1,20 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { appendFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { appendFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { liveSnapshot } from './delivery.mjs';
+import {
+  checkMarkers,
+  hosts,
+  inconsistentSites,
+  markerPath,
+  redirectMatches,
+  snapshotHash,
+} from './site-status.mjs';
 
-const hosts = {
-  docs: 'docs.tunnelde.dev',
-  hub: 'plugins.tunnelde.dev',
-  www: 'www.tunnelde.dev',
-  site: 'tunnelde.dev',
-};
 const journal = '.tmp/rollout.json';
-const marker = 'apps/site/dist/web-delivery.json';
+const marker = markerPath('site');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 // The existing www Worker predates version annotations. Seed it from the original shipped rule.
@@ -100,19 +102,30 @@ async function current(app, request) {
   } = await request(deployments(app));
   const versions = deployment?.versions;
   if (
+    !uuid.test(deployment?.id) ||
     !versions?.length ||
     versions.some((v) => !uuid.test(v.version_id) || !(v.percentage > 0 && v.percentage <= 100)) ||
     versions.reduce((sum, v) => sum + v.percentage, 0) !== 100
   )
     throw new Error('Missing or invalid active deployment for ' + app);
-  return versions.map(({ version_id, percentage }) => ({ version_id, percentage }));
+  return {
+    id: deployment.id,
+    message: deployment.annotations?.['workers/message'],
+    versions: versions.map(({ version_id, percentage }) => ({ version_id, percentage })),
+  };
 }
 
-async function switchTraffic(app, versions, request) {
-  await request(deployments(app), { strategy: 'percentage', versions });
+async function switchTraffic(app, versions, request, message) {
+  const result = await request(deployments(app), {
+    strategy: 'percentage',
+    versions,
+    annotations: { 'workers/message': message },
+  });
+  if (!uuid.test(result.id)) throw new Error('Invalid deployment response for ' + app);
+  return result.id;
 }
 
-export async function publish({ previous, snapshot, request = api, stage = upload, record }) {
+export async function publish({ previous, snapshot, request = api, stage = upload, record, probe = fetch }) {
   const before = {};
   for (const [app, hostname] of Object.entries(hosts)) {
     const bindings = await request('domains?hostname=' + hostname);
@@ -120,45 +133,60 @@ export async function publish({ previous, snapshot, request = api, stage = uploa
       throw new Error('Missing Worker binding for ' + hostname);
     before[app] = await current(app, request);
   }
-  if (before.site.length !== 1 || before.www.length !== 1)
+  if (before.site.versions.length !== 1 || before.www.versions.length !== 1)
     throw new Error('Cannot resolve pins or redirect during a traffic split');
-  const message = async (app) =>
-    (await request('scripts/tunnelde-' + app + '/versions/' + before[app][0].version_id)).annotations?.[
-      'workers/message'
-    ] ?? '';
+  const message = async (app) => {
+    if (before[app].versions.length !== 1) return '';
+    const version = before[app].versions[0].version_id;
+    const info = await request('scripts/tunnelde-' + app + '/versions/' + version);
+    return info.annotations?.['workers/message'] ?? '';
+  };
   const active = await message('site');
-  const next = 'web:' + hash(JSON.stringify(snapshot));
-  if (active === next) return;
-  if (previous === 'bootstrap' ? active.startsWith('web:') : active !== 'web:' + previous)
+  const next = 'web:' + snapshotHash(snapshot);
+  const duplicate = active === next;
+  if (!duplicate && (previous === 'bootstrap' ? active.startsWith('web:') : active !== 'web:' + previous))
     throw new Error('Published pins do not match the active Worker version');
+  const drift = duplicate
+    ? await inconsistentSites(snapshot, probe)
+    : (await redirectMatches(probe)) ? [] : ['www'];
   const www = await message('www');
-  const rule = www.startsWith('rule:') ? www.slice(5) : initialRule;
+  const rule = www.startsWith('rule:') ? www.slice(5) : www ? null : initialRule;
   const changes = [];
-  await record({ before, changes });
+  const state = { before, changes };
+  await record(state);
   // Finish all uploads before changing traffic. The site carries the new pins and switches last.
   for (const app of Object.keys(hosts)) {
-    if (app === 'www' && rule === snapshot.inputs.www) continue;
+    if (app === 'www') {
+      if (rule === snapshot.inputs.www && !drift.includes(app)) continue;
+    } else if (duplicate && (app === 'site' || (!drift.includes(app) && await message(app) === next))) {
+      continue;
+    }
     const id = await stage(app, app === 'www' ? 'rule:' + snapshot.inputs.www : next);
-    changes.push({ app, id });
+    changes.push({ app, id, message: 'web-rollout:' + randomUUID() });
   }
-  await record({ before, changes });
-  for (const { app, id } of changes) {
-    if (JSON.stringify(await current(app, request)) !== JSON.stringify(before[app]))
+  // Save intent before any switch. A lost response can then be tied to this
+  // attempt by its unique deployment message, even if no ID was received.
+  await record(state);
+  for (const change of changes) {
+    const { app, id, message } = change;
+    if ((await current(app, request)).id !== before[app].id)
       throw new Error('Concurrent deployment of ' + app);
-    await switchTraffic(app, [{ version_id: id, percentage: 100 }], request);
+    change.deployment = await switchTraffic(app, [{ version_id: id, percentage: 100 }], request, message);
+    await record(state);
   }
 }
 
 export async function rollback({ before, changes }, request = api) {
   const errors = [];
-  for (const { app, id } of changes.toReversed()) {
+  for (const { app, id, deployment, message } of changes.toReversed()) {
     try {
       const active = await current(app, request);
-      if (JSON.stringify(active) === JSON.stringify(before[app])) continue;
-      if (active.length !== 1 || active[0].version_id !== id)
+      if (JSON.stringify(active.versions) === JSON.stringify(before[app].versions)) continue;
+      const owned = deployment ? active.id === deployment : message && active.message === message;
+      if (!owned || active.versions.length !== 1 || active.versions[0].version_id !== id)
         throw new Error('Refusing to overwrite another deployment of ' + app);
-      await switchTraffic(app, before[app], request);
-      console.log('Restored', app, before[app]);
+      await switchTraffic(app, before[app].versions, request, 'web-rollback:' + active.id);
+      console.log('Restored', app, before[app].versions);
     } catch (error) {
       errors.push(error);
     }
@@ -167,7 +195,13 @@ export async function rollback({ before, changes }, request = api) {
 }
 
 async function main(command) {
-  if (command === 'check') return checkBuild();
+  if (command === 'check') {
+    await checkBuild();
+    if (await stat(marker).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    })) await checkMarkers(JSON.parse(await readFile(marker, 'utf8')));
+    return;
+  }
   if (command === 'rollback') {
     if (
       await stat(journal).catch((error) => {
@@ -178,6 +212,7 @@ async function main(command) {
     return;
   }
   const snapshot = JSON.parse(await readFile(marker, 'utf8'));
+  await checkMarkers(snapshot);
   if (
     snapshot.inputs.commit !== process.env.GITHUB_SHA ||
     snapshot.inputs.www !== hash(await readFile('apps/www/public/_redirects'))
@@ -186,7 +221,11 @@ async function main(command) {
   if (command === 'wait') {
     for (let attempt = 0; attempt < 12; attempt++) {
       const live = await liveSnapshot().catch(() => null);
-      if (JSON.stringify(live) === JSON.stringify(snapshot)) return;
+      if (JSON.stringify(live) === JSON.stringify(snapshot)) {
+        const drift = await inconsistentSites(snapshot).catch(() => ['unreachable']);
+        if (!drift.length) return;
+        console.log('Waiting for', drift.join(', '));
+      }
       await delay(5000);
     }
     throw new Error('New production snapshot did not propagate');
@@ -198,7 +237,8 @@ async function main(command) {
     previous: process.env.PREVIOUS,
     snapshot,
     async record(state) {
-      await writeFile(journal, JSON.stringify(state));
+      await writeFile(journal + '.tmp', JSON.stringify(state));
+      await rename(journal + '.tmp', journal);
       const line =
         'Worker versions before rollout and candidate IDs\n\n    ' + JSON.stringify(state) + '\n\n';
       console.log(line);
