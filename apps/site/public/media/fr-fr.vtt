@@ -1,0 +1,123 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:02.820
+Encore à jongler avec Alt + Tab ?
+
+00:00:02.910 --> 00:00:04.420
+Tout sous les yeux.
+
+00:00:04.620 --> 00:00:06.480
+Tunnelde va au-delà de SSH et SFTP.
+
+00:00:06.550 --> 00:00:08.290
+Choisissez le type de connexion.
+
+00:00:08.320 --> 00:00:10.660
+TELNET ou port série :
+dans un client externe.
+
+00:00:10.720 --> 00:00:13.350
+Choisissez RDP pour ouvrir
+un bureau à distance.
+
+00:00:13.420 --> 00:00:16.430
+Bureau à distance et terminal
+dans des onglets côte à côte.
+
+00:00:16.590 --> 00:00:18.610
+Atlas : double-cliquez
+pour vous connecter.
+
+00:00:18.750 --> 00:00:21.430
+Listez les fichiers distants
+dans le terminal SSH.
+
+00:00:21.650 --> 00:00:24.540
+Glissez l’archive vers le serveur
+distant via SFTP.
+
+00:00:24.600 --> 00:00:27.350
+Dans « Général » :
+rester en zone de notification.
+
+00:00:27.420 --> 00:00:30.920
+Fermez la fenêtre :
+le transfert ira jusqu’au bout.
+
+00:00:31.180 --> 00:00:33.160
+Quatre graphiques de suivi à la fois.
+
+00:00:33.220 --> 00:00:34.940
+Survolez un pic de charge CPU.
+
+00:00:35.380 --> 00:00:37.680
+Un hôte de saut pour un réseau privé ?
+
+00:00:37.770 --> 00:00:40.290
+Connectez-vous en SSH
+via un hôte de saut.
+
+00:00:40.660 --> 00:00:43.190
+Redirigez un site distant
+vers un port local.
+
+00:00:43.350 --> 00:00:46.350
+Redirigez le serveur de dev local
+vers un port distant.
+
+00:00:46.640 --> 00:00:48.840
+SOCKS5 et HTTP sur le même port.
+
+00:00:49.020 --> 00:00:50.950
+Réglez le proxy de chaque fonction.
+
+00:00:51.010 --> 00:00:52.960
+SOCKS5 pour SSH, SFTP et redirections.
+
+00:00:53.040 --> 00:00:55.820
+L’espace de travail s’inspire
+de GitHub et de VS Code.
+
+00:00:55.910 --> 00:00:57.970
+Marché des plugins : barre latérale.
+
+00:00:58.030 --> 00:01:00.950
+Cherchez Quick Commands
+et ouvrez sa fiche.
+
+00:01:01.120 --> 00:01:03.390
+Enregistrez vos commandes,
+lancez-les en un clic.
+
+00:01:03.510 --> 00:01:05.920
+Taille de l’archive dans le terminal.
+
+00:01:06.100 --> 00:01:08.240
+Types de fichiers : Common File Icons.
+
+00:01:08.340 --> 00:01:11.380
+Espace : aperçu d’une image distante
+avec Common File Previews.
+
+00:01:11.550 --> 00:01:13.950
+Syntax Highlighting colore le code.
+
+00:01:14.050 --> 00:01:16.900
+Alt + Maj + F lance Prettier
+pour formater le fichier.
+
+00:01:17.100 --> 00:01:20.180
+Terminal, graphiques et fichiers
+dans des volets séparés.
+
+00:01:20.350 --> 00:01:23.850
+Personnalisez votre espace de travail
+avec Studio Themes.
+
+00:01:24.350 --> 00:01:26.960
+Tunnelde : travail à distance
+dans une appli open source.
+
+00:01:27.020 --> 00:01:29.900
+Scannez le QR code pour la version
+Windows, macOS ou Linux.
