@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:02.820
+Still switching windows with Alt + Tab?
+
+00:00:02.910 --> 00:00:04.420
+Bring it all into view.
+
+00:00:04.620 --> 00:00:06.480
+Tunnelde goes beyond SSH and SFTP.
+
+00:00:06.550 --> 00:00:08.290
+Choose how to connect.
+
+00:00:08.320 --> 00:00:10.660
+Open TELNET or serial&#10;in an external client.
+
+00:00:10.720 --> 00:00:13.350
+Choose RDP to open a remote desktop.
+
+00:00:13.420 --> 00:00:16.430
+Keep your desktop and&#10;terminal in adjacent tabs.
+
+00:00:16.590 --> 00:00:18.610
+Find Atlas and double-click to connect.
+
+00:00:18.750 --> 00:00:21.430
+List remote files in the SSH terminal.
+
+00:00:21.650 --> 00:00:24.540
+Drag the archive to the&#10;remote server over SFTP.
+
+00:00:24.600 --> 00:00:27.350
+Turn on “Stay in tray&#10;on close” in General.
+
+00:00:27.420 --> 00:00:30.920
+Close the window while&#10;the transfer finishes.
+
+00:00:31.180 --> 00:00:33.160
+See four performance charts together.
+
+00:00:33.220 --> 00:00:34.940
+Hover to inspect a CPU spike.
+
+00:00:35.380 --> 00:00:37.680
+Need a jump host to&#10;reach a private network?
+
+00:00:37.770 --> 00:00:40.290
+Route your SSH connection&#10;through a jump host.
+
+00:00:40.660 --> 00:00:43.190
+Forward a remote site to your local port.
+
+00:00:43.350 --> 00:00:46.350
+Forward a local development&#10;server to a remote port.
+
+00:00:46.640 --> 00:00:48.840
+Use SOCKS5 and HTTP on one port.
+
+00:00:49.020 --> 00:00:50.950
+Set a proxy for each feature.
+
+00:00:51.010 --> 00:00:52.960
+Select SOCKS5 for SSH,&#10;SFTP and forwarding.
+
+00:00:53.040 --> 00:00:55.820
+The workspace draws on&#10;GitHub and VS Code.
+
+00:00:55.910 --> 00:00:57.970
+Open the plugin marketplace&#10;in the sidebar.
+
+00:00:58.030 --> 00:01:00.950
+Find Quick Commands and open its details.
+
+00:01:01.120 --> 00:01:03.390
+Save frequent commands and&#10;run them with a click.
+
+00:01:03.510 --> 00:01:05.920
+See the archive size in the terminal.
+
+00:01:06.100 --> 00:01:08.240
+Identify file types&#10;with Common File Icons.
+
+00:01:08.340 --> 00:01:11.380
+Press Space to preview a remote&#10;image with Common File Previews.
+
+00:01:11.550 --> 00:01:13.950
+Syntax Highlighting colors the code.
+
+00:01:14.050 --> 00:01:16.900
+Press Alt + Shift + F to&#10;format the file with Prettier.
+
+00:01:17.100 --> 00:01:20.180
+Keep the terminal, charts&#10;and files in split panes.
+
+00:01:20.350 --> 00:01:23.850
+Make the workspace yours&#10;with Studio Themes.
+
+00:01:24.350 --> 00:01:26.960
+Tunnelde brings remote work&#10;into one open-source app.
+
+00:01:27.020 --> 00:01:29.900
+Scan to download for&#10;Windows, macOS or Linux.

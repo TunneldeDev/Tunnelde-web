@@ -1,0 +1,24 @@
+---
+import Frame from '@tunnelde/ui/Frame.astro';
+import {ArrowUpRight} from '@lucide/astro';
+import { langs,type Lang } from '@tunnelde/ui/links';
+import {info,infoRoutes} from '../../lib/info';
+import '../../styles/site.css';
+export function getStaticPaths(){return langs.flatMap(lang=>infoRoutes.map(info=>({params:{lang,info}})))}
+const lang=Astro.params.lang as Lang;
+const path=Astro.params.info as typeof infoRoutes[number];
+const {title,intro,rows}=info(lang)[path];
+---
+<Frame app="site" {lang} {title} description={intro} {path}>
+  <div class="inner-page shell">
+    <header class="page-intro"><h1>{title}</h1><p>{intro}</p></header>
+    {rows.map(([heading,copy,link,action])=><section><h2>{heading}</h2><div><p>{copy}</p><a class="more" href={link}>{action}<ArrowUpRight size={16}/></a></div></section>)}
+  </div>
+</Frame>
+<style>
+  .inner-page {max-width:940px}
+  section {padding:32px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.75fr;gap:32px}
+  section h2 {font-size:22px;letter-spacing:-.03em}
+  section p {line-height:1.85;color:var(--muted);margin-bottom:15px}
+  @media(max-width:680px){section{grid-template-columns:1fr;gap:15px;padding-block:28px}}
+</style>

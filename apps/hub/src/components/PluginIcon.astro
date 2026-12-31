@@ -1,0 +1,33 @@
+---
+import {
+  AppWindow, Braces, CircleDot, CodeXml, Command, FileSearch, Files, FolderSync,
+  Network, Palette, Puzzle, Sparkles, SquareTerminal, WandSparkles,
+} from '@lucide/astro';
+import type { Plugin } from '../lib/catalog';
+
+interface Props {
+  plugin: Plugin;
+  large?: boolean;
+}
+const { plugin, large } = Astro.props;
+const icons = {
+  'quick-commands': SquareTerminal,
+  'application-icons': AppWindow,
+  'file-icons': Files,
+  'file-previews': FileSearch,
+  prettier: WandSparkles,
+  sshfs: FolderSync,
+  'sshfs-lite': FolderSync,
+  'studio-themes': Palette,
+  'syntax-highlighting': Braces,
+  'tunnelde-ai': Sparkles,
+  'tunnelde-claude-code': Command,
+  'tunnelde-codex': CodeXml,
+  'tunnelde-mcp': Network,
+  'tunnelde-pi': CircleDot,
+};
+const Icon = Object.hasOwn(icons, plugin.id) ? icons[plugin.id as keyof typeof icons] : Puzzle;
+---
+<span class:list={['plugin-icon', large && 'plugin-icon-large']} data-tone={plugin.tone} aria-hidden="true">
+  <Icon size={large ? 35 : 25} stroke-width={1.7} />
+</span>

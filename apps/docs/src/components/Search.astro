@@ -1,0 +1,172 @@
+---
+import { Search, X } from "@lucide/astro";
+import { indexName } from "../lib/library.ts";
+import type { Page } from "../lib/markdown.ts";
+import { translate } from "../lib/navigation.ts";
+interface Props {
+  page: Page;
+}
+const { page } = Astro.props;
+const t = translate(page.lang);
+const label = t("搜索文档", "Search docs");
+---
+
+<dialog
+  id="doc-finder"
+  aria-label={label}
+  data-index={"/search/" + indexName(page.lang, page.channel) + ".json"}
+  data-empty={t("没有匹配的文档，请尝试其他关键词。", "No matches. Try another search.")}
+  data-error={t(
+    "搜索索引加载失败，请关闭后重试。",
+    "Couldn’t load the index. Close and reopen search to retry.",
+  )}
+  data-loading={t("正在加载索引…", "Loading search index…")}
+  data-count={t("条结果", "results")}
+  data-prompt={t("输入关键词搜索标题和正文", "Type to search titles and page content")}
+>
+  <div class="finder-box">
+    <div class="finder-input">
+      <Search size={21} />
+      <input
+        type="search"
+        autofocus
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="128"
+        role="combobox"
+        aria-label={label}
+        aria-expanded="false"
+        aria-autocomplete="list"
+        aria-controls="doc-hits"
+        placeholder={t("搜索文档，如 SSH、快捷键…", "Search docs, e.g. SSH, shortcuts…")}
+      />
+      <button type="button" aria-label={t("关闭搜索", "Close search")}><X size={20} /></button>
+    </div>
+    <div id="doc-search-status" role="status"></div>
+    <div role="listbox" aria-label={t("搜索结果", "Search results")} id="doc-hits" hidden></div>
+    <div class="finder-help">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> {t("选择", "Select")}</span>
+      <span><kbd>Enter</kbd> {t("打开", "Open")}</span>
+      <span><kbd>Esc</kbd> {t("关闭", "Close")}</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { prepare } from "../lib/search.ts";
+  const trigger = document.querySelector<HTMLButtonElement>("#doc-search")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#doc-finder")!;
+  const input = dialog.querySelector("input")!;
+  const results = dialog.querySelector<HTMLElement>("#doc-hits")!;
+  const status = dialog.querySelector<HTMLElement>("[role=status]")!;
+  const copy = dialog.dataset;
+  let find: ReturnType<typeof prepare> | undefined;
+  let selected = -1;
+  let state = "loading";
+  let pending = false;
+
+  function select(index: number) {
+    results.children[selected]?.setAttribute("aria-selected", "false");
+    const hit = results.children[index];
+    if (!hit) return;
+    selected = index;
+    hit.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", hit.id);
+    hit.scrollIntoView({ block: "nearest" });
+  }
+  function paint() {
+    const query = input.value.trim();
+    const hits = find?.(query) ?? [];
+    results.replaceChildren();
+    input.removeAttribute("aria-activedescendant");
+    results.hidden = hits.length === 0;
+    input.setAttribute("aria-expanded", String(!results.hidden));
+    selected = -1;
+    status.textContent = !find
+      ? copy[state]!
+      : !query
+        ? copy.prompt!
+        : !hits.length
+          ? copy.empty!
+          : hits.length + " " + copy.count;
+    for (const hit of hits) {
+      if (!/^\/(?:zh-cn|en-us)\/(?:[a-z0-9-]+\/)*(?:#[^\\\s]*)?$/.test(hit.url)) continue;
+      const a = document.createElement("a");
+      a.href = hit.url;
+      a.id = "doc-hit-" + results.childElementCount;
+      a.tabIndex = -1;
+      a.setAttribute("role", "option");
+      a.setAttribute("aria-selected", "false");
+      const label = document.createElement("strong");
+      label.textContent = hit.title + (hit.heading ? " › " + hit.heading : "");
+      const excerpt = document.createElement("span");
+      excerpt.textContent = hit.excerpt;
+      a.append(label, excerpt);
+      a.addEventListener("click", () => dialog.close());
+      results.append(a);
+    }
+    if (hits.length) select(0);
+  }
+  async function openSearch() {
+    if (dialog.open) return;
+    dialog.showModal();
+    input.focus();
+    input.select();
+    state = "loading";
+    paint();
+    if (find || pending) return;
+    pending = true;
+    try {
+      const response = await fetch(copy.index!, { mode: "same-origin", redirect: "error" });
+      if (!response.ok) throw Error();
+      const section =
+        location.pathname.includes("/development/") && !location.pathname.includes("/sdk/")
+          ? "development"
+          : "guide";
+      find = prepare(await response.json(), section);
+    } catch {
+      state = "error";
+    } finally {
+      pending = false;
+      if (dialog.open) paint();
+    }
+  }
+  trigger.addEventListener("click", openSearch);
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector("kbd")!.textContent = "⌘ K";
+  dialog.querySelector("button")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  input.addEventListener("input", (e) => {
+    if (!(e as InputEvent).isComposing) paint();
+  });
+  input.addEventListener("compositionend", paint);
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing || !results.childElementCount) return;
+    const n = results.childElementCount;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      select((selected + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      (results.children[selected] as HTMLAnchorElement)?.click();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.isComposing || e.altKey || dialog.open) return;
+    const target = e.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.matches("input,textarea,select"))
+    )
+      return;
+    if (
+      ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") ||
+      (!e.metaKey && !e.ctrlKey && e.key === "/")
+    ) {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+</script>

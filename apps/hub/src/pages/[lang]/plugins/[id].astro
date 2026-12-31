@@ -1,0 +1,78 @@
+---
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download, FileCode } from '@lucide/astro';
+import { langs, local, type Lang } from '@tunnelde/ui/links';
+import HubFrame from '../../../components/HubFrame.astro';
+import PluginIcon from '../../../components/PluginIcon.astro';
+import PluginFacts from '../../../components/PluginFacts.astro';
+import { description, manifestRevisions, originalName, pluginName, plugins, quickReadmes, translate, type Plugin } from '../../../lib/catalog';
+import { renderReadme } from '../../../lib/markdown.mjs';
+import { usage } from '../../../lib/usage';
+import '../../../styles/detail.css';
+
+export function getStaticPaths() {
+  return langs.flatMap((lang) => plugins.map((plugin) => ({ params: { lang, id: plugin.id }, props: { plugin } })));
+}
+const lang = Astro.params.lang as Lang;
+const { plugin } = Astro.props as { plugin: Plugin };
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const title = pluginName(plugin, lang);
+const summary = description(plugin, lang);
+const quick = plugin.id === 'quick-commands';
+const studio = plugin.id === 'studio-themes';
+const repo = 'https://github.com/' + plugin.repository;
+const revision = manifestRevisions[plugin.id];
+const readme = quick ? quickReadmes[lang] : plugin.readme;
+const readmeHtml = renderReadme(readme.replace(/^# [^\r\n]+\r?\n*/, ''), repo + '/blob/' + revision + '/README.md');
+const startingPoint = Object.hasOwn(usage, plugin.id) ? usage[plugin.id] : undefined;
+---
+<HubFrame {lang} {title} description={summary} path={'plugins/' + plugin.id}>
+  <div class="shell plugin-detail">
+    <a class="breadcrumb" href={local(lang, 'plugins')}><ArrowLeft size={16} aria-hidden="true"/>{t('All plugins', '全部插件')}</a>
+    <header class="detail-title">
+      <PluginIcon {plugin} large />
+      <div>
+        <h1>{title}</h1>
+        {originalName(plugin, lang) && <p class="plugin-original-name" lang="en">{plugin.name}</p>}
+        <p><span>{plugin.author}</span><span aria-hidden="true">·</span><code>v{plugin.version}</code></p>
+      </div>
+    </header>
+    <p class="detail-introduction" lang={plugin.chineseDescription === plugin.description ? 'en' : undefined}>{summary}</p>
+    <div class="hub-actions detail-actions">
+      <a href="#install" class="hub-button primary">{t('How to install', '安装方法')}<ArrowRight size={17} aria-hidden="true"/></a>
+      <a href={repo + '/tree/' + revision} class="hub-button"><FileCode size={17} aria-hidden="true"/>{t('GitHub source', 'GitHub 源码')}<ArrowUpRight size={15} aria-hidden="true"/></a>
+      {studio && <a href={local(lang, 'themes')} class="hub-text-link">{t('Preview palettes', '预览配色')}<ArrowRight size={16} aria-hidden="true"/></a>}
+    </div>
+    <div class="detail-columns">
+      <div class="detail-body">
+        <section class="detail-block" id="install" aria-labelledby="install-heading">
+          <h2 id="install-heading">{t('Install in Tunnelde', '在 Tunnelde 中安装')}</h2>
+          <ol class="installation-steps">
+            <li>{t('Open the Plugins sidebar in Tunnelde and go to Marketplace.', '打开 Tunnelde 的插件侧栏，进入「插件市场」。')}</li>
+            <li>{t('Search for the plugin by name or ID, then choose Install.', '按名称或 ID 搜索此插件，再选择「安装」。')}</li>
+            <li>{t('Review the requested permissions and any runtime prompt before starting the plugin.', '启动前，请查看插件申请的权限及运行时提示。')}</li>
+          </ol>
+          <p>{t('To install from an archive, download the release ZIP and choose it from Plugins → Install plugin.',
+            '如需从压缩包安装，请下载发布 ZIP，再从「插件 → 安装插件」中选中该文件。')}</p>
+          <a href={plugin.url} class="hub-text-link"><Download size={17} aria-hidden="true"/>{t('Download release ZIP', '下载发布 ZIP')}</a>
+        </section>
+        {startingPoint && <section class="detail-block" aria-labelledby="use-heading">
+          <h2 id="use-heading">{t('Get started', '开始使用')}</h2>
+          <p>{translate(lang, ...startingPoint)}</p>
+          {quick && <p>{t('When a target changes or closes before sending, the plugin cancels the write. Confirm the target and try again.',
+            '发送前若目标终端已切换或关闭，插件会取消写入。请确认目标后重试。')}</p>}
+        </section>}
+        <section class="detail-block" aria-labelledby="readme-heading">
+          <h2 id="readme-heading">{t('Publisher documentation', '发布者文档')}</h2>
+          <details class="readme" open={quick ? true : undefined}>
+            <summary>{quick
+              ? t('Quick Commands release guide', '快捷命令发布指南')
+              : t('Read the registry README', '查看注册表 README')}</summary>
+            {!quick && lang === 'zh-cn' && <p class="readme-note">下方保留注册表收录的原文，部分内容为英文。</p>}
+            <div class="readme-body" lang={!quick ? 'en' : undefined} set:html={readmeHtml}/>
+          </details>
+        </section>
+      </div>
+      <PluginFacts {lang} {plugin} releaseManifest={repo + '/blob/' + revision + '/tunnelde-plugin.json'}/>
+    </div>
+  </div>
+</HubFrame>

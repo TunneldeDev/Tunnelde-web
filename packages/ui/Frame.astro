@@ -1,0 +1,220 @@
+---
+import { Download, Menu, Moon, Sun, X, Languages } from '@lucide/astro';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/jetbrains-mono';
+import restoreTheme from './restore-theme.js?raw';
+import './base.css';
+import './navigation.css';
+import { alt, href, local, roots, type App, type Lang } from './links';
+import { isPublicOrigin } from './origins.mjs';
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  app: App;
+  path: string;
+  altPath?: string;
+  image?: string;
+  wide?: boolean;
+  noIndex?: boolean;
+}
+const { lang, title, description, app, path, altPath = path, image, wide, noIndex } = Astro.props;
+const zh = lang === 'zh-cn';
+const t = (z: string, e: string) => (zh ? z : e);
+const repository = 'https://github.com/TunneldeDev/Tunnelde';
+const nav = [
+  [t('功能', 'Features'), href('site', lang, 'features'), app === 'site' && path === 'features'],
+  [t('文档', 'Docs'), href('docs', lang), app === 'docs'],
+  [t('插件市场', 'Plugin Hub'), href('hub', lang), app === 'hub'],
+  [
+    t('版本记录', 'Releases'),
+    href('site', lang, 'releases'),
+    app === 'site' && path.startsWith('releases'),
+  ],
+] as const;
+const footer = [
+  [t('用户指南', 'User guide'), href('docs', lang, 'guide')],
+  [t('插件开发', 'Plugin SDK'), href('docs', lang, 'sdk')],
+  [t('社区', 'Community'), href('site', lang, 'community')],
+  [t('手记', 'Blog'), href('site', lang, 'blog')],
+  [t('安全', 'Security'), href('site', lang, 'security')],
+  [t('隐私', 'Privacy'), href('site', lang, 'privacy')],
+  ['GitHub', repository],
+];
+const canonical = href(app, lang, path);
+const pageTitle = title.includes('Tunnelde') ? title : title + ' · Tunnelde';
+const nextLocale = alt(lang);
+---
+
+<!doctype html>
+<html lang={t('zh-CN', 'en-US')} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#080f1b" />
+    <title>{pageTitle}</title>
+    {noIndex || !isPublicOrigin(roots[app]) ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang={lang} href={canonical} />
+        <link rel="alternate" hreflang={nextLocale} href={href(app, nextLocale, altPath)} />
+      </>
+    )}
+    <link rel="icon" href="/mark.png" />
+    <meta property="og:locale" content={t('zh_CN', 'en_US')} />
+    <meta property="og:locale:alternate" content={t('en_US', 'zh_CN')} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image || roots.site + '/media/poster.webp'} />
+    <script is:inline set:html={restoreTheme}></script>
+    <slot name="head" />
+  </head>
+  <body data-web-app={app} class:list={{ 'frame-wide': wide }}>
+    <a class="skip-nav" href="#td-main">
+      {t('跳到正文', 'Skip to content')}
+    </a>
+    <header class="td-header">
+      <div class="td-bar shell">
+        <a class="td-brand" href={href('site', lang)} aria-label={t('Tunnelde 首页', 'Tunnelde home')}>
+          <img src="/mark.png" alt="" width="34" height="34" />
+          Tunnelde
+        </a>
+        <nav id="td-links" aria-label={t('主导航', 'Primary navigation')}>
+          {nav.map(([name, url, on]) => (
+            <a href={url} aria-current={on ? 'page' : undefined}>
+              {name}
+            </a>
+          ))}
+          <a class="td-mobile-repo" href={href('site', lang, 'download')}>
+            {t('下载', 'Download')}
+          </a>
+          <a class="td-mobile-repo" href={repository}>
+            GitHub ↗
+          </a>
+        </nav>
+        <div class="td-actions">
+          <a href={repository} aria-label="GitHub" title="GitHub" class="td-git td-icon">
+            <svg width="21" height="21" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.08.55-.17.55-.38l-.01-1.49c-2.23.49-2.7-1.07-2.7-1.07-.37-.92-.9-1.17-.9-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.21-.35-1.02.08-2.12 0 0 .67-.21 2.2.82A7.7 7.7 0 0 1 8 3.74c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.43 1.1.16 1.91.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.54.74.54 1.49l-.01 2.31c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+          </a>
+          <a
+            href={local(nextLocale, altPath)}
+            id="td-lang"
+            hreflang={nextLocale}
+            class="td-icon"
+            title={t('English', '简体中文')}
+            aria-label={t('EN · English', '中 · 简体中文')}
+          >
+            <Languages size={18} />
+            <span>{t('EN', '中')}</span>
+          </a>
+          <button
+            id="td-theme"
+            type="button"
+            class="td-icon"
+            aria-label={t('浅色模式', 'Light mode')}
+            title={t('切换明暗主题', 'Switch theme')}
+          >
+            <Sun class="td-sun" size={19} />
+            <Moon class="td-moon" size={19} />
+          </button>
+          <a class="td-download" href={href('site', lang, 'download')}>
+            <Download size={16} />
+            {t('下载', 'Download')}
+          </a>
+          <button
+            id="td-menu"
+            aria-expanded="false"
+            aria-controls="td-links"
+            aria-label={t('导航菜单', 'Navigation menu')}
+            type="button"
+            class="td-icon"
+          >
+            <Menu size={22} />
+            <X size={22} />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="td-main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="td-footer">
+      <div class="shell">
+        <div class="td-brand">
+          <img src="/mark.png" width="27" height="27" alt="" />
+          Tunnelde
+        </div>
+        <nav aria-label={t('页脚', 'Footer')}>
+          {footer.map(([label, url]) => (
+            <a href={url}>{label}</a>
+          ))}
+        </nav>
+        <small>
+          <a href="https://github.com/TunneldeDev/Tunnelde-web">GPL-3.0-only</a> ·{' '}
+          <a href="/notices.txt">{t('许可', 'Notices')}</a>
+        </small>
+      </div>
+    </footer>
+    <script>
+      const container = document.documentElement;
+      const theme = document.querySelector<HTMLButtonElement>('#td-theme')!;
+      const reflect = () => {
+        const light = container.dataset.theme === 'light';
+        theme.setAttribute('aria-pressed', String(light));
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', light ? '#f7f9fd' : '#080f1b');
+      };
+      reflect();
+      theme.addEventListener('click', () => {
+        const next = container.dataset.theme === 'light' ? 'dark' : 'light';
+        container.dataset.theme = next;
+        try {
+          localStorage.setItem('tunnelde-theme', next);
+        } catch {}
+        reflect();
+      });
+      const menu = document.querySelector<HTMLButtonElement>('#td-menu')!;
+      const links = document.getElementById('td-links')!;
+      function setMenu(open: boolean) {
+        menu.setAttribute('aria-expanded', String(open));
+        links.classList.toggle('td-open', open);
+      }
+      menu.addEventListener('click', () => {
+        const open = menu.getAttribute('aria-expanded') !== 'true';
+        setMenu(open);
+        if (open) links.querySelector('a')?.focus();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && links.classList.contains('td-open')) {
+          setMenu(false);
+          menu.focus();
+        }
+      });
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target instanceof Node && !links.contains(e.target) && !menu.contains(e.target))
+          setMenu(false);
+      });
+      document.addEventListener('focusin', (e) => {
+        if (e.target instanceof Node && !links.contains(e.target) && !menu.contains(e.target))
+          setMenu(false);
+      });
+      matchMedia('(min-width: 881px)').addEventListener('change', () => setMenu(false));
+      const langLink = document.querySelector<HTMLAnchorElement>('#td-lang')!;
+      const langPath = langLink.pathname;
+      langLink.addEventListener('click', () => {
+        langLink.href = langPath + location.search + location.hash;
+      });
+      try {
+        localStorage.setItem('tunnelde-language', container.lang.toLowerCase());
+      } catch {}
+    </script>
+  </body>
+</html>

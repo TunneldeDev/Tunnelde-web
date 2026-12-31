@@ -1,0 +1,26 @@
+---
+import { ArrowUpRight, FolderSync, Palette, Sparkles, Terminal } from '@lucide/astro';
+import { local, type Lang } from '@tunnelde/ui/links';
+import { categories, categoryName, translate, type Category } from '../lib/catalog';
+const { lang } = Astro.props as { lang: Lang };
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const categoryDetails = {
+  workflow: { Icon: Terminal, tone: 'amber', note: t('Commands and editor tools', '快捷命令和编辑器工具') },
+  files: { Icon: FolderSync, tone: 'cyan', note: t('Mounts and file previews', '文件挂载与预览') },
+  appearance: { Icon: Palette, tone: 'lilac', note: t('Themes and icon packs', '主题与图标包') },
+  assistants: { Icon: Sparkles, tone: 'mint', note: t('Chat and integrations', '聊天助手与集成') },
+};
+---
+<ul class="category-grid">
+  {(Object.keys(categories) as Category[]).map((category) => {
+    const { Icon, tone, note } = categoryDetails[category];
+    return (
+      <li><a href={local(lang, 'plugins') + '?category=' + category}>
+        <Icon class="category-icon" data-tone={tone} size={22} aria-hidden="true"/>
+        <strong>{categoryName(category, lang)}</strong>
+        <small>{note}</small>
+        <ArrowUpRight class="category-arrow" size={16} aria-hidden="true" />
+      </a></li>
+    );
+  })}
+</ul>

@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { filenames, collect, release } from './releases.mjs';
+import { origins, isPublicOrigin } from '../packages/ui/origins.mjs';
+
+function fake(tag = 'v1.2.3') {
+  const base = 'https://github.com/TunneldeDev/Tunnelde/releases';
+  const assets = Object.values(filenames).map((suffix) => {
+    const name = 'Tunnelde_' + tag.slice(1) + '_' + suffix;
+    return {
+      name,
+      state: 'uploaded',
+      size: 15,
+      browser_download_url: base + '/download/' + tag + '/' + name,
+    };
+  });
+  return {
+    tag_name: tag,
+    html_url: base + '/tag/' + tag,
+    draft: false,
+    prerelease: tag.includes('-'),
+    assets,
+    published_at: '2026-07-01T00:00:00Z',
+  };
+}
+
+test('separates stable from public beta, skips drafts and sorts tags by SemVer', () => {
+  const latest = fake();
+  const draft = { ...fake('v10.0.0-beta.1'), draft: true };
+  const result = collect(latest, [
+    fake('v1.3.0-beta.2'),
+    draft,
+    fake('v1.3.0-beta.10'),
+    latest,
+    fake('v1.2.3-beta.2'),
+  ]);
+  assert.equal(result.stable.tag, latest.tag_name);
+  assert.equal(result.beta.tag, 'v1.3.0-beta.10');
+  assert.equal(result.history.length, 4);
+  assert.equal(collect(latest, [fake('v1.2.3-beta.10')]).beta, null);
+  assert.equal(release({ ...latest, prerelease: true }), null);
+  assert.equal(release(fake('v1.3.0-nightly.1')), null);
+  assert.equal(release({ ...latest, html_url: 'https://example.org' }), null);
+});
+test('invalid asset sources, incomplete packages and mismatched tags stop a refresh', () => {
+  const row = fake();
+  row.assets[0].browser_download_url = 'https://example.com/';
+  assert.throws(() => release(row), /metadata/);
+  row.assets.shift();
+  assert.throws(() => collect(row, [row]), /installers/);
+  const prerelease = fake('v1.4.0-beta.1');
+  prerelease.assets.pop();
+  assert.throws(() => collect(fake(), [prerelease]), /incomplete/);
+});
+test('a stable release remains addressable through long beta cycles', () => {
+  const record = collect(
+    fake(),
+    Array.from({ length: 40 }, (_, i) => fake('v1.3.0-beta.' + i)),
+  );
+  assert.ok(record.history.some((item) => item.tag === record.stable.tag));
+});
+test('configured deployment origins must be HTTPS or local', () => {
+  assert.equal(origins({}).hub, 'http://127.0.0.1:4323');
+  assert.equal(
+    origins({
+      PUBLIC_SITE_ORIGIN: 'https://example.com/',
+      PUBLIC_DOCS_ORIGIN: 'https://docs.example.com/',
+      PUBLIC_HUB_ORIGIN: 'https://hub.example.com/',
+    }).site,
+    'https://example.com',
+  );
+  assert.throws(() => origins({ PUBLIC_SITE_ORIGIN: 'https://example.com/' }));
+  const loopback = origins({
+    PUBLIC_SITE_ORIGIN: 'https://127.0.0.1/',
+    PUBLIC_DOCS_ORIGIN: 'https://127.0.0.1:4322/',
+    PUBLIC_HUB_ORIGIN: 'https://127.0.0.1:4323/',
+  });
+  assert.equal(isPublicOrigin(loopback.site), false);
+  for (const input of [
+    'http://external.com',
+    'https://user@example.org',
+    'https://example.com/hidden',
+    'javascript:alert(1)',
+  ])
+    assert.throws(() => origins({ PUBLIC_DOCS_ORIGIN: input }));
+});

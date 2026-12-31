@@ -1,0 +1,10 @@
+---
+import Root from '@tunnelde/ui/Root.astro';
+import { history } from '../lib/site';
+import {infoRoutes} from '../lib/info';
+export function getStaticPaths(){
+ const paths=[...infoRoutes, 'download','download/beta','features','releases',...history.map(row=>'releases/'+row.tag)];
+ return paths.map(alias=>({params:{alias}}));
+}
+---
+<Root path={Astro.params.alias}/>

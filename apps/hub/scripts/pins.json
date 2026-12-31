@@ -1,0 +1,66 @@
+{
+  "revision": "83bf8dfdf386d4948d68e894a9135941d96e32fa",
+  "registry": "13ca2d68c9d19e990f945d77b63ad7a9a4cdf881c0cf4d6e042d63aa865adc00",
+  "manifests": {
+    "application-icons": {
+      "commit": "d3336421500e18a84733fa4918971a7a71f40122",
+      "sha256": "b9861ebc6ca71c9353fc210ab607f429ab0d9fdd11753e37b8c2a3e04b1d493e"
+    },
+    "file-icons": {
+      "commit": "ffa501dbdb7095066528acbdd6ddc421bd210da6",
+      "sha256": "7a0bc3e597fb343a28c03574f5db7cb8913cc59e4b8391128a93d94443913387"
+    },
+    "file-previews": {
+      "commit": "248eeb9877b7c6deff61ea7694aee996edb863f8",
+      "sha256": "e913f23eb62e8522d17dc6390ad21b8f0eb0079044d1c8a738c6a155140d14f3"
+    },
+    "prettier": {
+      "commit": "9950c0098388ea55db4f7fefb73bbeeed06b7d7d",
+      "sha256": "05e8ff341cba10d35bc79f05431a3b5f7ff930625ebb548d00480d6742e0bc4f"
+    },
+    "quick-commands": {
+      "commit": "a028938b4799dd43e25140dbb894dc3e94f3f1bf",
+      "sha256": "05cf3ce919541aa87433bb5dbee5680ddd563d5b8095baab280df2c4b2628da1"
+    },
+    "sshfs": {
+      "commit": "c6e398d9e33870a7d8baafbb1dfa7b7e5bf19580",
+      "sha256": "495824eb8b7303e5d2c2db855359e06d3ea9dbb57ab7cceb7dba870f546476bc"
+    },
+    "sshfs-lite": {
+      "commit": "daa98d261bee7a84954bf33241feaabc687cc0dc",
+      "sha256": "58d3cfa9577cfc5bc9fd547b8df2f84bc3f6fe8b6413dbbd795a76b0e17748d1"
+    },
+    "studio-themes": {
+      "commit": "ecf0d445a1f8fceb31c03199c54e581ad9b4b117",
+      "sha256": "9611fab626ee24a1c7c35a71b0dddc52f2be329359cd723ab13f0feba5aa2225"
+    },
+    "syntax-highlighting": {
+      "commit": "d2e014eb1625f29283b4834c5c361c5ea38ca146",
+      "sha256": "52d996297d7f5af0ed7847f5b565d14eb58f3dc68b20c524c1695e7cb32e14e0"
+    },
+    "tunnelde-ai": {
+      "commit": "d0020d19ce1e120613403d2a600f8061afda3299",
+      "sha256": "af74db566c5fa852ed0ae66fa965846cec71bc6cd886a000d6ded7dd72224b93"
+    },
+    "tunnelde-claude-code": {
+      "commit": "522011576e6fa165034e6436cdcf4d5089fe16f3",
+      "sha256": "ccbf4a8e33e5f3e83a530428fd4b964dd9dab9ea1c13069267bc8fcc7b3a33a4"
+    },
+    "tunnelde-codex": {
+      "commit": "8cfbad6a3c790d9351abdd41eba6dc96c66cd185",
+      "sha256": "6c50555ac007fab367b142619a9d63921a834d73b9628b0c9afbbb7b039afb9e"
+    },
+    "tunnelde-mcp": {
+      "commit": "091445f19ea3f1bf59205280087cfb2bfa044713",
+      "sha256": "97118bba2f936f8f250322aeaa04e0909f7ef1a0bf65e1402f12fb463805cc07"
+    },
+    "tunnelde-pi": {
+      "commit": "b530fddb574f5f47df47ff8c27e123c038304401",
+      "sha256": "601ba1cd2e27a8fdc0708fc06eb9c107846290f662d50105fbc8fe4e06a6f9e7"
+    }
+  },
+  "quickReadmes": {
+    "en-us": "faca7bece5517ce883bbb8bafad198aedef9390c4e97d0b4361278fc1396b96d",
+    "zh-cn": "eb5391fe7b5d900b13da73fead7d8cff4e032ecde67c144b70b58c0c461f7fab"
+  }
+}

@@ -1,0 +1,9 @@
+---
+import Root from '@tunnelde/ui/Root.astro';
+import { allPages } from '../lib/library';
+export function getStaticPaths(){
+ const paths=[...new Set(allPages.map(page=>page.path).filter(Boolean))];
+ return paths.map(alias=>({params:{alias}}));
+}
+---
+<Root path={Astro.params.alias}/>

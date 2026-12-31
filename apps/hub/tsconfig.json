@@ -1,0 +1,19 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [
+    ".astro/types.d.ts",
+    "**/*",
+    "../../packages/ui/**/*"
+  ],
+  "exclude": [
+    "dist",
+    ".data"
+  ],
+  "compilerOptions": {
+    "types": [
+      "node",
+      "astro/client"
+    ],
+    "allowImportingTsExtensions": true
+  }
+}

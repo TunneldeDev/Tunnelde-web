@@ -1,0 +1,125 @@
+---
+import { BookOpen, Braces, Check, ChevronDown, Layers, Menu, Search, Terminal } from '@lucide/astro';
+import type { Page } from '../lib/markdown.ts';
+import { navigation, switchUrl, translate } from '../lib/navigation.ts';
+import { pages, tags } from '../lib/library.ts';
+interface Props {
+  page: Page;
+  nav: ReturnType<typeof navigation>;
+}
+const { page, nav } = Astro.props;
+const t = translate(page.lang);
+const channels = { stable: t('稳定版', 'Stable'), beta: t('测试版', 'Beta'), sdk: 'SDK' };
+const chapters = [
+  { name: 'guide', title: t('用户指南', 'User guide'), url: nav.guide, Icon: BookOpen },
+  { name: 'development', title: t('开发文档', 'Development'), url: nav.dev, Icon: Terminal },
+  { name: 'sdk', title: t('插件 SDK', 'Plugin SDK'), url: nav.sdk, Icon: Braces },
+];
+---
+
+<aside class="doc-sidebar" aria-label={t('文档导航', 'Documentation navigation')}>
+  <div class="doc-controls">
+    <button type="button" id="doc-menu" aria-expanded="false" aria-controls="doc-tree">
+      <Menu size={18} />
+      {t('目录', 'Menu')}
+    </button>
+    <button type="button" id="doc-search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+      <Search size={17} />
+      <span>{t('搜索文档', 'Search docs')}</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+    <details class="doc-version">
+      <summary title={t('切换文档版本', 'Switch documentation version')}>
+        <Layers size={16} />
+        <span>{channels[page.channel]}</span>
+        <code>{page.tag}</code>
+        <ChevronDown size={15} />
+      </summary>
+      <div>
+        {[...tags.entries()].map(([channel, tag]) => (
+          <a
+            href={switchUrl(page, channel, pages)}
+            aria-current={channel === page.channel ? 'true' : undefined}
+          >
+            {channels[channel]} <code>{tag}</code>
+            {page.channel === channel && <Check size={15} />}
+          </a>
+        ))}
+      </div>
+    </details>
+  </div>
+  <nav id="doc-tree" aria-label={t('文档目录', 'Documentation contents')}>
+    <div class="doc-sections">
+      {chapters.map(({ name, title, url, Icon }) => (
+        <a href={url} aria-current={name === nav.active ? 'location' : undefined}>
+          <Icon size={17} />
+          {title}
+        </a>
+      ))}
+    </div>
+    {nav.groups.map(({ label, items }, i) => (
+      <details open={nav.active === 'guide' || i === 0 || items.some((d) => d.url === page.url)}>
+        <summary>
+          {label}
+          <ChevronDown size={15} />
+        </summary>
+        {items.map((doc) => (
+          <a href={doc.url} aria-current={doc.url === page.url ? 'page' : undefined}>
+            <span lang={doc.englishOnly ? 'en' : undefined}>{doc.title}</span>
+          </a>
+        ))}
+      </details>
+    ))}
+  </nav>
+</aside>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#doc-menu')!;
+  const tree = document.querySelector<HTMLElement>('#doc-tree')!;
+  const version = document.querySelector<HTMLDetailsElement>('.doc-version')!;
+  const narrow = matchMedia('(max-width: 880px)');
+  const selected = tree.querySelector<HTMLElement>('[aria-current=page]')!;
+  function reveal() {
+    const box = tree.getBoundingClientRect();
+    const link = selected.getBoundingClientRect();
+    if (link.bottom > box.bottom || link.top < box.top)
+      tree.scrollTop += link.top - box.top - box.height / 3;
+  }
+  function menu(open: boolean) {
+    button.setAttribute('aria-expanded', String(open));
+    tree.classList.toggle('expanded', open);
+    if (open) {
+      version.open = false;
+      reveal();
+      selected.focus({ preventScroll: true });
+    }
+  }
+  button.addEventListener('click', () => menu(!tree.classList.contains('expanded')));
+  version.addEventListener('toggle', () => {
+    if (version.open) menu(false);
+  });
+  function dismiss(event: Event) {
+    const node = event.target;
+    if (!(node instanceof Node)) return;
+    if (!version.contains(node)) version.open = false;
+    if (!button.contains(node) && !tree.contains(node)) menu(false);
+  }
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('focusin', dismiss);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (version.open) {
+      version.open = false;
+      version.querySelector('summary')?.focus();
+    }
+    if (tree.classList.contains('expanded')) {
+      menu(false);
+      button.focus();
+    }
+  });
+  narrow.addEventListener('change', () => {
+    menu(false);
+    if (!narrow.matches) reveal();
+  });
+  if (!narrow.matches) reveal();
+</script>

@@ -1,0 +1,94 @@
+---
+import { ArrowUpRight, ArrowRight, Laptop, LockKeyhole, Server } from "@lucide/astro";
+import { local, href } from "@tunnelde/ui/links";
+import { pages } from "../lib/library.ts";
+import type { Page } from "../lib/markdown.ts";
+import { route } from "../lib/routes.ts";
+import { translate } from "../lib/navigation.ts";
+interface Props {
+  page: Page;
+}
+const { page } = Astro.props;
+const { lang, channel } = page;
+const t = translate(lang);
+const guide = (slug: string) => local(lang, route(channel, "guide/" + slug));
+---
+
+<p class="doc-lead">
+  {
+    t(
+      "用 Tunnelde 内置终端登录 SSH 主机，再用文件管理器浏览和传输文件。",
+      "Sign in to an SSH host from Tunnelde’s built-in terminal, then browse and transfer files.",
+    )
+  }
+</p>
+<div class="doc-schematic" aria-hidden="true">
+  <span><Laptop size={30} stroke-width={1.55} />Tunnelde</span>
+  <div><span><LockKeyhole size={14} /> SSH</span></div>
+  <span><Server size={29} stroke-width={1.55} />{t("远程主机", "Remote host")}</span>
+</div>
+<div class="doc-prose quick">
+  <h2 id="connect"><a href="#connect">{t("连接 SSH 主机", "Connect to an SSH host")}</a></h2>
+  <p>
+    {t("开始前，请准备好主机地址和登录凭据。", "Have your host address and sign-in credentials ready. ")}
+    <a href={href("site", lang, "download")}
+      >{t("下载 Tunnelde", "Download Tunnelde")} <ArrowUpRight size={15} /></a
+    >
+  </p>
+  <ol>
+    <li>
+      <strong>{t("打开连接方式", "Open Connection methods")}</strong>
+      <p>
+        {
+          t(
+            "在欢迎页选择「连接方式」，或按 ",
+            "From Welcome, select Connection methods. You can also press ",
+          )
+        }<kbd>F1</kbd>{t(" 打开命令面板，搜索「连接方式」。", " to find it in the command palette.")}
+      </p>
+    </li>
+    <li>
+      <strong>{t("选择 SSH 主机", "Choose an SSH host")}</strong>
+      <p>
+        {
+          t(
+            "选择 SSH，然后选中已保存的主机。如果是第一次连接，请选择「新建主机」，填写主机信息。",
+            "Choose SSH and select a saved host. For your first connection, choose New host and enter the host details.",
+          )
+        }
+      </p>
+    </li>
+    <li>
+      <strong>{t("核对主机密钥并登录", "Verify the host key and sign in")}</strong>
+      <p>
+        {
+          t(
+            "点击「连接」。请先向管理员核对主机密钥指纹，确认一致后再按提示登录。",
+            "Select Connect. Check the host key fingerprint with your administrator before accepting it, then follow the sign-in prompts.",
+          )
+        }
+      </p>
+    </li>
+  </ol>
+  <h2 id="explore"><a href="#explore">{t("接下来做什么", "Where to go next")}</a></h2>
+  <div class="doc-topics">
+    {
+      [
+        [
+          "connection-methods",
+          t("了解 RDP、VNC、TELNET 和串口连接", "Explore RDP, VNC, TELNET and serial connections"),
+        ],
+        ["terminal", t("使用终端快捷键和剪贴板", "Use the terminal keyboard and clipboard")],
+        ["files", t("浏览和管理远程文件", "Browse and manage remote files")],
+        ["troubleshooting", t("排查连接问题", "Troubleshoot a connection")],
+      ]
+        .filter(([slug]) => pages.has(guide(slug)))
+        .map(([slug, label]) => (
+          <a href={guide(slug)}>
+            {label}
+            <ArrowRight size={16} />
+          </a>
+        ))
+    }
+  </div>
+</div>

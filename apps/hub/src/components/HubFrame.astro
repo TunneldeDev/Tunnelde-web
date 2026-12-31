@@ -1,0 +1,43 @@
+---
+import Frame from '@tunnelde/ui/Frame.astro';
+import { local, type Lang } from '@tunnelde/ui/links';
+import { ArrowUpRight, Boxes } from '@lucide/astro';
+import { hubRevision, registryUrl, translate } from '../lib/catalog';
+import '../styles/hub.css';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  path: string;
+}
+const { lang, title, description, path } = Astro.props;
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const nav = [
+  { path: '', label: t('Overview', '概览') },
+  { path: 'plugins', label: t('Plugins', '插件') },
+  { path: 'themes', label: t('Themes', '主题') },
+  { path: 'publish', label: t('Publish', '发布指南') },
+];
+---
+<Frame app="hub" {lang} {title} {description} {path}>
+  <div class="hub">
+    <div class="hub-nav">
+      <div class="shell hub-nav-inner">
+        <a class="hub-brand" href={local(lang)}><Boxes size={18} aria-hidden="true"/> Hub</a>
+        <nav aria-label={t('Hub navigation', '插件市场导航')}>
+          {nav.map((item) => (
+            <a href={local(lang, item.path)}
+              aria-current={path === item.path ? 'page' :
+                item.path && path.startsWith(item.path + '/') ? 'location' : undefined}>{item.label}</a>
+          ))}
+        </nav>
+      </div>
+    </div>
+    <slot />
+    <div class="shell hub-provenance">
+      <a href={registryUrl}>{t('Hub registry', 'Hub 注册表')} <code>{hubRevision.slice(0, 7)}</code> <ArrowUpRight size={15} aria-hidden="true"/></a>
+      <span>{t('Packages are distributed by their publishers.', '插件包由各发布者独立分发。')}</span>
+    </div>
+  </div>
+</Frame>

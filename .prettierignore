@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.astro
+**/.data
+**/.tmp
+**/public
+packages/content/
+pnpm-lock.yaml
+LICENSES/
