@@ -2,7 +2,7 @@
 # requires-python = ">=3.11,<3.12"
 # dependencies = ["bpy==4.5.3", "numpy==1.26.4", "pillow==13.0.0"]
 # ///
-"""Optional offline renderer for the four illustrations shipped with the sites."""
+"""Optional offline renderer for the illustrations shipped with the sites."""
 
 from argparse import ArgumentParser
 from math import cos, pi, radians, sin
@@ -20,6 +20,8 @@ media = root / "apps/site/public/media"
 out = root / ".tmp/artwork"
 out.mkdir(parents=True, exist_ok=True)
 sizes = {"hero": (2400, 96), "download": (1360, 64), "laptop": (768, 24), "server": (768, 24)}
+scenes = ("laptop", "server", "folder", "desktop", "relay", "dock")
+sizes.update({s: (960, 32) for s in scenes[2:]})
 parser = ArgumentParser(description=__doc__)
 parser.add_argument("model", choices=sizes)
 parser.add_argument(
@@ -39,7 +41,7 @@ if model == "hero":
                 parser.error(f"Expected a {side} px square with alpha in {file}")
 
 W, samples = sizes[model]
-H = W if model in ("laptop", "server") else W * 3 // 4
+H = W if model in scenes else W * 3 // 4
 rendered = out / (model + ".png")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -280,6 +282,10 @@ def download():
     for i in range(9):
         x = 0.48 + 0.13 * i
         path("Slot", [(x, -2.19, 0.75), (x + 0.042, -2.19, 0.88)], 0.016, black)
+    if model == "dock":
+        for i, r in enumerate([0.88, 1.12, 1.22]):
+            path("Induction", [(x, y, 1.82) for x, y in circle(0, 0, r)], 0.035 if i == 0 else 0.014, [aqua, edge, cobalt][i], True)
+        return
     pts = [
         (-0.39, 5.56),
         (0.39, 5.56),
@@ -301,6 +307,57 @@ def download():
             True,
         )
     light("Interior", 42, (0.04, 0.66, 1), 2.2, (0, 0, 3.3), (0, 0, 1.8), 0.4)
+
+
+def folder():
+    mint = material("Beryl", (0.015, 0.58, 0.49), 0.14, 0.3, 0.59, (0.003, 0.3, 0.29), 0.3)
+    back = rounded(-2.48, 0, 2.48, 3.65, 0.35)
+    back = back[:34] + arc(0.6, 4.02, 0.37, 270, 226) + arc(-0.4, 3.92, 0.5, 46, 90)
+    back += arc(-2.08, 4.02, 0.40, 90, 180)
+    extrude("Binder", back, 0.4, 0.38, mint, 0.08)
+    for i, m in enumerate([edge, ice, white]):
+        sheet = extrude("Document", rounded(-2.23, 0.26, 2.23, 3.48 + i * 0.39, 0.21), 0, 0.15, m, 0.055)
+        sheet.rotation_euler[0] = radians(i * 6)
+        sheet.rotation_euler[1] = radians((i - 1) * 7)
+    front = rounded(-2.53, 0, 2.53, 3.24, 0.34)
+    flap = extrude("Cover", front, -0.64, 0.36, mint, 0.074)
+    rim = path("Flange", [(x, -0.65, z) for x, z in rounded(-2.4, 0.12, 2.4, 3.11, 0.23)], 0.023, teal, True)
+    arrow = [(-0.22, 0.72), (0.22, 0.72), (0.22, 1.75), (0.92, 1.75), (0, 2.63), (-0.92, 1.75), (-0.22, 1.75)]
+    label = extrude("Upload", arrow, -0.82, 0.22, white, 0.058)
+    for obj in [flap, rim, label]:
+        obj.rotation_euler[0] = radians(16)
+
+
+def desktop():
+    plum = material("Amethyst", (0.19, 0.075, 0.55), 0.17, 0.46, 0.17)
+    pearl = material("Pearl", (0.97, 0.76, 0.5), 0.21, 0, 0, (1, 0.59, 0.23), 2)
+    tile("Foot", 0, 0.24, 1.66, 0.83, -0.23, 0.21, 0.31, ice, 0.066)
+    extrude("Stand", rounded(-0.58, -0.1, 0.58, 1.33, 0.15), 0.01, 0.42, anodized, 0.058)
+    for y, x, z, m in [(0, 2.98, 2.01, plum), (-0.12, 2.93, 1.96, ice), (-0.21, 2.88, 1.91, midnight)]:
+        extrude("Display", rounded(-x, 2.79 - z, x, 2.79 + z, 0.35), y, 0.27, m, 0.065)
+    extrude("Sun", circle(0.94, 3.38, 0.63), -0.29, 0.09, pearl, 0.024)
+    for n, m in enumerate([violet, plum, cobalt, sapphire, midnight]):
+        ridge = [(-2.68, 1.18), (2.68, 1.18)]
+        for i in range(65):
+            x = 2.68 - 5.36 * i / 64
+            z = 3.1 - n * 0.31 + 0.35 * sin(x * 1.45 + n * 1.55) + 0.16 * cos(x * 2.64 - n)
+            ridge.append((x, z))
+        extrude("Dusk", ridge, -0.32 - 0.062 * n, 0.074, m, 0.018)
+    path("Bezel", [(x, -0.29, z) for x, z in rounded(-2.72, 1.14, 2.72, 4.53, 0.22)], 0.028, edge, True)
+    light("Sunset", 32, (1, 0.16, 0.54), 2, (0.83, -0.91, 3.57), (0.85, 0, 3.15))
+
+
+def relay():
+    coral = material("Copper", (1, 0.32, 0.08), 0.17, 0.59, 0, (1, 0.17, 0.02), 0.58)
+    amber = material("Amber", (1, 0.63, 0.21), 0.14, 0.2, 0, (1, 0.49, 0.1), 1.52)
+    for x in [-1.22, 1.22]:
+        for i, m in enumerate([anodized, frost, edge]):
+            path("Gate", [(x, y, z) for y, z in circle(0, 2, 2.05 - i * 0.158, 96)], [0.19, 0.108, 0.032][i], m, True)
+    for side, m, cap in [(1, coral, amber), (-1, sapphire, aqua)]:
+        arrow = [(-2.85, -0.31), (1.36, -0.31), (1.36, -0.87), (2.93, 0), (1.36, 0.87), (1.36, 0.31), (-2.85, 0.31)]
+        points = [(x * side, z + 2 + 0.85 * side) for x, z in arrow]
+        extrude("Shank", points, -0.31, 0.72, m, 0.096)
+        extrude("Polish", points, -0.42, 0.19, cap, 0.07)
 
 
 def shell(r):
@@ -451,11 +508,17 @@ def export_hero(core):
         )
         if width == 1120:
             frame.save(media / "tunnel-1120.webp", quality=87, method=6, alpha_quality=84)
+    # Keep the same framing on the mesh as on the offline render.
+    with Image.open(source) as mark:
+        mark.convert("RGBA").resize((896, 896), Image.Resampling.LANCZOS).save(
+            media / "emblem.webp", quality=92, method=6
+        )
     for app in ["site", "docs", "hub"]:
         copyfile(brand / "128x128.png", root / "apps" / app / "public/mark.png")
 
 
-{"hero": hero, "laptop": laptop, "server": server, "download": download}[model]()
+draw = (hero, download, laptop, server, folder, desktop, relay)
+{**{f.__name__: f for f in draw}, "dock": download}[model]()
 # Faceted studio and rim lighting.
 light("Key", 515, (0.82, 0.95, 1), 6, (-4, -5, 9), (0, 0, 2), 4.5)
 light("Flag", 530, (0.16, 0.44, 1), 5.0, (-6, -2, 2), (0, 0, 1), 0.52)
@@ -473,6 +536,11 @@ if model == "hero":
 elif model == "download":
     point(cam, (10, -16, 11.8), (0, 0, 2.24))
     cam.data.ortho_scale = 9.68
+elif model in ("relay", "folder", "desktop", "dock"):
+    x, z, h, scale = {"folder": (-8, 8, 2.05, 7.1), "desktop": (8, 7, 2.33, 7.12),
+                       "relay": (-9, 10, 2, 6.84), "dock": (10, 14, 0.92, 6.95)}[model]
+    point(cam, (x, -17, z), (0, 0, h))
+    cam.data.ortho_scale = scale
 else:
     point(cam, (-9 if model == "laptop" else 9, -17, 11), (0, 0, 1.9 if model == "laptop" else 1.55))
     cam.data.ortho_scale = 7.5 if model == "laptop" else 7.95
@@ -488,7 +556,17 @@ else:
         core = core.crop(((W - H) // 2, 0, (W + H) // 2, H))
         path_out = media / "download.webp"
         side = 460
-    else:
+    elif model in ("laptop", "server"):
         path_out = root / "apps/docs/public" / (model + ".webp")
         side = 256
-    core.resize((side, side), Image.Resampling.LANCZOS).save(path_out, quality=94, method=6)
+    if model in ("download", "laptop", "server"):
+        core.resize((side, side), Image.Resampling.LANCZOS).save(path_out, quality=94, method=6)
+    if model in scenes:
+        side = 512 if model in ("laptop", "server", "dock") else 352
+        full = core.resize((side, side), Image.Resampling.LANCZOS)
+        full.save(media / f"{model}.webp", quality=88, alpha_quality=89, method=6)
+        for width in [256 if side == 512 else 192, side]:
+            frame = core.resize((width, width), Image.Resampling.LANCZOS)
+            frame.save(
+                media / f"{model}-{width}.avif", quality=60, speed=5, subsampling="4:4:4", max_threads=4
+            )

@@ -3,14 +3,11 @@ import {
   ArrowDown,
   ArrowUpRight,
   ArrowRight,
-  ArrowRightLeft,
   ChevronRight,
   Download,
   FileCodeCorner,
-  Files,
   GitBranch,
   Image,
-  Monitor,
   Play,
   Puzzle,
   SquareTerminal,
@@ -18,13 +15,24 @@ import {
 import Frame from '@tunnelde/ui/Frame.astro';
 import { href, langs, local, type Lang } from '@tunnelde/ui/links';
 import PaletteStudio from '@tunnelde/ui/PaletteStudio.astro';
+import Device from '../../components/Device.astro';
 import Film from '../../components/Film.astro';
 import Tunnel from '../../components/Tunnel.astro';
+import PortRoute from '../../components/PortRoute.astro';
+import PluginDemo from '../../components/PluginDemo.astro';
 import Workbench from '../../components/Workbench.astro';
-import { description, pluginName, showcasePlugins, themes } from '../../../../hub/src/lib/catalog';
+import {
+  description,
+  pluginName,
+  plugins as catalog,
+  showcasePlugins,
+  themes,
+} from '../../../../hub/src/lib/catalog';
 import { stable, choose, chapters } from '../../lib/site';
 import '../../styles/site.css';
 import '../../styles/home.css';
+import '../../styles/continuity.css';
+import '../../styles/extensions.css';
 import '../../styles/motion.css';
 
 export function getStaticPaths() {
@@ -67,11 +75,18 @@ const plugins = showcasePlugins(cards.map(([, id]) => id)).map((plugin) => {
   };
 });
 const clips = [
-  [SquareTerminal, 'SSH', 16],
-  [Files, 'SFTP', 21],
-  [Monitor, 'RDP', 12],
-  [ArrowRightLeft, t('端口转发', 'Port forwarding'), 40],
+  ['laptop', 'SSH', 16],
+  ['folder', 'SFTP', 21],
+  ['desktop', 'RDP', 12],
+  ['relay', t('端口转发', 'Port forwarding'), 40],
 ] as const;
+const scenes = [
+  ['overview', 'Tunnelde'],
+  ['forwarding', t('端口转发', 'Port forwarding')],
+  ['workbench', t('工作台演示', 'Workbench walkthrough')],
+  ['extensions', t('插件市场', 'Plugin Hub')],
+  ['start', t('开始使用', 'Get started')],
+];
 ---
 
 <Frame
@@ -85,17 +100,26 @@ const clips = [
   )}
 >
   <div class="home-story">
-    <section class="landing" aria-labelledby="main-title">
-      <div class="landing-in shell">
+    <svg class="flight-trail" fill="none" aria-hidden="true">
+      <path stroke-width="15" stroke-opacity=".075" />
+      <path stroke-width="5" stroke-opacity=".17" />
+      <path stroke-width="1.6" stroke-opacity=".72" />
+    </svg>
+    <nav class="scene-nav" aria-label={t('探索', 'Explore')}>
+      {scenes.map(([id, title]) => (
+        <a href={'#' + id} aria-label={title}>
+          <span>{title}</span>
+        </a>
+      ))}
+    </nav>
+    <section class="landing" id="overview" aria-labelledby="main-title">
+      <div class="landing-in">
+        <div class="orbit-field" aria-hidden="true">
+          <div class="sky-grid"></div>
+          <canvas></canvas>
+        </div>
+        <Tunnel />
         <div class="intro">
-          <a class="latest" href={local(lang, 'releases/' + stable.tag)}>
-            <span>
-              <GitBranch size={14} />
-              {stable.tag}
-            </span>
-            {t('查看新版变化', 'What’s new')}
-            <ChevronRight size={15} />
-          </a>
           <h1 id="main-title">
             Tunnelde<span aria-hidden="true"></span>
           </h1>
@@ -112,22 +136,9 @@ const clips = [
               <span>1:30</span>
             </a>
           </div>
-          <p class="platforms">
-            Windows <i>·</i> macOS <i>·</i> Linux <em></em>
-            {t('免费开源', 'Free & open source')}
-          </p>
         </div>
-        <Tunnel />
-      </div>
-      <div class="landing-foot shell">
-        <a href="#workbench" class="scroll-cue">
-          <i>
-            <ArrowDown size={17} />
-          </i>
-          {t('探索工作台', 'Explore the workbench')}
-        </a>
         <div class="clip-strip" role="group" aria-label={t('视频章节', 'Film chapters')}>
-          {clips.map(([Icon, label, time]) => {
+          {clips.map(([model, label, time]) => {
             const [, zh, en] = chapters.find(([start]) => start === time)!;
             return (
               <a
@@ -136,60 +147,139 @@ const clips = [
                 aria-haspopup="dialog"
                 aria-label={label + ' · ' + t('观看演示', 'Watch demo') + ' · ' + t(zh, en)}
               >
-                <Icon size={17} />
-                {label}
+                <div class="satellite">
+                  <Device {model} eager />
+                </div>
                 <span>
-                  <Play size={12} fill="currentColor" />
+                  <Play size={11} fill="currentColor" />
+                  {label}
                 </span>
               </a>
             );
           })}
         </div>
       </div>
-    </section>
-    <Workbench {lang} />
-  </div>
-
-  <section class="home-plugins shell" id="extensions">
-    <div class="section-row">
-      <h2>{t('为工作台装上顺手的工具', 'Make it your own')}</h2>
-      <a class="more" href={href('hub', lang)}>
-        {t('浏览插件市场', 'Explore the Plugin Hub')}
-        <ArrowRight size={17} />
-      </a>
-    </div>
-    <PaletteStudio {lang} {themes} />
-    <div class="plug-grid">
-      {plugins.map(({ Icon, id, name, copy, version }) => (
-        <a href={href('hub', lang, 'plugins/' + id)}>
-          <div class="plugin-top">
-            <span>
-              <Icon size={25} stroke-width={1.7} />
-            </span>
-            <small>v{version}</small>
-            <ArrowUpRight size={19} />
-          </div>
-          <h3>{name}</h3>
-          <p>{copy}</p>
+      <div class="landing-foot">
+        <a class="latest" href={local(lang, 'releases/' + stable.tag)}>
+          <span>
+            <GitBranch size={14} />
+            {stable.tag}
+          </span>
+          {t('查看新版变化', 'What’s new')}
+          <ChevronRight size={15} />
         </a>
-      ))}
-    </div>
-  </section>
-  <section class="last-stage shell">
-    <div>
-      <h2>{t('连接第一台主机', 'Connect your first host')}</h2>
-      <p>
-        {t(
-          '从创建 SSH 主机到核对主机密钥，跟着指南完成首次连接。',
-          'Follow the guide to add an SSH host and verify its host key.',
-        )}
-      </p>
-    </div>
-    <a class="cta secondary" href={href('docs', lang)}>
-      {t('开始使用', 'Get started')}
-      <ArrowRight size={18} />
-    </a>
-  </section>
+        <a href="#workbench" class="scroll-cue">
+          <i>
+            <ArrowDown size={17} />
+          </i>
+          {t('探索工作台', 'Explore the workbench')}
+        </a>
+        <p class="platforms">
+          Windows <i>·</i> macOS <i>·</i> Linux <em></em>
+          {t('免费开源', 'Free & open source')}
+        </p>
+      </div>
+    </section>
+    <PortRoute {lang} />
+    <Workbench {lang} />
+    <section class="home-plugins shell" id="extensions">
+      <div class="section-row">
+        <h2>{t('为工作台装上顺手的工具', 'Make it your own')}</h2>
+        <a class="more" href={href('hub', lang)}>
+          {t('浏览插件市场', 'Explore the Plugin Hub')}
+          <ArrowRight size={17} />
+        </a>
+      </div>
+      {themes.length > 0 && (
+        <div class="studio-scene">
+          <PaletteStudio {lang} {themes}>
+            <div class="prism" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+              <div class="prism-core"></div>
+            </div>
+          </PaletteStudio>
+        </div>
+      )}
+      <div class="showcase">
+        <div class="gallery-frame">
+          <div class="splitter">
+            <a class="gallery-link" href={href('hub', lang, 'plugins')}>
+              <Puzzle size={19} />
+              {t('插件市场', 'Plugin Hub')}
+              <small>{catalog.length}</small>
+              <ArrowUpRight size={17} />
+            </a>
+            <a class="gallery-skip" href="#start">
+              {t('跳过演示', 'Skip demo')} <ArrowDown size={15} />
+            </a>
+            <div class="junction" aria-hidden="true">
+              <i></i>
+            </div>
+            <svg aria-hidden="true" viewBox="0 0 1200 120" preserveAspectRatio="none" fill="none">
+              {plugins.map((_, i) => {
+                const x = 600 + (i - (plugins.length - 1) / 2) * 410;
+                const curve = (offset: number) =>
+                  `M600 38 C${600 + offset} 78 ${x + offset} 54 ${x} 120`;
+                return (
+                  <g>
+                    {[-1, 1].map((sign) => (
+                      <path class="filament" d={curve(sign * 22)} />
+                    ))}
+                    <path class="wire" d={curve(0)} />
+                    <path class="light-packet" pathLength="1" d={curve(0)} />
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+          <div class="plug-grid">
+            {plugins.map(({ Icon, id, name, copy, version }) => (
+              <a href={href('hub', lang, 'plugins/' + id)}>
+                <PluginDemo {id} />
+                <div class="plugin-top">
+                  <span>
+                    <Icon size={25} stroke-width={1.7} />
+                  </span>
+                  <small>v{version}</small>
+                  <ArrowUpRight size={19} />
+                </div>
+                <h3>{name}</h3>
+                <p>{copy}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="last-stage" id="start">
+      <div class="arrival" aria-hidden="true">
+        <div class="horizon"></div>
+        <div class="arrival-core"></div>
+        <Device model="dock" />
+      </div>
+      <div class="closing-copy">
+        <h2>{t('连接第一台主机', 'Connect your first host')}</h2>
+        <p>
+          {t(
+            '从创建 SSH 主机到核对主机密钥，跟着指南完成首次连接。',
+            'Follow the guide to add an SSH host and verify its host key.',
+          )}
+        </p>
+        <div class="cta-row">
+          <a class="cta primary" href={local(lang, 'download')}>
+            <Download size={18} />
+            {t('下载 Tunnelde', 'Download Tunnelde')}
+          </a>
+          <a class="cta secondary" href={href('docs', lang)}>
+            {t('开始使用', 'Get started')}
+            <ArrowRight size={18} />
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
   <Film {lang} />
 </Frame>
 <script src="../../lib/home-motion.ts"></script>

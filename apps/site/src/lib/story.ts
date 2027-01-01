@@ -10,6 +10,7 @@ const pin = get('.story-pin');
 const inner = get('.story-shell');
 const track = get('.story-rail');
 const position = get('.story-position span');
+const waves = get('.story-waves');
 const screens = all('.demo-scene');
 const canvas = get('.demo-canvas');
 const icons = all<SVGElement>('.demo-icons svg');
@@ -152,7 +153,10 @@ function draw(p: number, dt: number, immediate = false) {
   if (immediate || Math.abs(layer - step) > 1.5) layer = step;
   else layer = approach(layer, step, dt, 70);
   if (Math.abs(layer - step) < 0.01) layer = step;
-  position.parentElement!.style.setProperty('--scroll', String(unit(p / last)));
+  const fraction = String(unit(p / last));
+  position.parentElement!.style.setProperty('--scroll', fraction);
+  waves.style.setProperty('--scroll', fraction);
+  stage.dispatchEvent(new CustomEvent('workbench-move', { detail: enabled ? p : step }));
   const entry = enabled ? between(p, -1.03, -0.04) : 1;
   const exit = enabled ? between(p, last + 0.05, last + 1.08) : 0;
   const scale = 0.88 + entry * 0.12 - exit * 0.08;
@@ -332,6 +336,7 @@ lowMotion.addEventListener('change', () => {
   endPlayback();
   measure();
 });
+new ResizeObserver(measure).observe(document.querySelector('.port-route')!);
 window.addEventListener('resize', measure);
 window.addEventListener('pageshow', measure);
 void document.fonts.ready.then(measure);

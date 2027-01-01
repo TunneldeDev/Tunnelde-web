@@ -5,6 +5,7 @@ import releases from '../packages/content/releases.json' with { type: 'json' };
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 import { checkDeployment } from './browser-live.mjs';
 import { checkLanguages } from './browser-languages.mjs';
+import { checkJourney } from './browser-journey.mjs';
 import { checkMotion } from './browser-motion.mjs';
 import { checkTouch } from './browser-touch.mjs';
 import { checkLibrary, catalogFixture } from './browser-library.mjs';
@@ -86,14 +87,16 @@ async function checkFilm(page, requests) {
     '12',
     '40',
   ]);
-  const forwarding = clips.last();
-  await forwarding.click();
-  await page.waitForFunction(() => {
-    const video = document.querySelector('video');
-    return !video.paused && video.currentTime >= 40 && video.currentTime < 46;
-  });
-  await page.keyboard.press('Escape');
-  assert.ok(await forwarding.evaluate((link) => link === document.activeElement));
+  for (const clip of await clips.all()) {
+    const start = Number(await clip.getAttribute('data-film'));
+    await clip.click();
+    await page.waitForFunction((time) => {
+      const video = document.querySelector('video');
+      return !video.paused && video.currentTime >= time && video.currentTime < time + 6;
+    }, start);
+    await page.keyboard.press('Escape');
+    assert.ok(await clip.evaluate((link) => link === document.activeElement));
+  }
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(roots.site + '/zh-cn/');
   await page.locator('[data-film=""]').click();
@@ -350,6 +353,10 @@ try {
       ['Release channels and history', () => checkReleases(page)],
       ['Immediate theme contrast with and without reduced motion', () => checkThemeSwitch(page)],
       ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
+      [
+        'Wide layout, forwarding, extension previews and fallbacks',
+        () => checkJourney(page, browser, live, catalog),
+      ],
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
       ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots, catalog)],
       [

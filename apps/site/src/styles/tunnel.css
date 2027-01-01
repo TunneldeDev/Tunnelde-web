@@ -1,12 +1,64 @@
 .tunnel {
-  position: absolute;
-  z-index: 0;
+  --diameter: clamp(220px, min(38vw, 60svh), 760px);
+  position: relative;
+  width: var(--diameter);
+  aspect-ratio: 4/3;
+  margin-block: calc(-0.085 * var(--diameter)) calc(-0.112 * var(--diameter));
   pointer-events: none;
-  right: -10%;
-  width: min(70%, 102svh, 840px);
-  top: 50%;
-  translate: 0 -46%;
-  aspect-ratio: 4 / 3;
+  flex-shrink: 0;
+  z-index: 4;
+}
+.tunnel-object {
+  transform-origin: 50% 50%;
+}
+.in-flight .tunnel-object {
+  will-change: transform;
+}
+.flight-trail {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  opacity: 0;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  mask-image: linear-gradient(
+    transparent var(--header-height),
+    black calc(var(--header-height) + 24px)
+  );
+}
+.flight-trail path:last-of-type {
+  stroke: var(--glacier);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-trail {
+    display: none;
+  }
+}
+.emblem-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.tunnel-object[data-depth] .emblem-surface {
+  visibility: visible;
+}
+.tunnel-object[data-depth] :is(picture, .tunnel-light) {
+  visibility: hidden;
+}
+.tunnel-object::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 48% 57%,
+    color-mix(in srgb, var(--light, var(--accent)) 24%, transparent),
+    transparent
+  );
 }
 .tunnel-field,
 .tunnel-glass,
@@ -45,7 +97,7 @@
 }
 .tunnel-map {
   color: var(--ink-blue);
-  opacity: 0.38;
+  opacity: 0.26;
   mask-image: linear-gradient(90deg, transparent, black 23%);
   overflow: visible;
 }
@@ -90,22 +142,20 @@
 [data-theme='light'] .tunnel-glass img {
   filter: saturate(1.06);
 }
-@media (max-width: 1080px) and (min-width: 901px) {
+
+@media (min-width: 761px) and (max-height: 735px) {
   .tunnel {
-    right: -12%;
-    width: 68%;
+    --diameter: clamp(190px, 49svh, 340px);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 760px) {
   .tunnel {
-    z-index: 0;
-    position: relative;
-    top: auto;
-    right: auto;
-    width: min(125vw, 690px, 71svh);
-    margin-block: 10px -3vw;
-    translate: -1%;
-    flex-shrink: 0;
+    --diameter: min(80vw, 46svh, 423px);
+  }
+}
+@media (max-width: 760px) and (max-height: 530px) {
+  .tunnel {
+    margin-bottom: calc(18px - 0.112 * var(--diameter));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

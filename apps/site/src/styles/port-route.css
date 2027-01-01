@@ -1,0 +1,415 @@
+.port-route {
+  position: relative;
+  isolation: isolate;
+  --current: #59c3ff;
+  --phase: 1;
+  --connect: 1;
+}
+.port-route:has([value='remote']:checked) {
+  --current: #4de6bc;
+}
+.route-pin {
+  display: grid;
+  align-items: center;
+  min-height: min(1000px, var(--view));
+  padding: clamp(48px, 7svh, 120px) 0;
+  overflow: clip;
+  background: radial-gradient(
+    ellipse 68% 44% at 50% 55%,
+    color-mix(in srgb, var(--current) 8%, transparent),
+    transparent
+  );
+}
+.route-scene {
+  text-align: center;
+  width: 100%;
+  min-width: 0;
+}
+.route-scene h2 {
+  max-width: min(68vw, 22em);
+  margin-inline: auto;
+  font-size: clamp(32px, min(4.3vw, 6.9svh), 86px);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+}
+.route-switch {
+  display: inline-flex;
+  justify-content: center;
+  margin-top: clamp(19px, 3svh, 36px);
+  border-radius: 16px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  border: 1px solid var(--line);
+  max-width: calc(100% - 30px);
+}
+.route-switch label {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.route-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.route-switch span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--muted);
+  border-radius: 11px;
+  border: 1px solid transparent;
+  min-height: 44px;
+  padding: 6px 22px;
+  line-height: 1.35;
+  font-weight: 650;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.route-switch input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.route-switch input:checked + span {
+  background: color-mix(in srgb, var(--current) 13%, var(--surface));
+  border-color: color-mix(in srgb, var(--current) 36%, var(--line));
+  color: var(--text);
+}
+.route-switch input:checked + span svg {
+  color: var(--current);
+}
+.route-switch label:hover span {
+  color: var(--text);
+}
+.route-map {
+  --device: clamp(134px, min(21vw, 33svh), 430px);
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, 2520px);
+  padding-inline: 12%;
+  margin: clamp(28px, 5.5svh, 78px) auto 0;
+}
+.route-floor {
+  position: absolute;
+  inset: -6% -30% -60%;
+  z-index: -1;
+  background:
+    linear-gradient(to right, currentColor 1px, transparent 1px) center / 74px 74px,
+    linear-gradient(currentColor 1px, transparent 1px) center / 74px 74px;
+  color: color-mix(in srgb, var(--current) 19%, transparent);
+  transform: perspective(550px) rotateX(64deg);
+  mask-image: radial-gradient(ellipse 49% 48%, black, transparent);
+}
+.machine {
+  position: relative;
+  width: var(--device);
+  font-size: clamp(16px, 1.5vw, 24px);
+}
+.hardware {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.hardware img {
+  width: 100%;
+  height: auto;
+  position: relative;
+  filter: drop-shadow(0 16px 20px #04142433);
+}
+.port-shadow {
+  position: absolute;
+  bottom: -6%;
+  width: 128%;
+  left: -14%;
+  height: 38%;
+  transform: rotate(-10deg);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--current) 32%, transparent) 2%,
+    transparent 67%
+  );
+}
+.server .port-shadow {
+  transform: rotate(10deg);
+}
+.machine strong,
+.machine code {
+  display: block;
+}
+.machine strong {
+  margin-top: clamp(12px, 2svh, 26px);
+}
+.machine code {
+  color: color-mix(in srgb, var(--muted) 83%, var(--text));
+  font-size: clamp(13px, 1.08vw, 19px);
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.machine code span {
+  font-weight: 650;
+  color: var(--glacier);
+}
+.relay-core,
+.secure-channel {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--device) * 0.5);
+  translate: -50% -50%;
+}
+.relay-core {
+  width: calc(var(--device) * 0.48);
+  aspect-ratio: 1;
+}
+.relay-core::before,
+.arrival-core::before,
+.prism-core::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/mark.png') center/contain no-repeat;
+  filter: drop-shadow(0 4px 22px #239aff48);
+}
+.in-flight :is(.arrival-core, .prism-core, .relay-core)::before {
+  display: none;
+}
+.secure-channel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 650 clamp(14px, 1.2vw, 21px)/1.4 var(--mono);
+  letter-spacing: 0.025em;
+  margin-top: calc(var(--device) * 0.43);
+  color: var(--glacier);
+}
+.conduit {
+  height: calc(var(--device) * 0.64);
+  width: calc(76% - var(--device));
+  position: absolute;
+  left: 50%;
+  top: calc(var(--device) * 0.5);
+  translate: -50% -50%;
+  color: var(--current);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 27% at 50% 50%,
+    color-mix(in srgb, var(--current) 22%, transparent),
+    transparent
+  );
+}
+.conduit svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.35;
+  overflow: visible;
+}
+.conduit path {
+  opacity: 0.63;
+}
+.conduit g {
+  clip-path: inset(-20% calc(100% - 100% * var(--connect)) -20% 0);
+  opacity: clamp(0, var(--connect) * 4, 1);
+}
+.conduit g path {
+  vector-effect: non-scaling-stroke;
+}
+.conduit path:nth-child(4n) {
+  stroke-width: 2.3;
+  opacity: 0.9;
+}
+.conduit i {
+  position: absolute;
+  top: 50%;
+  left: calc(17% + 11% * var(--hop));
+  width: 5.4%;
+  height: 76%;
+  border: 1px solid color-mix(in srgb, var(--current) 60%, transparent);
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: clamp(0, var(--connect) * 8 - var(--hop), 1);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--current) 17%, transparent),
+    inset 0 0 11px color-mix(in srgb, var(--current) 18%, transparent);
+}
+.conduit path.pulse {
+  stroke: var(--glacier);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.048 0.952;
+  filter: drop-shadow(0 0 5px var(--current));
+  opacity: 0;
+}
+.machine .remote-route,
+.port-route:has([value='remote']:checked) .machine .local-route {
+  display: none;
+}
+.port-route:has([value='remote']:checked) .machine .remote-route {
+  display: revert;
+}
+.route-explanation .remote-route,
+.port-route:has([value='remote']:checked) .route-explanation .local-route {
+  visibility: hidden;
+}
+.port-route:has([value='remote']:checked) .route-explanation .remote-route {
+  visibility: visible;
+}
+.port-route:has([value='remote']:checked) :is(.conduit, .secure-channel svg:last-child) {
+  scale: -1 1;
+}
+.route-explanation {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  font-size: clamp(16px, 1.45vw, 22px);
+  font-weight: 550;
+  margin: clamp(25px, 4.6svh, 66px) auto 0;
+  max-width: min(92%, 55ch);
+  text-wrap: balance;
+}
+.route-explanation p {
+  grid-area: 1/1;
+}
+.route-explanation .more {
+  margin-top: 0.65em;
+  min-height: 38px;
+}
+[data-theme='light'] .route-switch input:checked + span svg {
+  color: var(--accent);
+}
+[data-theme='light'] .route-floor {
+  color: color-mix(in srgb, #0969da 14%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .port-route.pinned {
+    height: calc(var(--view) + clamp(320px, 70svh, 840px));
+  }
+  .pinned .route-pin {
+    position: sticky;
+    top: var(--header-height);
+    height: var(--view);
+    min-height: 0;
+    padding: 0;
+  }
+  .route-switch span {
+    transition:
+      background-color 0.3s,
+      border-color 0.28s,
+      color 0.2s;
+  }
+  .route-switch input:active + span {
+    scale: 0.965;
+  }
+  .port-route[data-energized] .pulse {
+    animation: send-packet 1.75s ease-in-out 2 both;
+  }
+  .port-route[data-energized] .conduit i {
+    animation: relay-pulse 1.75s var(--delay) ease-out 2 both;
+  }
+  @keyframes send-packet {
+    from {
+      stroke-dashoffset: 0.048;
+      opacity: 0;
+    }
+    10%,
+    90% {
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: -1;
+      opacity: 0;
+    }
+  }
+  @keyframes relay-pulse {
+    0%,
+    90%,
+    100% {
+      scale: 1;
+    }
+    32% {
+      scale: 1.4 1.2;
+      border-color: var(--glacier);
+    }
+  }
+  .port-route:has([value='local']:checked) .route-explanation .local-route,
+  .port-route:has([value='remote']:checked) .route-explanation .remote-route {
+    animation: td-rise 0.48s ease-out;
+  }
+  .port-route .hardware {
+    transform: perspective(1150px) translateX(calc(var(--from) * (1 - var(--phase))))
+      rotateY(calc(var(--swing) * (1 - var(--phase)))) scale(calc(0.58 + 0.42 * var(--phase)));
+  }
+  .laptop {
+    --from: -15vw;
+    --swing: -46deg;
+  }
+  .server {
+    --from: 15vw;
+    --swing: 46deg;
+  }
+}
+@media (max-width: 900px) {
+  .route-map {
+    padding-inline: 6%;
+    --device: min(24vw, 220px);
+  }
+  .conduit {
+    width: calc(88% - var(--device));
+  }
+  .route-pin {
+    min-height: 0;
+  }
+  .route-scene h2 {
+    max-width: 84vw;
+  }
+}
+@media (max-width: 600px) {
+  .route-map {
+    padding-inline: 1.8%;
+    --device: 33vw;
+    margin-top: 44px;
+  }
+  .route-scene h2 {
+    font-size: clamp(26px, 7.2vw, 34px);
+    max-width: 87vw;
+  }
+  .route-switch span {
+    font-size: 13px;
+    gap: 5px;
+    padding: 6px 12px;
+  }
+  .conduit {
+    width: 65%;
+  }
+  .conduit i {
+    width: 9%;
+    height: 61%;
+  }
+  .machine strong {
+    font-size: 14px;
+    margin-top: 20px;
+  }
+  .machine code {
+    font-size: clamp(10px, 2.7vw, 13px);
+  }
+  .relay-core {
+    width: 16vw;
+  }
+  .secure-channel {
+    font-size: 12px;
+    gap: 3px;
+    margin-top: calc(var(--device) * 0.49);
+  }
+  .route-explanation {
+    font-size: 15px;
+    margin-top: 36px;
+  }
+}

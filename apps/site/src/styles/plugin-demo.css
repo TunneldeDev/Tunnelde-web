@@ -1,0 +1,182 @@
+/* The card supplies --act. Replaying only ever affects this illustration. */
+@property --td-plugin-replay {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+.plugin-demo {
+  --pd-time: 1;
+  --pd-blue: #79c0ff;
+  --pd-green: #56dfb1;
+  --pd-red: #ff8f89;
+  --pd-violet: #d2a8ff;
+  --pd-bolt: #ffd277;
+  --pd-wash: #388bfd24;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 208;
+  overflow: hidden;
+  border-radius: 3.75% / 6.5%;
+  background: radial-gradient(ellipse at 82% 0%, var(--pd-wash), transparent 72%), var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  pointer-events: none;
+  user-select: none;
+}
+[data-theme='light'] .plugin-demo {
+  --pd-blue: #0969da;
+  --pd-green: #087f5b;
+  --pd-red: #c72c40;
+  --pd-violet: #8250df;
+  --pd-bolt: #ac5800;
+  --pd-wash: #54aeff1f;
+}
+.plugin-demo:has(.pd-editor) {
+  --pd-wash: #32dba519;
+}
+.plugin-demo:has(.pd-preview) {
+  --pd-wash: #aa72ff29;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .plugin-demo {
+    --pd-time: min(var(--act, 1), var(--td-plugin-replay, 1));
+  }
+  a:focus-visible > .plugin-demo {
+    --pd-time: var(--td-plugin-replay, 1);
+    animation: td-plugin-replay 1.75s ease-in-out both;
+  }
+  @media (hover: hover) {
+    a:hover > .plugin-demo {
+      --pd-time: var(--td-plugin-replay, 1);
+      animation: td-plugin-replay 1.75s ease-in-out both;
+    }
+  }
+}
+@keyframes td-plugin-replay {
+  0% {
+    --td-plugin-replay: var(--act, 1);
+  }
+  100% {
+    --td-plugin-replay: 1;
+  }
+  24%,
+  30% {
+    --td-plugin-replay: 0;
+  }
+}
+
+/* Send the saved command, then reveal the shell's response in order. */
+.plugin-demo .pd-terminal {
+  --press: clamp(0, 1 - abs(var(--pd-time) - 0.21) * 7, 1);
+  --send: clamp(0, (var(--pd-time) - 0.19) * 4, 1);
+}
+.plugin-demo .pd-command {
+  transform: translateY(calc(30px * (1 - var(--send)) * (1 - var(--send))));
+}
+.plugin-demo .pd-flash {
+  opacity: var(--press);
+}
+.plugin-demo .pd-enter {
+  transform-origin: 312px 75px;
+  transform: translateY(calc(var(--press) * 2px)) scale(calc(1 - 0.13 * var(--press)));
+}
+.plugin-demo .pd-branch {
+  --draw: clamp(0, (var(--pd-time) - 0.29) * 1.75, 1);
+  opacity: calc(0.32 * var(--draw));
+}
+.plugin-demo .pd-branch path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--draw));
+}
+.plugin-demo .pd-line {
+  --shown: clamp(0, (var(--pd-time) - var(--start)) * 5, 1);
+  opacity: var(--shown);
+  transform: translateY(calc(11px * (1 - var(--shown))));
+}
+
+/* The selected thumbnail and the full-bleed preview are the same SVG group. */
+.plugin-demo .pd-preview {
+  --press: clamp(0, 1 - abs(var(--pd-time) - 0.14) * 9, 1);
+  --open: clamp(0, (var(--pd-time) - 0.14) * 1.45, 1);
+  --closed: calc((1 - var(--open)) * (1 - var(--open)));
+  --depth: calc((1 - var(--pd-time)) * var(--open));
+  font-family: var(--font);
+}
+.plugin-demo .pd-files {
+  opacity: calc(1 - 2 * var(--open));
+}
+.plugin-demo .pd-space {
+  transform-origin: 299px 104px;
+  transform: translateY(calc(var(--press) * 3px)) scale(calc(1 - 0.08 * var(--press)));
+}
+.plugin-demo .pd-photo {
+  transform-origin: 180px 104px;
+  transform: translateX(calc(-132px * var(--closed))) scale(calc(1 - 0.87 * var(--closed)));
+}
+.plugin-demo .pd-lights {
+  transform: translateX(calc(18px * (var(--pd-time) - 1)));
+}
+.plugin-demo .pd-meteor {
+  transform: translate(calc(89px * (1 - var(--pd-time))), calc(-42px * (1 - var(--pd-time))));
+  opacity: calc(0.55 + var(--depth));
+}
+.plugin-demo .pd-summit {
+  transform: translateY(calc(24px * var(--depth)));
+}
+.plugin-demo .pd-shore {
+  transform-origin: 180px 208px;
+  transform: scale(calc(1 + 0.3 * var(--depth)));
+}
+.plugin-demo .pd-filename {
+  --shown: clamp(0, (var(--pd-time) - 0.66) * 3, 1);
+  opacity: var(--shown);
+  transform: translateY(calc(12px * (1 - var(--shown))));
+}
+
+/* Make room from the bottom up. Each row drops before it moves sideways. */
+.plugin-demo .pd-editor {
+  --pd-ink: var(--text);
+  --pd-keyword: var(--pd-red);
+  --pd-bracket: var(--pd-bolt);
+  --pd-field: var(--pd-green);
+  --pd-name: var(--pd-violet);
+  --pd-string: var(--pd-blue);
+  --pd-value: var(--pd-violet);
+  --settled: clamp(0, (var(--pd-time) - 0.68) * 4, 1);
+}
+.plugin-demo .pd-code {
+  font-size: 18px;
+  font-weight: 545;
+}
+.plugin-demo .pd-token {
+  --move: calc(var(--pd-time) - (5 - var(--row)) * 0.135);
+  --left: clamp(0, 1 - (var(--move) - 0.14) * 3.5, 1);
+  --top: clamp(0, 1 - var(--move) * 5, 1);
+  transform: translate(calc(var(--dx) * var(--left)), calc(var(--dy) * var(--top)));
+}
+.plugin-demo .pd-added {
+  opacity: var(--settled);
+}
+.plugin-demo .pd-indent {
+  transform-origin: 65px 81px;
+  transform: scaleY(var(--settled));
+}
+.plugin-demo .pd-sweep {
+  transform: translateY(calc(196px - var(--pd-time) * 141px));
+  opacity: clamp(0, (var(--pd-time) - 0.1) * 5, 1 - var(--settled));
+}
+.plugin-demo .pd-spark {
+  transform-origin: 311px 98px;
+  transform: translateY(calc((1 - var(--pd-time)) * 98px - 43px * (var(--pd-time) - var(--settled))))
+    rotate(calc((var(--pd-time) - 1) * 40deg))
+    scale(calc(0.4 + 0.6 * var(--pd-time) - 0.18 * var(--settled)));
+  opacity: calc(0.3 + 0.7 * var(--pd-time));
+}
+.plugin-demo .pd-layer {
+  transform: translateY(calc(var(--layer) * (1 - var(--pd-time)) * 26px));
+}
