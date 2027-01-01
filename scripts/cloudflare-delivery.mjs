@@ -8,6 +8,7 @@ import {
   hosts,
   inconsistentSites,
   markerPath,
+  pendingPages,
   readMarker,
   redirectMatches,
   snapshotHash,
@@ -239,7 +240,9 @@ async function main(command) {
       live.inputs?.commit !== process.env.GITHUB_SHA ||
       live.inputs.www !== hash(await readFile('apps/www/public/_redirects'))
     )
-      throw new Error('The live website no longer matches this run. Run Website delivery on the latest dev.');
+      throw new Error(
+        'The live website no longer matches this run. Run Website delivery on the latest dev.',
+      );
     await checkAccess(live);
     console.log('Read and verified all four Worker bindings, deployments and active versions.');
     return;
@@ -271,12 +274,13 @@ async function main(command) {
   if (command === 'wait') {
     // Keep check-access usable in a clean checkout without installing dependencies.
     const { liveSnapshot } = await import('./delivery.mjs');
-    for (let attempt = 0; attempt < 12; attempt++) {
+    for (let attempt = 0; attempt < 24; attempt++) {
       const live = await liveSnapshot().catch(() => null);
       if (JSON.stringify(live) === JSON.stringify(snapshot)) {
         const drift = await inconsistentSites(snapshot).catch(() => ['unreachable']);
-        if (!drift.length) return;
-        console.log('Waiting for', drift.join(', '));
+        const pending = drift.length ? drift : await pendingPages().catch((error) => [error.message]);
+        if (!pending.length) return;
+        console.log('Waiting for', pending.join(', '));
       }
       await delay(5000);
     }
