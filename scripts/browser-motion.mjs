@@ -107,8 +107,7 @@ export async function checkMotion(page, home) {
     await page.keyboard.press('ArrowLeft');
     await settled(page, 2);
     await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start + 2 * distance);
-    await inspectPlots(page, async (plots) => {
-      const box = await plots.first().boundingBox();
+    await inspectPlots(page, async ([box]) => {
       await page.mouse.move(box.x + box.width * 0.12, box.y + box.height * 0.35);
     });
     await page.locator('.story-zoom').click();

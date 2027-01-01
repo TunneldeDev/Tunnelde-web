@@ -64,6 +64,7 @@ export function mountDesktop(target: HTMLElement) {
   let port: MessagePort | undefined;
   let timer: number | undefined;
   let ready = false;
+  let retried = false;
   let observed = false;
 
   function size() {
@@ -101,6 +102,14 @@ export function mountDesktop(target: HTMLElement) {
     const channel = new MessageChannel();
     port = channel.port1;
     port.onmessage = ({ data }) => {
+      // A deployment can replace a hashed module while a tab is open.
+      // Re-open only this isolated preview once, retaining its scene and progress.
+      if (data?.type === 'stale' && !retried && port === channel.port1) {
+        retried = true;
+        close(true);
+        if (observed) load();
+        return;
+      }
       if (data?.type === 'ready') {
         ready = true;
         target.dataset.ready = '';
@@ -113,8 +122,8 @@ export function mountDesktop(target: HTMLElement) {
     frame.contentWindow.postMessage({ ...state, descriptions, type: 'preview' }, '*', [channel.port2]);
     window.removeEventListener('message', handshake);
   }
-  function close() {
-    if (observed) return;
+  function close(replace = false) {
+    if (observed && !replace) return;
     window.removeEventListener('message', handshake);
     port?.close();
     port = undefined;

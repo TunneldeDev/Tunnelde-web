@@ -260,4 +260,7 @@ window.addEventListener('message', async (event) => {
     );
   }
 });
+window.addEventListener('vite:preloadError', () => channel?.postMessage({ type: 'stale' }), {
+  once: true,
+});
 parent.postMessage('tunnelde-preview-ready', '*');

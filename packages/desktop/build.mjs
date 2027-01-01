@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { format } from 'prettier';
+import { capabilities } from './catalogue.mjs';
 import { prepareQuickCommands } from './quick-commands.mjs';
 import { verifySnapshots } from '../../apps/docs/scripts/sources.mjs';
 import { verifySnapshot } from '../../apps/hub/scripts/snapshot.mjs';
@@ -26,11 +27,7 @@ const catalogue = plugins.map(
       tags,
       runtime,
       apiVersion,
-      permissions: manifest.permissions,
-      commands: manifest.commands,
-      views: manifest.views,
-      filePreviews: manifest.filePreviews,
-      fileIconThemes: manifest.fileIconThemes,
+      ...capabilities(manifest),
     };
   },
 );

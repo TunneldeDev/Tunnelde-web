@@ -70,9 +70,8 @@ export async function checkTouch(browser, live) {
   page.setDefaultTimeout(live ? 45000 : 9000);
   const device = await context.newCDPSession(page);
   async function drag(selector, dx, dy) {
-    const { x, y, width, height } = await (
-      typeof selector === 'string' ? page.locator(selector).first() : selector
-    ).boundingBox();
+    const { x, y, width, height } =
+      typeof selector === 'string' ? await page.locator(selector).first().boundingBox() : selector;
     const start = { x: x + width * (dx < 0 ? 0.75 : 0.25), y: y + height * 0.55 };
     const send = (type, t) =>
       device.send('Input.dispatchTouchEvent', {
@@ -104,7 +103,7 @@ export async function checkTouch(browser, live) {
     await drag('.demo-window', -130, 0);
     await page.locator('#tab-monitor[aria-selected=true]').waitFor();
     await rendered(page, 2);
-    await inspectPlots(page, (plots) => drag(plots.last(), -75, 3));
+    await inspectPlots(page, (boxes) => drag(boxes.at(-1), -75, 3));
     assert.equal(await page.locator('#tab-monitor').getAttribute('aria-selected'), 'true');
     const top = await page.evaluate(() => scrollY);
     await drag('.demo-window', 4, -80);

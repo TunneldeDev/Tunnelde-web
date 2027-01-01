@@ -88,7 +88,22 @@ export async function inspectPlots(page, move) {
   const values = () =>
     plots.evaluateAll((list) => list.map((plot) => plot.getAttribute('aria-valuenow')));
   const before = await values();
-  await move(plots);
+  // Cross-process frames can report unscaled bounds in the parent page.
+  // Project the chart's local coordinates into the visible iframe rectangle.
+  const rect = await page.locator('[data-desktop="workbench"] iframe').boundingBox();
+  const normalized = await plots.evaluateAll((list) =>
+    list.map((el) => {
+      const b = el.getBoundingClientRect();
+      return [b.left / innerWidth, b.top / innerHeight, b.width / innerWidth, b.height / innerHeight];
+    }),
+  );
+  const boxes = normalized.map(([x, y, width, height]) => ({
+    x: rect.x + x * rect.width,
+    y: rect.y + y * rect.height,
+    width: width * rect.width,
+    height: height * rect.height,
+  }));
+  await move(boxes);
   await plots.first().evaluate(
     (plot, old) =>
       new Promise((resolve, reject) => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { capabilities } from '../packages/desktop/catalogue.mjs';
 import { writeFrontend } from '../packages/desktop/sync.mjs';
 import { desktopCors } from '../packages/desktop/asset-headers.mjs';
 import { githubArchive, regularFiles } from '../packages/content/github-archive.mjs';
@@ -83,4 +84,19 @@ test('only static preview assets allow reads from an opaque local frame', () => 
     assert.equal(allowed(url), false);
   }
   assert.equal(allowed('/desktop/entry.js', 'POST'), false);
+});
+
+test('validate desktop-facing lists before a new Hub revision enters the preview', () => {
+  const view = { id: 'main', title: 'Quick Commands', scripts: ['entry.js'] };
+  const data = capabilities({ id: 'quick-commands', views: [view] });
+  assert.equal(data.views[0].title, view.title);
+  assert.ok(!('scripts' in data.views[0]));
+  assert.deepEqual(data.commands, []);
+  for (const [key, bad] of Object.entries({
+    views: { main: view },
+    commands: [null],
+    filePreviews: [{ id: 'images', name: 'Images', renderer: 'image', extensions: [42] }],
+    fileIconThemes: [{ id: 'files', name: 'Files', icons: { code: { symbol: 'code', label: {} } } }],
+  }))
+    assert.throws(() => capabilities({ id: 'sample', [key]: bad }), new RegExp('sample.' + key));
 });
