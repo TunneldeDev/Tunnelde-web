@@ -337,6 +337,9 @@ if (live) {
 }
 const catalog = await catalogFixture(live);
 const browser = await chromium.launch({
+  // Chromium otherwise sends opaque about:srcdoc subrequests past Playwright's
+  // in-memory route handler. Keep the real sandbox and CSP in both test modes.
+  args: live ? [] : ['--disable-features=IsolateSandboxedIframes'],
   channel: process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
 });
 try {
@@ -385,7 +388,7 @@ try {
     }
     if (live) {
       console.log('Public redirects, search discovery, security headers and media ranges');
-      await checkDeployment(page, roots);
+      await checkDeployment(page, roots, releases.stable.tag);
       assert.deepEqual(errors, []);
     }
     console.log('Browser checks passed');

@@ -1,165 +1,20 @@
 ---
-import {ChartNoAxesCombined, Check, ChevronDown, FileArchive, FileCode, FileText, Folder, GripVertical, HardDrive, Laptop, MousePointer2, Package, PanelsTopLeft, Search, Server, SquareTerminal, ArrowUp, ArrowRightLeft, Plus, PanelRight, X} from '@lucide/astro';
-import { type Lang } from '@tunnelde/ui/links';
-import { catalogOrder, quick } from '../../../hub/src/lib/catalog';
-import { choose } from '../lib/site';
+import type { Lang } from '@tunnelde/ui/links';
+import DesktopPreview from '@tunnelde/ui/DesktopPreview.astro';
+import { description, plugins } from '../../../hub/src/lib/catalog';
 import '../styles/demo.css';
+
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const t = choose(lang);
-const example = catalogOrder[0];
-const PluginIcon = quick ? SquareTerminal : Package;
-const stats = [
-  [
-    'CPU',
-    '86%',
-    '#68dcff',
-    '0,80 12,76 25,77 39,64 50,72 68,75 89,54 96,64 107,56 115,60 122,40 132,51 141,45 149,54 162,60 170,55 179,64 185,38 195,18 204,6 215,40 229,44 236,70 254,65 265,78 278,72 289,76 300,77',
-  ],
-  [
-    t('内存', 'Memory'),
-    '4.2 GB',
-    '#a6a1ff',
-    '0,65 15,62 30,62 42,60 61,58 75,58 85,49 93,53 101,49 129,53 139,45 149,49 166,50 186,44 196,37 208,38 222,38 233,45 266,41 281,44 300,41',
-  ],
-  [
-    t('网络', 'Network'),
-    '5.4 MB/s',
-    '#4de9c6',
-    '0,85 17,82 29,85 41,60 48,78 64,77 74,78 87,65 99,71 119,44 130,50 144,25 161,29 166,15 179,29 182,14 188,25 200,29 219,42 236,39 246,48 250,74 274,71 287,77 300,74',
-  ],
-  [
-    t('磁盘', 'Disk'),
-    '921 KB/s',
-    '#f4b67d',
-    '0,76 11,69 25,72 33,56 36,58 55,43 66,64 78,36 90,76 102,48 111,68 127,33 130,73 142,71 169,67 185,60 194,40 208,76 221,77 235,28 246,69 256,68 267,33 275,72 300,68',
-  ],
-];
-const fileIcons = [Folder,FileCode, FileText, FileArchive];
-const folder = [
-  [t('本地','Local'),'~/Builds', ['assets','deploy.sh','README.md','atlas.zip']],
-  [t('远端','Remote'),'/srv/atlas', ['public','app.js','health.txt','atlas.zip']]
-] as const;
+const descriptions = Object.fromEntries(
+  plugins.map((plugin) => [plugin.id, description(plugin, lang)]),
+);
 ---
+
 <div class="demo-canvas" aria-hidden="true">
   <div class="demo-window">
-    <div class="demo-chrome">
-      <img src="/mark.png" alt="" width="24" height="24"/>
-      <span class="demo-tab"><SquareTerminal size={14}/> Atlas <X size={12}/></span>
-      <Plus size={15}/><PanelRight size={14}/>
-    </div>
-    <div class="demo-center">
-      <div class="demo-icons">
-        <SquareTerminal/><ArrowRightLeft/><ChartNoAxesCombined/><Package/>
-      </div>
-      <div class="demo-pages">
-        <div class="demo-scene demo-term">
-          <div class="demo-hosts">
-            <strong>{t('主机','Hosts')}<Plus/></strong>
-            <p><ChevronDown/> {t('收藏','Favorites')}</p>
-            <b><Server/> Atlas <i/></b>
-            <p><Server/> Nova</p>
-            <p><Server/> Echo</p>
-            <p><Server/> Orion</p>
-          </div>
-          <div class="console-scene">
-            <div class="server-address"><i/> dev@atlas.example.com</div>
-            <div class="terminal-user"><b>dev@atlas</b> <em>/srv/atlas</em> $</div>
-            <code class="typed-command">ls -lah</code>
-            <div class="terminal-results">
-              <p>drwxr-xr-x　 <em>public/</em></p>
-              <p>-rw-r--r--　 app.js</p>
-              <p>-rw-r--r--　 health.txt</p>
-              <div class="terminal-user"><b>dev@atlas</b> <em>/srv/atlas</em> $ <span></span></div>
-            </div>
-          </div>
-        </div>
-        <div class="demo-scene demo-files">
-          {folder.map(([title,path,entries],col)=>
-            <div class="file-panel">
-              <strong>{col===0?<Laptop/>:<Server/>}{title}</strong>
-              <div class="folder-path">{path}</div>
-              {entries.map((name,i)=>{
-                const Icon=fileIcons[i];
-                return <div class={'file-row file-'+i}><Icon/>{name}</div>;
-              })}
-            </div>)}
-          <div class="drag-file"><FileArchive/>atlas.zip<MousePointer2 fill="white"/></div>
-          <div class="transfer"><ArrowUp/>atlas.zip <div><span></span></div><Check/></div>
-        </div>
-        <div class="demo-scene demo-charts">
-          {stats.map(([name,value,color,line],index)=>
-            <div style={'--curve:'+color} class="demo-chart">
-              <small>{name}</small><strong>{value}</strong>
-              <svg preserveAspectRatio="none" viewBox="0 0 300 100" fill="none">
-                <defs><linearGradient id={'fill-'+index} x2="0" y2="1"><stop stop-color={color} stop-opacity=".32"/><stop offset="1" stop-color={color} stop-opacity=".025"/></linearGradient></defs>
-                <polygon points={'0,100 '+line+' 300,100'} fill={'url(#fill-'+index+')'}/>
-                <polyline points={line} stroke={color} stroke-width="2.25" stroke-linejoin="round"/>
-              </svg>
-              <div class="chart-marker">{index===0&&<span>14:32:06</span>}</div>
-            </div>)}
-        </div>
-        <div class="demo-scene demo-plugins">
-          <div class="demo-market">
-            <strong>
-              <PanelsTopLeft />
-              {t('插件市场', 'Plugin Hub')}
-            </strong>
-            <div class="demo-query">
-              <Search />
-              <span>{quick ? 'quick' : example.id}</span>
-            </div>
-            <div class="demo-hit">
-              <PluginIcon />
-              <div>
-                {example.name}
-                <small>{example.author}</small>
-              </div>
-            </div>
-            {example.tags.slice(0, 2).map((tag) => (
-              <div class="demo-tag">#{tag}</div>
-            ))}
-          </div>
-          <div class="demo-commands">
-            <strong>
-              <PluginIcon />
-              {example.name}
-            </strong>
-            {quick ? (
-              <>
-                <p>
-                  <GripVertical />
-                  {t('检查文件大小', 'Check file size')}
-                  <Check />
-                </p>
-                <code>du -sh atlas.zip</code>
-                <div class="demo-output">
-                  <div class="terminal-user">
-                    <b>dev@atlas</b> <em>/srv/atlas</em> $
-                  </div>
-                  <div>256M　atlas.zip</div>
-                </div>
-              </>
-            ) : (
-              <>
-                <p>
-                  <FileText />
-                  {t('包信息', 'Package information')}
-                </p>
-                <code>v{example.version}</code>
-                <div class="demo-output">
-                  {t('插件 ID', 'Plugin ID')}
-                  <br />
-                  {example.id}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="demo-status"><span><i/> Atlas</span><span>SSH</span><span>UTF-8</span><HardDrive size={13}/> SFTP</div>
+    <DesktopPreview {lang} view="workbench" {descriptions} />
   </div>
 </div>

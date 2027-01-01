@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { gunzipSync } from "node:zlib";
+import { githubArchive, regularFiles } from "../../../packages/content/github-archive.mjs";
 import sdkPin from "./sdk-pin.json" with { type: "json" };
 
 const desktop = "TunneldeDev/Tunnelde";
@@ -99,30 +99,16 @@ const policies = /^(CONTRIBUTING|SECURITY)(\.zh-cn)?\.md$/;
 const extras =
   /^(README|MIGRATION|sdk\/(README|api)|examples\/(?:[a-z0-9-]+\/)*README(?:\.(?:zh-cn|en-us))?)\.md$/;
 
-// Git archives use short, regular ustar entries for these paths. Read just those
-// bytes in memory. No archive entry, symlink, mode or path reaches the filesystem.
 export function readMarkdown(archive, channel) {
   const files = Object.create(null);
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  for (let offset = 0; offset < archive.length;) {
-    const header = archive.subarray(offset, offset + 512);
-    if (header.length !== 512) throw new Error("Short archive header");
-    if (!header[0]) break;
-    const field = (start, length) => header.toString("utf8", start, start + length).split("\0")[0];
-    const sizeField = field(124, 12).trim();
-    if (!/^[0-7]+$/.test(sizeField)) throw new Error("Invalid entry size");
-    const size = parseInt(sizeField, 8);
-    const start = offset + 512;
-    offset = start + Math.ceil(size / 512) * 512;
-    if (offset > archive.length) throw new Error("Short archive entry");
-    if (header[156] !== 48 && header[156] !== 0) continue;
-    const name = [field(345, 155), field(0, 100)].filter(Boolean).join("/");
-    const path = name.slice(name.indexOf("/") + 1);
+  for (const [path, bytes] of regularFiles(archive, "Markdown")) {
+    const size = bytes.length;
     if (!(localized.test(path) || (channel === "sdk" ? extras : policies).test(path))) continue;
     if (!path.endsWith(".md")) continue;
     if (!safeName.test(path) || size > maxDocument || path in files)
       throw new Error("Invalid Markdown entry");
-    files[path] = decoder.decode(archive.subarray(start, start + size)).replaceAll("\r\n", "\n");
+    files[path] = decoder.decode(bytes).replaceAll("\r\n", "\n");
   }
   for (const lang of ["en-us", "zh-cn"]) {
     const required = channel === "sdk" ? ["", "development/"] : ["", "guide/", "development/"];
@@ -200,21 +186,25 @@ export async function commit({ repo, tag }) {
 }
 
 // Pin refresh downloads a candidate before it is trusted by normal sync.
-export async function downloadSource({ repo, channel, tag, sha }) {
+async function releaseArchive({ repo, channel, tag, sha }) {
   validateTag(tag, channel);
   if (repo !== (channel === "sdk" ? sdkRepo : desktop))
     throw new Error("Unexpected documentation repository");
   sha ??= await commit({ repo, tag });
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid release commit");
-  const bytes = await download("https://codeload.github.com/" + repo + "/tar.gz/" + sha, maxArchive);
-  const archive = gunzipSync(bytes, { maxOutputLength: maxArchive });
+  const archive = await githubArchive(repo, sha, maxArchive);
   const files = readMarkdown(archive, channel);
-  return { repo, channel, tag, sha, files, digest: digest(files) };
+  return { archive, source: { repo, channel, tag, sha, files, digest: digest(files) } };
 }
 
-export async function snapshot(ref) {
+export async function downloadSource(ref) {
+  return (await releaseArchive(ref)).source;
+}
+
+export async function snapshot(ref, { onArchive } = {}) {
   if (!ref.sha && ref.channel !== "sdk") await publishedRelease(ref.repo, ref.channel, ref.tag);
-  const result = await downloadSource(ref);
-  verify(result);
-  return result;
+  const { archive, source } = await releaseArchive(ref);
+  verify(source);
+  if (onArchive) await onArchive(source.sha, regularFiles(archive));
+  return source;
 }

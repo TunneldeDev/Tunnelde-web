@@ -26,6 +26,16 @@ Name files for the resource and operation they own. Reserve `-checks.yml` for ve
 - Review pin changes, sync from the workspace root and rerun both checks. Only the pinned metadata belongs in Git. Cached sources, release JSON, local paths and service credentials stay out of the repository.
 - For a GitHub rate limit, pass a read-only `GITHUB_TOKEN` to the sync step. Browser code never needs this token.
 
+### Desktop previews
+
+`pnpm sync` reads the frontend from the same stable release commit as the guide. It stages only browser modules, styles, translations, brand assets and notices. Native sources, debugger fixtures and upstream installation scripts stay out of the build. The website owns the locked toolchain. Review dependency and adapter changes if a release changes the desktop imports.
+
+`pnpm build:desktop` builds the [preview adapter](../packages/desktop/build.mjs) into the site and Hub before either Astro build. The workbench uses the desktop React shell, xterm, the two file panes, monitor charts, CodeMirror and the plugin marketplace. Quick Commands uses four [pinned UI files](../packages/desktop/quick-commands.mjs) from the official plugin. Review their new revision and hashes together when adopting changes. The registry supplies public metadata, palettes, icons and preview declarations. No plugin entry point runs.
+
+The frame loads near the viewport and releases its resources when it stays off screen. Its origin is opaque. It receives public scene state over a private message port. The terminal shows fixed transcripts. Transfers, chart history and editor documents use sample data. The frame has no native bridge, server connections, input or access to the parent document. Only the generated public assets at `/desktop/` receive cross-origin read access. During development, each Astro server also starts a temporary loopback server for those built assets. Restart `pnpm dev` after changing the adapter.
+
+Check `/desktop/source.json` and `/desktop/notices.txt` on both sites after delivery. Browser checks use the rendered terminal, file rows, chart values, editor and command panel. A changed production component must pass these checks before publication.
+
 ### Languages and translated content
 
 The [language registry](../packages/ui/languages.mjs) defines the ten routes. Explicit routes take precedence. Routes without a language prefix and error pages try the shared preference, the local preference, browser languages in order, then English. A Chinese script tag (`Hans` or `Hant`) takes precedence over the region. The same route, query and section are kept when switching languages where a matching destination exists.

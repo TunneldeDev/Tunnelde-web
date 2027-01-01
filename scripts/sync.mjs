@@ -3,7 +3,7 @@ import { syncReleases } from './releases.mjs';
 
 function run(app) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['scripts/sync.mjs'], {
+    const child = spawn(process.execPath, ['scripts/sync.mjs', ...(app === 'docs' ? ['--desktop'] : [])], {
       cwd: new URL('../apps/' + app + '/', import.meta.url),
       stdio: 'inherit',
     });

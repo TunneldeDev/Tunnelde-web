@@ -1,3 +1,4 @@
+import { previewCards } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 
@@ -271,6 +272,7 @@ export async function checkJourney(page, browser, live, catalog) {
         'The icon must point at the active preview',
       );
     }
+    await previewCards(page);
     await page.locator('.gallery-skip').click();
   } else await page.locator('.scene-nav a[href="#start"]').click();
   await page.waitForFunction(

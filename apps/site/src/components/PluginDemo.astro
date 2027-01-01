@@ -1,462 +1,60 @@
 ---
+import DesktopPreview from '@tunnelde/ui/DesktopPreview.astro';
+import type { Lang } from '@tunnelde/ui/links';
 import '../styles/plugin-demo.css';
 
 interface Props {
   id: string;
+  lang: Lang;
 }
-
-const { id } = Astro.props;
-
-// Both layouts use the same tokens. Positions are [column, line] in the editor.
-const tokens = [
-  ['const', 'keyword', 0, 1, 0, 1],
-  ['ssh', 'name', 8, 1, 6, 1],
-  ['=', 'keyword', 11, 1, 10, 1],
-  ['{', 'bracket', 12, 1, 12, 1],
-  ['host', 'field', 1, 2, 2, 2],
-  [':', 'ink', 5, 2, 6, 2],
-  ['"atlas"', 'string', 6, 2, 8, 2],
-  [',', 'ink', 13, 2, 15, 2],
-  ['port', 'field', 14, 2, 2, 3],
-  [':', 'ink', 18, 2, 6, 3],
-  ['22', 'value', 19, 2, 8, 3],
-  [',', 'ink', 21, 2, 10, 3],
-  ['keepAlive', 'field', 0, 3, 2, 4],
-  [':', 'ink', 9, 3, 11, 4],
-  ['true', 'value', 10, 3, 13, 4],
-  [',', 'ink', 14, 3, 17, 4],
-  ['}', 'bracket', 14, 3, 0, 5],
-  [';', 'ink', 15, 3, 1, 5],
-] as const;
-
-// One asymmetric fir silhouette, planted at different depths along the shoreline.
-const firs = [
-  [0, 157, 60],
-  [14, 158, 38],
-  [24, 159, 52],
-  [35, 160, 28],
-  [46, 161, 38],
-  [55, 163, 20],
-  [62, 165, 26],
-  [75, 167, 14],
-  [86, 169, 21],
-  [94, 171, 10],
-  [287, 182, 14],
-  [300, 181, 23],
-  [307, 175, 17],
-  [316, 173, 33],
-  [328, 173, 26],
-  [339, 167, 53],
-  [349, 164, 33],
-  [361, 165, 75],
-];
+const { id, lang } = Astro.props;
 ---
 
-<svg class="plugin-demo" viewBox="0 0 360 208" fill="currentColor" aria-hidden="true" focusable="false">
-  {id === 'quick-commands' ? (
-    <g class="pd-terminal">
-      <defs>
-        <linearGradient id="pd-command" x2="1" y2=".25">
-          <stop stop-color="var(--pd-blue)" stop-opacity=".26" />
-          <stop offset="1" stop-color="var(--pd-blue)" stop-opacity=".08" />
-        </linearGradient>
-        <radialGradient id="pd-flash">
-          <stop stop-color="var(--pd-blue)" stop-opacity=".48" />
-          <stop offset="1" stop-color="var(--pd-blue)" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="30" cy="27" r="10" fill="var(--pd-green)" opacity=".13" />
-      <circle cx="30" cy="27" r="4.5" fill="var(--pd-green)" />
-      <text x="48" y="33" font-size="16" font-weight="600">
-        dev@atlas
-      </text>
-      <g fill="var(--muted)">
-        <text x="276" y="32" font-size="14" font-weight="600">
-          SSH
-        </text>
-        <path
-          d="M314 34v-5m6 5v-9m6 9V21m6 13V17"
-          fill="none"
-          stroke="var(--pd-blue)"
-          stroke-linecap="round"
-          stroke-width="3"
-        />
-      </g>
-
-      <g class="pd-command">
-        <rect
-          x="16"
-          y="50"
-          width="328"
-          height="48"
-          rx="10"
-          fill="url(#pd-command)"
-          stroke="var(--pd-blue)"
-          stroke-opacity=".58"
-        />
-        <ellipse class="pd-flash" cx="42" cy="74" rx="42" ry="34" fill="url(#pd-flash)" />
-        <path
-          d="M46 60 31 76h10l-3 12 15-17H43Z"
-          fill="var(--pd-bolt)"
-          stroke="var(--pd-bolt)"
-          stroke-width="1.8"
-          stroke-linejoin="round"
-        />
-        <text x="68" y="81" font-size="20" font-weight="610">
-          git status <tspan fill="var(--pd-blue)">-sb</tspan>
-        </text>
-        <g class="pd-enter">
-          <rect
-            x="294"
-            y="60"
-            width="36"
-            height="28"
-            rx="6"
-            fill="var(--pd-blue)"
-            fill-opacity=".16"
-            stroke="var(--pd-blue)"
-            stroke-opacity=".55"
-          />
-          <path
-            d="M321 68v6a3 3 0 0 1-3 3h-14m5-5-5 5 5 5"
-            stroke="var(--pd-blue)"
-            fill="none"
-            stroke-width="2.2"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-        </g>
-      </g>
-
-      <g class="pd-branch" fill="none" stroke="var(--pd-blue)" stroke-width="2.5">
-        <path pathLength="1" d="M280 178v-49m0 44c0-25 40-7 40-36" />
-        <circle cx="280" cy="122" r="6" />
-        <circle cx="280" cy="184" r="6" />
-        <circle cx="320" cy="130" r="6" stroke="var(--pd-green)" />
-      </g>
-      <g font-size="17" font-weight="500" transform="translate(0 -6)">
-        <text class="pd-line" x="25" y="128" style="--start:.35">
-          <tspan fill="var(--muted)">## </tspan>
-          <tspan fill="var(--pd-green)">main</tspan>
-          <tspan x="96.4" fill="var(--muted)">
-            ...
-          </tspan>
-          <tspan x="127" fill="var(--pd-blue)">
-            origin/main
-          </tspan>
-        </text>
-        <text class="pd-line" x="35" y="151" style="--start:.49">
-          <tspan fill="var(--pd-red)">M</tspan>
-          <tspan x="56">src/app.ts</tspan>
-        </text>
-        <text class="pd-line" x="25" y="176" style="--start:.63">
-          <tspan fill="var(--pd-red)">?? </tspan>
-          <tspan x="56">alpine.png</tspan>
-        </text>
-        <g class="pd-line" style="--start:.77">
-          <path
-            d="m26 187 6 6-6 6"
-            stroke="var(--pd-green)"
-            stroke-width="3"
-            fill="none"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <rect x="43" y="185" width="9" height="16" rx="1" fill="var(--pd-blue)" />
-        </g>
-      </g>
-    </g>
-  ) : id === 'file-previews' ? (
-    <g class="pd-preview">
-      <defs>
-        <clipPath id="pd-photo-frame">
-          <rect width="360" height="208" rx="12" />
-        </clipPath>
-        <linearGradient id="pd-sky" x2=".12" y2="1">
-          <stop stop-color="#0d1946" />
-          <stop offset=".32" stop-color="#293885" />
-          <stop offset=".65" stop-color="#8d72db" />
-          <stop offset=".87" stop-color="#fa9da8" />
-          <stop offset="1" stop-color="#ffd194" />
-        </linearGradient>
-        <radialGradient id="pd-halo">
-          <stop stop-color="#ffdeca" stop-opacity=".85" />
-          <stop offset=".33" stop-color="#efbfff" stop-opacity=".26" />
-          <stop offset="1" stop-color="#e894ff" stop-opacity="0" />
-        </radialGradient>
-        <linearGradient id="pd-trail" x2="1" y2="0">
-          <stop stop-color="#fffbd0" />
-          <stop offset="1" stop-color="#e2ffff" stop-opacity="0" />
-        </linearGradient>
-        <linearGradient id="pd-aurora" x2=".15" y2="1">
-          <stop stop-color="#80f4ff" stop-opacity="0" />
-          <stop offset=".59" stop-color="#5ae9f1" stop-opacity=".25" />
-          <stop offset="1" stop-color="#89ffef" stop-opacity=".85" />
-        </linearGradient>
-        <linearGradient id="pd-ridge" x2="0" y2="1">
-          <stop stop-color="#322f74" />
-          <stop offset=".65" stop-color="#5457ad" />
-          <stop offset="1" stop-color="#a595e4" />
-        </linearGradient>
-        <linearGradient id="pd-water" x2="0" y2="1">
-          <stop stop-color="#ffbaa9" />
-          <stop offset=".31" stop-color="#a391f2" />
-          <stop offset=".7" stop-color="#4257a9" />
-          <stop offset="1" stop-color="#192652" />
-        </linearGradient>
-        <path
-          id="pd-fir"
-          d="M0-50 3-37l-2-1 5 9-3-1 5 10-4-2 6 11-5-2 7 11-11-2V0h-2v-4l-11 3 7-11-5 2 6-12-4 3 5-12-3 2 5-10-2 2Z"
-        />
-        <g id="pd-image" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-          <rect width="18" height="16" rx="3" />
-          <circle cx="5.5" cy="5" r="1.4" />
-          <path d="m2 15 5-5 2.5 2L14 7l4 4" />
-        </g>
-      </defs>
-
-      <g class="pd-files" font-size="18" font-weight="550">
-        <g fill="var(--muted)">
-          <path
-            d="M36 30h14l7 7v19H36zm14 0v8h7M36 152h14l7 7v19H36zm14 0v8h7"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linejoin="round"
-          />
-          <text x="86" y="50">
-            atlas.json
-          </text>
-          <text x="86" y="172">
-            app.ts
-          </text>
-        </g>
-        <rect
-          x="14"
-          y="76"
-          width="332"
-          height="56"
-          rx="11"
-          fill="var(--pd-violet)"
-          fill-opacity=".15"
-          stroke="var(--pd-violet)"
-          stroke-opacity=".7"
-        />
-        <text x="86" y="110">
-          alpine.png
-        </text>
-        <g class="pd-space">
-          <rect
-            x="268"
-            y="90"
-            width="62"
-            height="28"
-            rx="6"
-            fill="var(--bg)"
-            stroke="var(--pd-violet)"
-            stroke-opacity=".65"
-          />
-          <path
-            d="M282 102v6h34v-6"
-            stroke="var(--pd-violet)"
-            stroke-width="2"
-            fill="none"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </g>
-      </g>
-
-      <g class="pd-photo" clip-path="url(#pd-photo-frame)">
-        <rect width="360" height="160" fill="url(#pd-sky)" />
-        <g class="pd-lights">
-          <path d="M-20-38H228C236 0 176 45 113 46S51 82-20 81Z" fill="url(#pd-aurora)" />
-          <path
-            d="M-15 60C47 69 72 34 131 37S192 24 223 0C202 34 158 41 120 42S55 74-15 71Z"
-            fill="url(#pd-aurora)"
-            opacity=".45"
-          />
-        </g>
-        <g fill="#fff8ed">
-          <path
-            d="M16 17h.1M44 41h.1M35 12h.1M77 25h.1M112 9h.1M126 39h.1M166 19h.1M181 44h.1M149 58h.1M206 7h.1M221 63h.1M235 37h.1M274 9h.1M311 22h.1M342 16h.1M306 59h.1M332 81h.1M290 74h.1M193 73h.1M51 68h.1M97 52h.1M15 50h.1"
-            stroke="#fff"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            opacity=".75"
-          />
-          <path d="M61 9l1 5 5 1-5 1-1 5-1-5-5-1 5-1Zm95 31 1 4 4 1-4 1-1 4-1-4-4-1 4-1Zm58-23 1 6 5 1-5 1-1 6-1-6-5-1 5-1Zm113 14 1 5 5 1-5 1-1 5-1-5-5-1 5-1Z" />
-          <g class="pd-meteor">
-            <path d="m65 40 76-35-75 37Z" fill="url(#pd-trail)" />
-            <circle cx="65" cy="41" r="1.65" />
-          </g>
-          <circle cx="270" cy="54" r="62" fill="url(#pd-halo)" />
-          <path d="M275 34a19 19 0 1 0 14 28A19 19 0 0 1 275 34" fill="#fff5d3" />
-        </g>
-        <ellipse cx="229" cy="113" rx="101" ry="63" fill="url(#pd-halo)" />
-        <path
-          d="m0 91 42 18 45-16 44 17 18-19 13 8 12-7 22 19 15-6 14 8 19-15 14 10 23-13 27 14 45-34 7 71H0Z"
-          fill="#a176c0"
-        />
-        <path d="m158 132 42-21 7 3 13-7 21 15 21-9 12 6 62-22 24 47H158Z" fill="#d083b5" />
-        <g class="pd-summit">
-          <path
-            d="M-20 101 16 83 35 92 58 72 72 82 105 57 116 71 131 80 140 92 152 85 181 110 191 109 217 127 252 148H-20Z"
-            fill="url(#pd-ridge)"
-          />
-          <path
-            d="m16 83 15 13 14 4-10-8Zm42-11-6 13 8-5 6 8 6-6Zm47-15-7 19 5-2-3 17 9-13 10 8-6-2 17 19-6-14 16 3-9-12-15-9Zm47 28-10 17 11-8 14 13-7-11 21 14Z"
-            fill="#ffc7bc"
-          />
-          <path
-            d="m105 57-33 25-17 23 25-19 3 4 9-14-2 8 8-8Zm-47 15L35 92l12-5 5-2Zm94 13-12 7-13 22 19-19Z"
-            fill="#afb5ff"
-          />
-          <path
-            d="M105 57 91 64 86 71 79 73 57 95 84 75 83 79 94 70ZM28 100l15-6 5-8 7 1-17 13Zm90-26 9 5 4 1 16 21-15-14Z"
-            fill="#d5cdff"
-          />
-          <path
-            d="m88 89 10-13-7 5-5 3-17 22ZM108 87l1-9 13 19-11-10 5 16-12-8-11 8Z"
-            fill="#252967"
-            opacity=".58"
-          />
-          <path
-            d="M-18 94 25 122 67 92 81 108 94 102 120 126 155 108 177 123 191 119 240 149H-18Z"
-            fill="#41458e"
-          />
-          <path d="M235 147 260 128 274 128 306 102 317 103 345 77 375 104V150Z" fill="#59549d" />
-          <path
-            d="m345 77-28 26 11-3-8 15 19-16-3 10 12-19 13 9Zm-39 25-32 26 15-5 5-5 7 1Z"
-            fill="#ffb3ba"
-          />
-        </g>
-        <path
-          d="M0 111 58 126 85 117 139 138 157 137 198 147H0ZM360 114 320 130 306 126 266 143 251 147H360Z"
-          fill="#313369"
-        />
-        <path
-          d="M56 134h48m-12 2h26m7 2h13m172-2h19m-56 4h27"
-          stroke="#a9a8fa"
-          stroke-opacity=".42"
-          stroke-linecap="round"
-        />
-        <path d="M0 146H360V208H0Z" fill="url(#pd-water)" />
-        <path d="M0 146H193L114 151l34 4-78 6Zm360 0H254l50 6-26 4 82 8Z" fill="#6f65bd" />
-        <path
-          d="M215 148h30m-36 3h50m-32 3h16m-29 4h32m-46 3h27m-5 4h33m-32 5h17m-31 5h37m-24 7h9"
-          fill="none"
-          stroke="#ffe4be"
-          stroke-linecap="round"
-          stroke-width="1.5"
-          opacity=".86"
-        />
-        <path
-          d="M90 154h83m-14 4h28m-60 4h33m92-3h51m-46 10h42m-128 4h32m-9 13h27m18-5h20m-32 14h13"
-          stroke="#ffdefc"
-          opacity=".58"
-        />
-        <g class="pd-shore" fill="#111935">
-          <path d="M-20 136 28 149 92 166 127 169 91 173 148 186 181 192 143 196 164 208H-20ZM380 142 328 165 296 177 261 184 297 188 238 202 261 208H380Z" />
-          <path d="M-20 163 44 159 49 157 61 162 69 161 76 165 82 164 110 170H-20ZM290 182 308 173 313 173 335 164 342 165 362 157V185Z" />
-          {firs.map(([x, y, height]) => (
-            <use href="#pd-fir" transform={`translate(${x} ${y}) scale(${height / 50})`} />
-          ))}
-        </g>
-        <g class="pd-filename">
-          <rect
-            x="14"
-            y="162"
-            width="142"
-            height="33"
-            rx="9"
-            fill="#070e26"
-            fill-opacity=".78"
-            stroke="white"
-            stroke-opacity=".33"
-          />
-          <use href="#pd-image" x="25" y="170.5" color="#e0ceff" />
-          <text x="52" y="184" font-size="15" fill="#fff" font-weight="585">
-            alpine.png
-          </text>
-        </g>
-      </g>
-    </g>
-  ) : id === 'prettier' ? (
-    <g class="pd-editor">
-      <path d="M0 44h360M45 44v164" fill="none" stroke="var(--line)" />
-      <rect x="17" y="11" width="22" height="22" rx="4" fill="#ffd45c" />
-      <text x="20" y="30" font-size="14" font-weight="800" fill="#382910">
-        JS
-      </text>
-      <text x="51" y="28" font-size="16" font-weight="600">
-        atlas.js
-      </text>
-      <g stroke-linecap="round" stroke-width="3.5">
-        <path d="M306 14h9m5 0h18M317 30h16" stroke="var(--pd-green)" />
-        <path d="M306 22h6m-6 8h5" stroke="var(--pd-red)" />
-        <path d="M318 22h11" stroke="var(--pd-blue)" />
-        <path d="M335 22h7" stroke="var(--pd-bolt)" />
-      </g>
-      <g class="pd-code">
-        <g fill="var(--muted)" font-size="15" text-anchor="end" opacity=".76">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <text x="30" y={44 + 28 * n} class:list={{ 'pd-added': n > 3 }}>
-              {n}
-            </text>
-          ))}
-        </g>
-        <path
-          class="pd-indent"
-          d="M65 81v78"
-          stroke="var(--pd-green)"
-          stroke-opacity=".55"
-          stroke-width="1.5"
-        />
-        {tokens.map(([value, color, x, y, column, line]) => (
-          <text
-            class:list={['pd-token', { 'pd-added': value === ';' || (value === ',' && line === 4) }]}
-            x={60 + column * 10.8}
-            y={44 + line * 28}
-            fill={`var(--pd-${color})`}
-            style={`--dx:${(x - column) * 10.8}px;--dy:${(y - line) * 28}px;--row:${line}`}
-          >
-            {value}
-          </text>
-        ))}
-        <g class="pd-sweep">
-          <path d="M50 0H311" stroke="var(--pd-green)" stroke-dasharray="2 4" stroke-opacity=".52" />
-          <path d="M45-9v18" stroke-width="3" stroke-linecap="round" stroke="var(--pd-green)" />
-        </g>
-        <g class="pd-spark" fill="var(--pd-green)">
-          <path d="M311 77Q314 97 330 98Q314 100 311 119Q309 100 292 98Q309 96 311 77Z" />
-          <path
-            d="M331 66Q332 76 341 77Q332 78 331 88Q330 78 321 77Q330 76 331 66ZM329 112Q330 118 335 119Q330 120 329 126Q328 120 323 119Q328 118 329 112Z"
-            opacity=".6"
-          />
-        </g>
-      </g>
-    </g>
-  ) : (
-    <g stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" fill="var(--accent)">
-      {[140, 104, 68].map((y, i) => (
-        <path
-          class="pd-layer"
-          style={`--layer:${i - 1}`}
-          d={`M104 ${y}l76-36 76 36-76 36Z`}
-          fill-opacity={0.08 + i * 0.08}
-        />
-      ))}
-    </g>
-  )}
-  <rect
-    x=".5"
-    y=".5"
-    width="359"
-    height="207"
-    rx="13"
-    fill="none"
-    stroke="var(--muted)"
-    stroke-opacity=".26"
-  />
-</svg>
+{(id === 'quick-commands' || id === 'file-previews' || id === 'prettier') && (
+  <div class="plugin-demo" aria-hidden="true">
+    <DesktopPreview {lang} view={id} />
+  </div>
+)}
+<script>
+  import { mountDesktop, showDesktop } from '@tunnelde/ui/desktop-preview';
+  import { prefersReducedMotion } from '../lib/motion-preference';
+  for (const target of document.querySelectorAll<HTMLElement>('.plugin-demo [data-desktop]')) {
+    const link = target.closest('a')!;
+    mountDesktop(target);
+    let replay = 0;
+    let finished = false;
+    function sync() {
+      const amount = Number.parseFloat(link.style.getPropertyValue('--act'));
+      if (!replay && !finished)
+        showDesktop(target, {
+          amount: prefersReducedMotion() || !Number.isFinite(amount) ? 1 : amount,
+        });
+    }
+    function play() {
+      if (replay || finished || prefersReducedMotion()) return;
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / 1400);
+        showDesktop(target, { amount: t });
+        replay = t < 1 && !prefersReducedMotion() ? requestAnimationFrame(tick) : 0;
+        if (!replay) {
+          finished = link.matches(':hover, :focus-visible');
+          if (finished) showDesktop(target, { amount: 1 });
+          else sync();
+        }
+      };
+      replay = requestAnimationFrame(tick);
+    }
+    function release() {
+      if (link.matches(':hover, :focus-visible')) return;
+      finished = false;
+      sync();
+    }
+    link.addEventListener('pointerleave', release);
+    link.addEventListener('blur', release);
+    link.addEventListener('pointerenter', play);
+    link.addEventListener('focus', play);
+    new MutationObserver(sync).observe(link, { attributes: true, attributeFilter: ['style'] });
+    sync();
+  }
+</script>

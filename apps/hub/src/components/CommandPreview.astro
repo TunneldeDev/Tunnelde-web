@@ -1,5 +1,7 @@
 ---
 import { Check, CornerDownLeft, SquareTerminal } from '@lucide/astro';
+import DesktopPreview from '@tunnelde/ui/DesktopPreview.astro';
+import { samples } from '@tunnelde/ui/command-samples';
 import type { Lang } from '@tunnelde/ui/links';
 import { translate } from '../lib/catalog';
 interface Props {
@@ -7,10 +9,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = (english: string, chinese: string) => translate(lang, english, chinese);
-const samples = [
-  [t('Working directory', '当前目录'), 'pwd', '/home/dev/atlas'],
-  [t('Repository status', '仓库状态'), 'git status --short', ' M src/app.js'],
-];
+const labels = [t('Working directory', '当前目录'), t('Repository status', '仓库状态')];
 const hint = t(
   'Try the sample commands here. Nothing runs on your computer.',
   '可以试试下面的示例，不会在你的电脑上执行命令。',
@@ -24,13 +23,13 @@ const hint = t(
   <div class="preview-console">
     <fieldset aria-describedby="sample-hint">
       <legend class="sr-only">{t('Target terminal', '目标终端')} · SSH</legend>
-      {samples.map(([label, command, output], i) => (
+      {samples.map(({ command, result }, i) => (
         <label class="preview-command">
-          <input type="radio" name="sample" value={command} data-output={output} checked={i === 0} />
+          <input type="radio" name="sample" value={command} data-output={result} checked={i === 0} />
           <span class="choice" aria-hidden="true">
             <Check size={12} />
           </span>
-          <span>{label}</span>
+          <span>{labels[i]}</span>
           <code>{command}</code>
         </label>
       ))}
@@ -47,39 +46,33 @@ const hint = t(
         <CornerDownLeft size={14} />
       </button>
     </div>
-    <div
-      class="preview-output"
-      role="status"
-      aria-atomic="true"
-      aria-label={t('Target terminal', '目标终端') + ' · SSH'}
-    >
-      <div>
-        <span aria-hidden="true">dev@atlas</span> $ <code data-line></code>
-        <i></i>
+    <div class="preview-output">
+      <DesktopPreview {lang} view="commands" />
+      <div
+        class="sr-only"
+        role="status"
+        aria-atomic="true"
+        aria-label={t('Target terminal', '目标终端') + ' · SSH'}
+      >
+        <code data-line></code>
+        <code data-result></code>
       </div>
-      <code data-result></code>
     </div>
   </div>
 </div>
 
 <script>
+  import { mountDesktop, showDesktop } from '@tunnelde/ui/desktop-preview';
   for (const preview of document.querySelectorAll<HTMLElement>('[data-command-preview]')) {
+    const target = preview.querySelector<HTMLElement>('[data-desktop]')!;
+    mountDesktop(target);
     const line = preview.querySelector<HTMLElement>('[data-line]')!;
     const result = preview.querySelector<HTMLElement>('[data-result]')!;
     function showSample(run: boolean) {
       const selected = preview.querySelector<HTMLInputElement>('input:checked')!;
       line.textContent = selected.value;
       result.textContent = run ? selected.dataset.output! : '';
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const changed = run ? result : line;
-        changed.animate(
-          [
-            { opacity: 0.3, transform: 'translateY(3px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 230, easing: 'ease-out' },
-        );
-      }
+      showDesktop(target, { command: selected === preview.querySelector('input') ? 0 : 1, run });
     }
     preview.querySelector('[data-insert]')!.addEventListener('click', () => showSample(false));
     preview.querySelector('[data-run]')!.addEventListener('click', () => showSample(true));
@@ -189,31 +182,9 @@ const hint = t(
     filter: brightness(1.13);
   }
   .preview-output {
-    padding: 13px 15px;
-    font: 500 clamp(11px, 3.5cqw, 14px)/1.75 var(--mono);
-    overflow-wrap: anywhere;
+    position: relative;
+    height: 132px;
     border-top: 1px solid var(--line);
-  }
-  .preview-output span {
-    color: var(--accent);
-  }
-  .preview-output i {
-    display: inline-block;
-    width: 0.58em;
-    height: 1.15em;
-    vertical-align: middle;
-    background: var(--accent);
-  }
-  .preview-output:has([data-result]:not(:empty)) i {
-    display: none;
-  }
-  [data-line] {
-    display: inline-block;
-  }
-  [data-result] {
-    display: block;
-    min-height: 1.75em;
-    white-space: pre-wrap;
   }
   @media (pointer: coarse) {
     .preview-actions button {
@@ -238,9 +209,6 @@ const hint = t(
     }
     .preview-actions span {
       font-size: 11px;
-    }
-    .preview-output {
-      padding-inline: 10px;
     }
   }
   @container (max-width:260px) {

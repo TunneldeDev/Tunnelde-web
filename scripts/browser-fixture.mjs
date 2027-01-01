@@ -34,18 +34,20 @@ export async function mountBuild(context) {
   const { requests, errors } = observe(context);
   for (const [app, origin] of Object.entries(roots)) {
     const dir = resolve('apps', app, 'dist');
-    const policies = (await readFile(join(dir, '_headers'), 'utf8')).split(/\r?\n\r?\n/)[0];
-    const headers = Object.fromEntries(
-      policies
-        .split(/\r?\n/)
-        .slice(1)
-        .filter(Boolean)
-        .map((line) => {
-          const colon = line.indexOf(':');
-          return [line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim()];
-        }),
-    );
-    sites.set(origin, { dir, headers });
+    const rules = (await readFile(join(dir, '_headers'), 'utf8'))
+      .trim()
+      .split(/\r?\n(?:\r?\n)+/)
+      .map((block) => {
+        const [pattern, ...lines] = block.split(/\r?\n/);
+        const fields = Object.fromEntries(
+          lines.filter(Boolean).map((line) => {
+            const colon = line.indexOf(':');
+            return [line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim()];
+          }),
+        );
+        return { pattern, fields };
+      });
+    sites.set(origin, { dir, rules });
   }
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -54,7 +56,14 @@ export async function mountBuild(context) {
       errors.push('Unexpected external request ' + url.href);
       return route.abort();
     }
-    const { dir, headers } = site;
+    const { dir, rules } = site;
+    const headers = {};
+    for (const { pattern, fields } of rules) {
+      if (
+        pattern.endsWith('*') ? url.pathname.startsWith(pattern.slice(0, -1)) : url.pathname === pattern
+      )
+        Object.assign(headers, fields);
+    }
     const file = resolve(
       dir,
       '.' + decodeURIComponent(url.pathname),

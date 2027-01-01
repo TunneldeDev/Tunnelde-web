@@ -32,16 +32,17 @@ export function discoveryFiles(origin, pages) {
   };
 }
 
-async function notices() {
+async function notices(desktop) {
   const files = ['manrope-web.txt', 'jetbrains-mono-web.txt', 'lucide.txt'];
   const text = await Promise.all(
     files.map((name) => readFile(new URL('../../LICENSES/' + name, import.meta.url), 'utf8')),
   );
+  if (desktop) text.push('Desktop preview · /desktop/source.json · /desktop/notices.txt');
   return ['Tunnelde web · https://github.com/TunneldeDev/Tunnelde-web', ...text].join('\n\n');
 }
 
 // Hash the two trusted sources, never arbitrary scripts found in downloaded content.
-async function headers() {
+async function headers(assetHeaders) {
   const trusted = await Promise.all(
     ['restore-theme.js', 'pick-language.js'].map(async (file) => {
       const source = await readFile(new URL(file, import.meta.url), 'utf8');
@@ -60,6 +61,7 @@ async function headers() {
       trusted.join(' ') +
       "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
     '',
+    ...assetHeaders,
     '/_astro/*',
     '  Cache-Control: public, max-age=31536000, immutable',
     '',
@@ -69,16 +71,19 @@ async function headers() {
   ].join('\n');
 }
 
-/** @param {string} origin */
-export function discovery(origin) {
+/**
+ * @param {string} origin
+ * @param {string[]} assetHeaders
+ */
+export function discovery(origin, assetHeaders = []) {
   return {
     name: 'tunnelde-discovery',
     hooks: {
       'astro:build:done': async ({ dir, pages }) => {
         const files = {
           ...discoveryFiles(origin, pages),
-          _headers: await headers(),
-          'notices.txt': await notices(),
+          _headers: await headers(assetHeaders),
+          'notices.txt': await notices(assetHeaders.length > 0),
         };
         await Promise.all(
           Object.entries(files).map(([name, body]) => writeFile(new URL(name, dir), body)),

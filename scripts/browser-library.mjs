@@ -1,3 +1,4 @@
+import { terminalSample, paletteApplied } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { liveSnapshot } from './delivery.mjs';
@@ -150,6 +151,8 @@ async function checkPalettes(page, available, themes) {
     assert.equal(await page.locator('html').getAttribute('data-theme'), siteTheme);
   }
   await selected(0);
+  await studio.scrollIntoViewIfNeeded();
+  await paletteApplied(page);
   await studio.locator('[data-delta="-1"]').click();
   await selected(count - 1);
   await studio.locator('[data-delta="1"]').click();
@@ -158,6 +161,7 @@ async function checkPalettes(page, available, themes) {
   await selected(1);
   await radios.last().click();
   await selected(count - 1);
+  await paletteApplied(page);
 }
 
 async function checkHub(page, root, { ids, id, term, query, themes }) {
@@ -169,11 +173,14 @@ async function checkHub(page, root, { ids, id, term, query, themes }) {
     await demo.locator('[data-insert]').click();
     assert.equal(await demo.locator('[data-line]').textContent(), 'git status --short');
     assert.equal(await demo.locator('[data-result]').textContent(), '');
+    await terminalSample(page, 'git status --short');
     await demo.locator('[data-run]').press('Enter');
     assert.match(await demo.locator('[data-result]').textContent(), /M src\/app\.js/);
+    await terminalSample(page, 'git status --short', 'M src/app.js');
     await demo.getByRole('radio').first().click();
     await demo.locator('[data-run]').click();
     assert.equal(await demo.locator('[data-result]').textContent(), '/home/dev/atlas');
+    await terminalSample(page, 'pwd', '/home/dev/atlas');
   } else assert.equal(await demo.count(), 0);
   await noOverflow(page);
   await visit(page, root + '/zh-cn/plugins/');
@@ -292,7 +299,14 @@ async function checkHub(page, root, { ids, id, term, query, themes }) {
   await checkPalettes(page, ids.includes(studioId), themes);
   const palettes = page.getByRole('region', { name: 'Studio 主题配色' });
   if (ids.includes(studioId)) {
-    await palettes.locator('.theme-palette').first().waitFor();
+    const pick = palettes.locator('.theme-palette').first();
+    await pick.press('Enter');
+    assert.equal(await pick.getAttribute('aria-pressed'), 'true');
+    assert.equal(
+      await page.locator('[data-palette-name]').innerText(),
+      await pick.getAttribute('data-select-theme'),
+    );
+    await paletteApplied(page);
     if (themes) {
       assert.equal(await palettes.locator('.theme-palette').count(), themes.length);
       for (const appearance of new Set(themes.map((theme) => theme.appearance))) {

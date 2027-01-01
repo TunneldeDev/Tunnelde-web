@@ -1,3 +1,4 @@
+import { transferred } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -158,9 +159,7 @@ async function chapterStop(page) {
   await page.mouse.wheel(0, 100);
   const target = geometry.start + geometry.step;
   await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, target);
-  await page.waitForFunction(
-    () => document.querySelector('.transfer svg:last-child').style.opacity === '1',
-  );
+  await transferred(page);
   const end = await page.evaluate(async () => {
     const y = scrollY;
     await new Promise((resolve) => setTimeout(resolve, 550));

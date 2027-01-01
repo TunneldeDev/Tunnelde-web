@@ -1,0 +1,28 @@
+---
+import { tag } from './languages.mjs';
+import type { Lang } from './links';
+import './desktop-preview.css';
+
+interface Props {
+  lang: Lang;
+  view: 'workbench' | 'studio' | 'commands' | 'quick-commands' | 'prettier' | 'file-previews';
+  palette?: string;
+  descriptions?: Record<string, string>;
+}
+const { lang, view, palette, descriptions } = Astro.props;
+---
+
+<div
+  class="desktop-preview"
+  data-desktop={view}
+  data-locale={tag(lang)}
+  data-descriptions={descriptions && JSON.stringify(descriptions)}
+  data-palette={palette}
+  aria-hidden="true"
+>
+  <span class="preview-mark"></span>
+</div>
+<script>
+  import { mountDesktop } from './desktop-preview';
+  document.querySelectorAll<HTMLElement>('[data-desktop]').forEach(mountDesktop);
+</script>

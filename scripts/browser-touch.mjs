@@ -1,3 +1,4 @@
+import { rendered, transferred, inspectPlots } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 
@@ -69,7 +70,9 @@ export async function checkTouch(browser, live) {
   page.setDefaultTimeout(live ? 45000 : 9000);
   const device = await context.newCDPSession(page);
   async function drag(selector, dx, dy) {
-    const { x, y, width, height } = await page.locator(selector).first().boundingBox();
+    const { x, y, width, height } = await (
+      typeof selector === 'string' ? page.locator(selector).first() : selector
+    ).boundingBox();
     const start = { x: x + width * (dx < 0 ? 0.75 : 0.25), y: y + height * 0.55 };
     const send = (type, t) =>
       device.send('Input.dispatchTouchEvent', {
@@ -91,34 +94,17 @@ export async function checkTouch(browser, live) {
             document.querySelector('.td-header').offsetHeight,
         ) < 2,
     );
-    assert.ok(
-      await page
-        .locator('.console-scene')
-        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 12),
-    );
+    await rendered(page, 0);
     await drag('.demo-window', -117, 6);
     await page.locator('#tab-files[aria-selected=true]').waitFor();
-    await page.waitForFunction(
-      () => document.querySelector('.transfer svg:last-child').style.opacity === '1',
-    );
+    await transferred(page);
     await page.locator('.story-replay').tap();
-    await page.waitForFunction(
-      () => document.querySelector('.transfer svg:last-child').style.opacity === '0',
-    );
-    await page.waitForFunction(
-      () => document.querySelector('.transfer svg:last-child').style.opacity === '1',
-    );
+    await transferred(page, false);
+    await transferred(page);
     await drag('.demo-window', -130, 0);
     await page.locator('#tab-monitor[aria-selected=true]').waitFor();
-    await page.waitForFunction(() => document.querySelector('.chart-marker').style.opacity === '1');
-    const read = () => page.locator('.demo-chart strong').allTextContents();
-    const before = await read();
-    await drag('.demo-chart:nth-child(4) svg', -75, 3);
-    const after = await read();
-    assert.ok(
-      after.every((value, i) => value !== before[i]),
-      JSON.stringify({ before, after }),
-    );
+    await rendered(page, 2);
+    await inspectPlots(page, (plots) => drag(plots.last(), -75, 3));
     assert.equal(await page.locator('#tab-monitor').getAttribute('aria-selected'), 'true');
     const top = await page.evaluate(() => scrollY);
     await drag('.demo-window', 4, -80);

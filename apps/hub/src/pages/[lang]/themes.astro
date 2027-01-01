@@ -44,39 +44,13 @@ const intro =
         <ul role="list" class="palette-grid clean-list">
           {themes.map(({ id, name, appearance, accent, colors }) => (
             <li>
-              <figure class="theme-palette" id={id}>
-                <div
-                  class="theme-sample"
-                  aria-hidden="true"
-                  style={{
-                    '--sample-bg': colors.background,
-                    '--sample-sidebar': colors.sidebar,
-                    '--sample-editor': colors.editor,
-                    '--sample-terminal': colors.terminalBackground,
-                    '--sample-fg': colors.terminalForeground,
-                    '--sample-accent': accent,
-                  }}
-                >
-                  <div class="sample-title">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </div>
-                  <div class="sample-side">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </div>
-                  <div class="sample-body">
-                    <i></i>
-                    <i></i>
-                    <i></i>
-                  </div>
-                  <div class="sample-terminal">
-                    <span>❯</span> pwd<i></i>
-                  </div>
-                </div>
-                <figcaption>
+              <button type="button" class="theme-palette" id={id} data-select-theme={name}
+                aria-pressed={themes[0].id === id ? 'true' : 'false'} disabled>
+                <span class="palette-colors" aria-hidden="true">
+                  {[colors.background, colors.sidebar, colors.editor, colors.terminalBackground, accent, colors.terminalForeground]
+                    .map((color) => <i style={{ backgroundColor: color }}></i>)}
+                </span>
+                <span class="palette-label">
                   <strong>{name}</strong>
                   {appearance === 'light' ? (
                     <span>
@@ -89,8 +63,8 @@ const intro =
                       {t('Dark', '深色')}
                     </span>
                   )}
-                </figcaption>
-              </figure>
+                </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -118,3 +92,28 @@ const intro =
     )}
   </div>
 </HubFrame>
+
+<script>
+  const studio = document.querySelector<HTMLElement>('[data-studio]');
+  if (studio) {
+    const options = [...studio.querySelectorAll<HTMLInputElement>('input[type=radio]')];
+    const palettes = [...document.querySelectorAll<HTMLButtonElement>('[data-select-theme]')];
+    const selection = () => {
+      const active = options.find((input) => input.checked)?.value;
+      for (const item of palettes) item.setAttribute('aria-pressed', String(item.dataset.selectTheme === active));
+    };
+    for (const item of palettes) {
+      const choice = options.find((input) => input.value === item.dataset.selectTheme);
+      if (!choice) continue;
+      item.disabled = false;
+      item.addEventListener('click', () => {
+        choice.click();
+        choice.focus({ preventScroll: true });
+        studio.scrollIntoView({block:'center',behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      });
+    }
+    studio.addEventListener('change', selection);
+    studio.addEventListener('click', selection);
+    window.addEventListener('pageshow', selection);
+  }
+</script>

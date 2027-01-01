@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./command-samples": "./command-samples.ts",
+    "./desktop-preview": "./desktop-preview.ts",
+    "./DesktopPreview.astro": "./DesktopPreview.astro",
     "./Frame.astro": "./Frame.astro",
     "./PaletteStudio.astro": "./PaletteStudio.astro",
     "./links": "./links.ts",
