@@ -1,0 +1,161 @@
+.tunnel {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  right: -10%;
+  width: min(70%, 102svh, 840px);
+  top: 50%;
+  translate: 0 -46%;
+  aspect-ratio: 4 / 3;
+}
+.tunnel-field,
+.tunnel-glass,
+.tunnel-object,
+.tunnel-glass img,
+.tunnel-light,
+.tunnel-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tunnel-field::before,
+.tunnel-grid {
+  display: block;
+  position: absolute;
+  inset: -19% -35% -9%;
+}
+.tunnel-field::before {
+  content: '';
+  background:
+    radial-gradient(ellipse 35% 39% at 58% 48%, #1341ab40, transparent),
+    radial-gradient(ellipse 28% 19% at 51% 69%, #0d8de322, transparent);
+}
+.tunnel-grid {
+  --trace: color-mix(in srgb, var(--accent) 17%, transparent);
+  background:
+    repeating-linear-gradient(
+      12.5deg,
+      transparent 0 40px,
+      var(--trace) 40px 41px,
+      transparent 41px 82px
+    ),
+    repeating-linear-gradient(-33deg, transparent 0 46px, var(--trace) 46px 47px, transparent 47px 94px);
+  mask-image: radial-gradient(ellipse 48% 48% at 56% 52%, black 10%, transparent 100%);
+}
+.tunnel-map {
+  color: var(--ink-blue);
+  opacity: 0.38;
+  mask-image: linear-gradient(90deg, transparent, black 23%);
+  overflow: visible;
+}
+.tunnel-glass {
+  transform-origin: 51% 41%;
+  opacity: calc(1 - var(--signal, 0));
+}
+.tunnel-object::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    var(--glacier) 0 13%,
+    var(--accent) 14% 23%,
+    transparent 55%
+  );
+  opacity: var(--signal, 0);
+}
+.tunnel-glass img {
+  object-fit: contain;
+}
+.tunnel-light {
+  stroke: #f2ffff;
+  stroke-width: 3.4;
+  stroke-dasharray: 19 981;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px #d0faff) drop-shadow(0 0 12px #41adff);
+  mask-image: linear-gradient(to right, transparent 1%, black 22% 87%, transparent);
+}
+.tunnel-light path:nth-last-child(-n + 2) {
+  stroke-width: 2.5;
+  stroke-dasharray: 32 968;
+}
+[data-theme='light'] .tunnel-grid {
+  --trace: color-mix(in srgb, #0550ae 20%, transparent);
+}
+[data-theme='light'] .tunnel-field::before {
+  opacity: 0.65;
+}
+[data-theme='light'] .tunnel-glass img {
+  filter: saturate(1.06);
+}
+@media (max-width: 1080px) and (min-width: 901px) {
+  .tunnel {
+    right: -12%;
+    width: 68%;
+  }
+}
+@media (max-width: 900px) {
+  .tunnel {
+    z-index: 0;
+    position: relative;
+    top: auto;
+    right: auto;
+    width: min(125vw, 690px, 71svh);
+    margin-block: 10px -3vw;
+    translate: -1%;
+    flex-shrink: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tunnel-glass {
+    animation: tunnel-arrive 0.98s cubic-bezier(0.18, 0.76, 0.18, 1) backwards;
+  }
+  .tunnel-field::before {
+    animation: tunnel-on 1.12s ease-out backwards;
+  }
+  .tunnel-light {
+    opacity: 1;
+  }
+  .tunnel-light path {
+    animation: packet 2.5s var(--delay) cubic-bezier(0.28, 0.32, 0.65, 0.6) both 2;
+  }
+  .tunnel-light path:nth-child(even) {
+    animation-direction: reverse;
+  }
+  .tunnel-light path:nth-last-child(-n + 2) {
+    animation-duration: 1.75s;
+  }
+  .tunnel[data-resting] .tunnel-light path {
+    animation-play-state: paused;
+  }
+  .landing:has(.clip-strip a:is(:hover, :focus-visible)) .tunnel-light path {
+    animation-iteration-count: infinite;
+  }
+  @keyframes packet {
+    0% {
+      stroke-dashoffset: 18;
+      opacity: 0;
+    }
+    20%,
+    95% {
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: -996;
+      opacity: 0;
+    }
+  }
+  @keyframes tunnel-arrive {
+    from {
+      transform: perspective(1400px) translate3d(5%, 5%, -80px) rotateY(15deg) rotateZ(-4deg);
+    }
+  }
+  @keyframes tunnel-on {
+    from {
+      opacity: 0.1;
+      transform: scale(0.8);
+    }
+  }
+}

@@ -1,0 +1,75 @@
+---
+import '../styles/tunnel.css';
+
+// Orthographic projections of the light trails, clipped at the rim of the mark.
+const paths = [
+  'M-89 743L-64 745L-39 750L-15 756L9 765L34 772L61 776L89 779L119 779L151 777L183 774L217 768L251 761L286 752L321 742L356 730L390 716L425 702L450 690',
+  'M-41 734L-12 738L16 743L45 751L73 761L99 769L126 775L154 778L184 780L215 779L246 777L278 773L310 767L343 759L375 750L408 739L440 727L471 712L494 701',
+  'M7 709L40 714L72 721L105 731L136 742L163 750L191 757L220 762L249 765L279 766L309 765L339 762L369 757L400 751L430 743L460 733L489 721L517 707L538 696',
+  'M43 701L79 707L114 715L149 725L184 737L211 746L240 754L269 760L298 763L327 765L356 765L385 764L414 760L443 755L471 747L499 738L526 727L552 714L571 703',
+  'M904 496L955 484L1007 473L1057 464L1107 457L1155 453L1201 451L1233 452',
+  'M949 463L1003 450L1056 438L1108 428L1159 420L1209 415L1255 412L1288 413',
+];
+---
+
+<div class="tunnel" aria-hidden="true">
+  <div class="tunnel-field">
+    <div class="tunnel-grid"></div>
+    <svg class="tunnel-map" viewBox="0 0 1200 900" fill="none" stroke="currentColor">
+      <path
+        d="M-96 499 407 610 914 280 1313 369M-124 516 411 634 929 297 1266 373"
+        stroke-dasharray="4 8"
+      />
+      <path
+        d="M59 242 459 331 863 68M441 935 821 688 1295 793M154 826 453 631 1090 772"
+        opacity=".54"
+      />
+      {[
+        [138, 260],
+        [267, 553],
+        [1061, 159],
+        [1036, 736],
+        [559, 859],
+        [988, 310],
+        [872, 701],
+        [105, 418],
+      ].map(([x, y]) => (
+        <path d={`M${x - 6} ${y}h12m-6 -6v12`} stroke-width="1.5" />
+      ))}
+      {[
+        [170, 558],
+        [992, 200],
+        [311, 802],
+        [954, 716],
+        [762, 133],
+        [961, 290],
+      ].map(([cx, cy]) => (
+        <circle {cx} {cy} r="3" fill="currentColor" />
+      ))}
+    </svg>
+  </div>
+  <div class="tunnel-object">
+    <div class="tunnel-glass">
+      <picture>
+        <source
+          type="image/avif"
+          srcset="/media/tunnel-840.avif 840w, /media/tunnel-1120.avif 1120w, /media/tunnel-1680.avif 1680w"
+          sizes="(max-width: 900px) min(125vw, 690px, 71svh), (max-width: 1296px) 65vw, 840px"
+        />
+        <img
+          alt=""
+          width="1120"
+          height="840"
+          fetchpriority="high"
+          draggable="false"
+          src="/media/tunnel-1120.webp"
+        />
+      </picture>
+      <svg class="tunnel-light" viewBox="0 0 1200 900" fill="none" stroke-linecap="round">
+        {paths.map((d, i) => (
+          <path d={d} style={`--delay:${-i * 0.71}s`} pathLength="1000" />
+        ))}
+      </svg>
+    </div>
+  </div>
+</div>

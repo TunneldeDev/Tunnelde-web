@@ -1,6 +1,22 @@
 ---
-import { Download, Menu, Moon, Sun, X, Languages, Monitor, Check } from '@lucide/astro';
+import {
+  BookOpen,
+  Boxes,
+  ChevronRight,
+  ArrowUpRight,
+  LayoutPanelLeft,
+  GitBranch,
+  Download,
+  Menu,
+  Moon,
+  Sun,
+  X,
+  Languages,
+  Monitor,
+  Check,
+} from '@lucide/astro';
 import restoreTheme from './restore-theme.js?raw';
+import ShareImage from './ShareImage.astro';
 import './base.css';
 import './navigation.css';
 import './picker.css';
@@ -22,13 +38,19 @@ const { lang, title, description, app, path, altPath = path, image, wide, noInde
 const t = (z: string, e: string) => translateLabel(lang, z, e);
 const repository = 'https://github.com/TunneldeDev/Tunnelde';
 const nav = [
-  [t('功能', 'Features'), href('site', lang, 'features'), app === 'site' && path === 'features'],
-  [t('文档', 'Docs'), href('docs', lang), app === 'docs'],
-  [t('插件市场', 'Plugin Hub'), href('hub', lang), app === 'hub'],
+  [
+    t('功能', 'Features'),
+    href('site', lang, 'features'),
+    app === 'site' && path === 'features',
+    LayoutPanelLeft,
+  ],
+  [t('文档', 'Docs'), href('docs', lang), app === 'docs', BookOpen],
+  [t('插件市场', 'Plugin Hub'), href('hub', lang), app === 'hub', Boxes],
   [
     t('版本记录', 'Releases'),
     href('site', lang, 'releases'),
     app === 'site' && path.startsWith('releases'),
+    GitBranch,
   ],
 ] as const;
 const footer = [
@@ -75,7 +97,7 @@ const alternate = (code: Lang) => (code === lang ? path : altPath);
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={image || roots.site + '/media/poster.webp'} />
+    <ShareImage {image} />
     <script is:inline set:html={restoreTheme}></script>
     <slot name="head" />
   </head>
@@ -90,16 +112,21 @@ const alternate = (code: Lang) => (code === lang ? path : altPath);
           Tunnelde
         </a>
         <nav id="td-links" aria-label={t('主导航', 'Primary navigation')}>
-          {nav.map(([name, url, on]) => (
+          {nav.map(([name, url, on, Icon]) => (
             <a href={url} aria-current={on ? 'page' : undefined}>
+              <Icon size={18} />
               {name}
+              <ChevronRight size={16} />
             </a>
           ))}
           <a class="td-mobile-repo" href={href('site', lang, 'download')}>
+            <Download size={18} />
             {t('下载', 'Download')}
+            <ChevronRight size={16} />
           </a>
           <a class="td-mobile-repo" href={repository}>
-            GitHub ↗
+            <ArrowUpRight size={18} />
+            GitHub
           </a>
         </nav>
         <div class="td-actions">
@@ -158,6 +185,7 @@ const alternate = (code: Lang) => (code === lang ? path : altPath);
           </details>
           <a
             class="td-download"
+            aria-current={app === 'site' && path.startsWith('download') ? 'page' : undefined}
             aria-label={t('下载', 'Download')}
             href={href('site', lang, 'download')}
           >
@@ -183,10 +211,10 @@ const alternate = (code: Lang) => (code === lang ? path : altPath);
     </main>
     <footer class="td-footer">
       <div class="shell">
-        <div class="td-brand">
+        <a class="td-brand" href={href('site', lang)} aria-label={t('Tunnelde 首页', 'Tunnelde home')}>
           <img src="/mark.png" width="27" height="27" alt="" />
           Tunnelde
-        </div>
+        </a>
         <nav aria-label={t('页脚', 'Footer')}>
           {footer.map(([label, url]) => (
             <a href={url}>{label}</a>
@@ -211,7 +239,8 @@ const alternate = (code: Lang) => (code === lang ? path : altPath);
       menu.addEventListener('click', () => {
         const open = menu.getAttribute('aria-expanded') !== 'true';
         setMenu(open);
-        if (open) links.querySelector('a')?.focus();
+        if (open)
+          (links.querySelector<HTMLElement>('[aria-current]') ?? links.querySelector('a'))?.focus();
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && links.classList.contains('td-open')) {

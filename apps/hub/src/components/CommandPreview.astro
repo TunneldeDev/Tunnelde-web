@@ -1,0 +1,263 @@
+---
+import { Check, CornerDownLeft, SquareTerminal } from '@lucide/astro';
+import type { Lang } from '@tunnelde/ui/links';
+import { translate } from '../lib/catalog';
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = (english: string, chinese: string) => translate(lang, english, chinese);
+const samples = [
+  [t('Working directory', '当前目录'), 'pwd', '/home/dev/atlas'],
+  [t('Repository status', '仓库状态'), 'git status --short', ' M src/app.js'],
+];
+const hint = t(
+  'Try the sample commands here. Nothing runs on your computer.',
+  '可以试试下面的示例，不会在你的电脑上执行命令。',
+);
+---
+
+<div class="command-preview" data-command-preview hidden>
+  <p class="preview-hint" id="sample-hint">
+    {hint}
+  </p>
+  <div class="preview-console">
+    <fieldset aria-describedby="sample-hint">
+      <legend class="sr-only">{t('Target terminal', '目标终端')} · SSH</legend>
+      {samples.map(([label, command, output], i) => (
+        <label class="preview-command">
+          <input type="radio" name="sample" value={command} data-output={output} checked={i === 0} />
+          <span class="choice" aria-hidden="true">
+            <Check size={12} />
+          </span>
+          <span>{label}</span>
+          <code>{command}</code>
+        </label>
+      ))}
+    </fieldset>
+    <div class="preview-actions">
+      <span aria-hidden="true">
+        <SquareTerminal size={15} /> SSH
+      </span>
+      <button type="button" data-insert>
+        {t('Insert', '插入')}
+      </button>
+      <button type="button" data-run>
+        {t('Run', '运行')}
+        <CornerDownLeft size={14} />
+      </button>
+    </div>
+    <div
+      class="preview-output"
+      role="status"
+      aria-atomic="true"
+      aria-label={t('Target terminal', '目标终端') + ' · SSH'}
+    >
+      <div>
+        <span aria-hidden="true">dev@atlas</span> $ <code data-line></code>
+        <i></i>
+      </div>
+      <code data-result></code>
+    </div>
+  </div>
+</div>
+
+<script>
+  for (const preview of document.querySelectorAll<HTMLElement>('[data-command-preview]')) {
+    const line = preview.querySelector<HTMLElement>('[data-line]')!;
+    const result = preview.querySelector<HTMLElement>('[data-result]')!;
+    function showSample(run: boolean) {
+      const selected = preview.querySelector<HTMLInputElement>('input:checked')!;
+      line.textContent = selected.value;
+      result.textContent = run ? selected.dataset.output! : '';
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const changed = run ? result : line;
+        changed.animate(
+          [
+            { opacity: 0.3, transform: 'translateY(3px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 230, easing: 'ease-out' },
+        );
+      }
+    }
+    preview.querySelector('[data-insert]')!.addEventListener('click', () => showSample(false));
+    preview.querySelector('[data-run]')!.addEventListener('click', () => showSample(true));
+    preview.hidden = false;
+  }
+</script>
+
+<style>
+  .preview-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .preview-console {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--bg);
+    margin-bottom: 16px;
+    font-size: 14px;
+    container-type: inline-size;
+  }
+  fieldset {
+    border: none;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .preview-command,
+  .preview-actions,
+  .preview-actions span,
+  .preview-actions button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .preview-command {
+    cursor: pointer;
+    position: relative;
+    min-height: 46px;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .preview-command code {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  .preview-command input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+  .preview-command:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .preview-command:hover {
+    background: var(--surface);
+  }
+  .preview-command:has(:checked) {
+    background: var(--accent-soft);
+  }
+  .choice {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    background: var(--bg);
+    color: transparent;
+    border: 1px solid var(--line);
+  }
+  :checked + .choice {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .preview-actions {
+    padding: 9px 12px;
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+  .preview-actions span {
+    margin-right: auto;
+    font: 600 12px var(--mono);
+    color: var(--muted);
+  }
+  .preview-actions button {
+    padding: 4px 13px;
+    min-height: 36px;
+    font-weight: 650;
+    border-radius: 8px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+  }
+  .preview-actions [data-run] {
+    background: #105dc9;
+    border-color: #388bfd;
+    color: white;
+  }
+  .preview-actions button:hover {
+    border-color: var(--accent);
+    filter: brightness(1.13);
+  }
+  .preview-output {
+    padding: 13px 15px;
+    font: 500 clamp(11px, 3.5cqw, 14px)/1.75 var(--mono);
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--line);
+  }
+  .preview-output span {
+    color: var(--accent);
+  }
+  .preview-output i {
+    display: inline-block;
+    width: 0.58em;
+    height: 1.15em;
+    vertical-align: middle;
+    background: var(--accent);
+  }
+  .preview-output:has([data-result]:not(:empty)) i {
+    display: none;
+  }
+  [data-line] {
+    display: inline-block;
+  }
+  [data-result] {
+    display: block;
+    min-height: 1.75em;
+    white-space: pre-wrap;
+  }
+  @media (pointer: coarse) {
+    .preview-actions button {
+      min-height: 44px;
+    }
+  }
+  @container (max-width:315px) {
+    .preview-command {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0 8px;
+      padding-block: 6px;
+    }
+    .preview-command code {
+      grid-column: 2;
+      margin-left: 0;
+      color: var(--muted);
+    }
+    .preview-actions button {
+      padding-inline: 9px;
+      font-size: 13px;
+    }
+    .preview-actions span {
+      font-size: 11px;
+    }
+    .preview-output {
+      padding-inline: 10px;
+    }
+  }
+  @container (max-width:260px) {
+    .preview-actions span {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .preview-command,
+    .preview-actions button {
+      transition:
+        background-color 0.18s,
+        scale 0.18s,
+        border-color 0.18s;
+    }
+    .preview-actions button:active {
+      scale: 0.94;
+    }
+  }
+</style>

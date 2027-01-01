@@ -75,4 +75,8 @@ CI 会恢复增量词条缓存，在临时检出目录中仅翻译缺失文本�
 
 只有两条 MP4 路径会先运行[视频分段处理程序](../apps/site/film-worker.mjs)。保留构建生成的 `_headers`，其中记录了两版影片各自的字节数。即使静态资源绑定未提供文件长度，Worker 也能按请求范围流式发送视频。重命名影片时同步更新这两条路径。
 
-横竖版宣传片和 WebVTT 字幕位于 `apps/site/public/media`。横竖版各有独立构图，采用 H.264 和 AAC。母版留在仓库外。如需重新分层首屏图，安装 Pillow 后运行 `python scripts/brand.py 宣传片交付目录`。参见[素材说明](../LICENSES/README.md)。
+横竖版宣传片和 WebVTT 字幕位于 `apps/site/public/media`。横竖版各有独立构图，采用 H.264 和 AAC。母版留在仓库外。参见[素材说明](../LICENSES/README.md)。
+
+首屏图标正面来自桌面仓库的 `assets/brand/tunnelde-mark-1024.png`，三站的 `mark.png` 直接复制同目录的 `128x128.png`。更新品牌时，先检出目标桌面版本，再在网站仓库运行 `uv run scripts/brand.py hero --desktop ../Tunnelde`。检查双圆点、拱门和弯道是否与软件一致。若改变相机或光纤的位置，把 `.tmp/artwork/paths.txt` 中的六条路径同步到 `apps/site/src/components/Tunnel.astro`。
+
+下载页与文档的插图可分别运行 `uv run scripts/brand.py download`、`uv run scripts/brand.py laptop` 和 `uv run scripts/brand.py server` 生成。脚本使用独立的 Python 3.11 和 Blender 环境。中间文件保存在 `.tmp/artwork`，重新生成首屏图后，运行 `node scripts/share-art.mjs` 更新三站共用的链接预览。它使用网站字体和本机浏览器。网站构建直接使用仓库中的 AVIF、WebP、PNG 和 JPEG。

@@ -1,6 +1,3 @@
-.intro:focus-within {
-  opacity: 1 !important;
-}
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing) {
     scroll-behavior: smooth;
@@ -19,6 +16,7 @@
   }
   .intro .cta,
   .last-stage .cta,
+  .scroll-cue,
   .latest {
     transition:
       translate 0.34s cubic-bezier(0.18, 0.83, 0.25, 1.25),
@@ -35,7 +33,7 @@
       translate: 0 -5px;
       box-shadow: 0 16px 22px #01081b12;
     }
-    .plug-grid a:hover div > svg {
+    .plug-grid a:hover .plugin-top > svg {
       transform: translate(2px, -2px);
     }
   }
@@ -56,6 +54,30 @@
   .intro h1 {
     animation-delay: 0.045s;
   }
+  .intro h1 span {
+    animation: caret 1.25s 0.6s ease-in-out 3;
+  }
+  @keyframes caret {
+    42%,
+    64% {
+      opacity: 0.2;
+    }
+  }
+  .clip-strip a > svg,
+  .clip-strip span {
+    transition:
+      transform 0.3s cubic-bezier(0.17, 0.8, 0.26, 1.25),
+      color 0.2s;
+  }
+  .clip-strip a:is(:hover, :focus-visible) > svg {
+    transform: translateY(-2px);
+  }
+  .clip-strip a:is(:hover, :focus-visible) span {
+    transform: translateX(3px);
+  }
+  .clip-strip a:active {
+    transform: scale(0.96);
+  }
   .intro .tagline {
     animation-delay: 0.11s;
   }
@@ -67,15 +89,6 @@
   }
   .intro .platforms {
     animation-delay: 0.26s;
-  }
-  .sky-mark img {
-    animation: td-arrive 1.25s cubic-bezier(0.17, 0.84, 0.18, 1) backwards;
-  }
-  .sky-mark span {
-    animation: td-shine 1.8s 0.55s cubic-bezier(0.36, 0.02, 0.36, 1) both;
-  }
-  .sky-background img {
-    animation: td-orbit 1.7s cubic-bezier(0.14, 0.84, 0.18, 1) both;
   }
   .plug-grid.in-view a:nth-child(2) {
     animation-delay: 0.085s;
@@ -123,7 +136,7 @@
     --beam: #86f2cd1f;
   }
   .intro .cta.primary {
-    --beam: #ffffff59;
+    --beam: #ffffff24;
   }
   .plug-grid a:is(:active, :focus-visible, [data-glow])::before,
   .intro .cta:is(:active, :focus-visible, [data-glow])::before {
@@ -165,34 +178,6 @@
   from {
     opacity: 0;
     transform: translateY(18px);
-  }
-}
-@keyframes td-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(7%) scale(0.82) rotate(-7deg);
-  }
-}
-@keyframes td-orbit {
-  from {
-    opacity: 0.15;
-    transform: scale(0.88) rotate(4deg);
-  }
-}
-@keyframes td-shine {
-  0% {
-    background-position: 100% 50%;
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.46;
-  }
-  85% {
-    opacity: 0.35;
-  }
-  100% {
-    background-position: 0 50%;
-    opacity: 0;
   }
 }
 @keyframes td-dialog {

@@ -124,8 +124,58 @@ async function checkDocs(page, root) {
   await follow(page, stable, '/zh-cn/');
 }
 
+async function checkPalettes(page, available, themes) {
+  const studio = page.locator('[data-studio]');
+  assert.equal(await studio.count(), Number(available));
+  if (!available) return;
+  const siteTheme = await page.locator('html').getAttribute('data-theme');
+  const radios = studio.getByRole('radio');
+  const count = await radios.count();
+  assert.ok(count > 0);
+  if (themes) assert.equal(count, themes.length);
+  if (count === 1) return;
+  const current = studio.locator('[data-palette-name]');
+  const preview = studio.locator('[data-palette-preview]');
+  async function selected(index) {
+    const choice = radios.nth(index);
+    assert.ok(await choice.isChecked());
+    assert.equal(await current.textContent(), await choice.getAttribute('aria-label'));
+    if (themes) {
+      assert.equal(await current.textContent(), themes[index].name);
+      assert.equal(
+        await preview.evaluate((el) => el.style.getPropertyValue('--studio-terminal').trim()),
+        themes[index].colors.terminalBackground,
+      );
+    }
+    assert.equal(await page.locator('html').getAttribute('data-theme'), siteTheme);
+  }
+  await selected(0);
+  await studio.locator('[data-delta="-1"]').click();
+  await selected(count - 1);
+  await studio.locator('[data-delta="1"]').click();
+  await selected(0);
+  await radios.first().press('ArrowRight');
+  await selected(1);
+  await radios.last().click();
+  await selected(count - 1);
+}
+
 async function checkHub(page, root, { ids, id, term, query, themes }) {
   await page.setViewportSize({ width: 375, height: 812 });
+  await visit(page, root + '/zh-cn/');
+  const demo = page.locator('[data-command-preview]');
+  if (ids.includes(quickId)) {
+    await demo.getByRole('radio').first().press('ArrowDown');
+    await demo.locator('[data-insert]').click();
+    assert.equal(await demo.locator('[data-line]').textContent(), 'git status --short');
+    assert.equal(await demo.locator('[data-result]').textContent(), '');
+    await demo.locator('[data-run]').press('Enter');
+    assert.match(await demo.locator('[data-result]').textContent(), /M src\/app\.js/);
+    await demo.getByRole('radio').first().click();
+    await demo.locator('[data-run]').click();
+    assert.equal(await demo.locator('[data-result]').textContent(), '/home/dev/atlas');
+  } else assert.equal(await demo.count(), 0);
+  await noOverflow(page);
   await visit(page, root + '/zh-cn/plugins/');
   const search = page.getByRole('searchbox', { name: '搜索插件' });
   const results = page.getByRole('list', { name: '符合条件的插件' });
@@ -239,6 +289,7 @@ async function checkHub(page, root, { ids, id, term, query, themes }) {
   await noOverflow(page);
   const navigation = page.getByRole('navigation', { name: '插件市场导航' });
   await follow(page, navigation.getByRole('link', { name: '主题', exact: true }), '/zh-cn/themes/');
+  await checkPalettes(page, ids.includes(studioId), themes);
   const palettes = page.getByRole('region', { name: 'Studio 主题配色' });
   if (ids.includes(studioId)) {
     await palettes.locator('.theme-palette').first().waitFor();
@@ -262,6 +313,8 @@ export async function checkLibrary(page, roots, catalog) {
   const initialViewport = page.viewportSize();
   try {
     await page.setViewportSize({ width: 1280, height: 900 });
+    await visit(page, roots.site + '/zh-cn/');
+    await checkPalettes(page, catalog.ids.includes(studioId), catalog.themes);
     await checkDocs(page, roots.docs);
     await checkHub(page, roots.hub, catalog);
   } finally {

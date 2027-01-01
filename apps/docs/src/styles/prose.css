@@ -45,7 +45,7 @@
 .doc-prose:lang(zh) {
   line-height: 1.96;
 }
-.doc-prose :is(p, ul, ol, pre, blockquote, div[role="region"]) {
+.doc-prose :is(p, ul, ol, pre, blockquote, div[role='region']) {
   margin-block: 1.08em;
 }
 .doc-prose > :first-child {
@@ -92,7 +92,7 @@
   text-decoration: none;
 }
 .doc-prose :is(h2, h3, h4, h5, h6) a:after {
-  content: "#";
+  content: '#';
   font-family: var(--mono);
   font-weight: 400;
   position: absolute;
@@ -130,7 +130,7 @@
   border-top: 1px solid var(--line);
 }
 .doc-prose pre,
-.doc-prose div[role="region"] {
+.doc-prose div[role='region'] {
   max-width: 100%;
   overflow: auto;
   border-radius: 10px;
@@ -192,67 +192,94 @@
 }
 .doc-schematic {
   display: grid;
-  align-items: center;
-  grid-template-columns: 1fr 1.8fr 1fr;
-  padding: 29px 9%;
-  margin: 26px 0 36px;
+  grid-template-columns: minmax(0, 1fr) minmax(86px, 1.65fr) minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  padding: 22px 7% 25px;
+  margin: 26px 0 34px;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: 18px;
   background:
-    radial-gradient(
-      ellipse at 50% 100%,
-      color-mix(in srgb, var(--accent-soft) 63%, transparent),
-      transparent 88%
-    ),
-    radial-gradient(circle at center, var(--line) 1px, transparent 1.2px) 50% 50% / 16px 16px,
+    radial-gradient(ellipse at 50% 115%, var(--accent-soft), transparent 80%),
+    radial-gradient(circle at center, var(--line) 0.8px, transparent 1px) 50% 50% / 16px 16px,
     var(--surface);
+  --device-size: clamp(78px, 9vw, 108px);
 }
 .doc-schematic > span {
   display: grid;
   justify-items: center;
-  gap: 9px;
   font-size: 14px;
   font-weight: 680;
-  line-height: 1.5;
-  white-space: nowrap;
+  line-height: 1.48;
+  width: 100%;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.doc-schematic > span svg {
-  color: var(--accent);
+.doc-schematic img {
+  width: var(--device-size);
+  height: var(--device-size);
+  object-fit: contain;
+  filter: drop-shadow(0 5px 12px #0066ff32);
+  margin-bottom: 6px;
 }
 .doc-schematic > div {
-  height: 1px;
+  isolation: isolate;
   position: relative;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 5px, transparent 5px 9px);
-  margin-top: -29px;
+  margin-top: calc(var(--device-size) / 2);
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--line) 45% 55%, var(--accent));
 }
-.doc-schematic > div:before,
-.doc-schematic > div:after {
-  content: "";
+.doc-schematic > div::before,
+.doc-schematic > div::after {
+  content: '';
   position: absolute;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   top: -3px;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
-.doc-schematic > div:after {
+.doc-schematic > div::after {
   right: 0;
 }
 .doc-schematic div span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   position: absolute;
+  z-index: 1;
+  width: max-content;
+  white-space: nowrap;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font: 600 13px var(--mono);
-  background: var(--accent-soft);
+  background: var(--bg);
   color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
   border-radius: 20px;
-  padding: 6px 11px;
+  padding: 8px 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-schematic i {
+    position: absolute;
+    inset: -1px 0;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent) -30% 50% / 23% 100%
+      no-repeat;
+    filter: drop-shadow(0 0 4px var(--accent));
+    animation: doc-packet 1.55s 0.25s ease-in-out 3 alternate;
+  }
+  .doc-schematic:hover i {
+    animation-iteration-count: infinite;
+  }
+  @keyframes doc-packet {
+    to {
+      background-position: 130% 50%;
+    }
+  }
 }
 .doc-prose.quick ol {
   list-style: none;
@@ -283,7 +310,7 @@
   color: var(--accent);
 }
 .doc-prose.quick li:not(:last-child):after {
-  content: "";
+  content: '';
   position: absolute;
   left: 15px;
   top: 37px;
@@ -331,8 +358,9 @@
     font-size: 16px;
   }
   .doc-schematic {
-    padding: 25px 4%;
-    grid-template-columns: 1fr 1.4fr 1fr;
+    --device-size: clamp(56px, 16vw, 82px);
+    padding: 17px 3%;
+    grid-template-columns: minmax(0, 1fr) minmax(86px, 1.25fr) minmax(0, 1fr);
     margin-block: 22px 28px;
   }
   .doc-schematic > span {

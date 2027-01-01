@@ -1,5 +1,5 @@
 ---
-import { AppWindow, Laptop, Terminal, Download, Copy, ShieldCheck } from '@lucide/astro';
+import { AppWindow, Laptop, Terminal, Download, Copy, ShieldCheck, ChevronDown } from '@lucide/astro';
 import { type Lang } from '@tunnelde/ui/links';
 import { type DesktopRelease, choose } from '../lib/site';
 interface Props {
@@ -38,20 +38,38 @@ const platforms = [
   {platforms.map(([id, os, Icon, system, targets]) => (
     <section data-os={id}>
       <header>
-        <Icon size={25} stroke-width={1.7} />
-        <h2>{os}</h2>
+        <span class="platform-icon">
+          <Icon size={24} stroke-width={1.7} />
+        </span>
+        <div>
+          <h2>{os}</h2>
+          <p>{system}</p>
+        </div>
         <span class="recommend" hidden>
           {t('当前系统', 'Your OS')}
         </span>
       </header>
-      <p>{system}</p>
       <div class="assets">
         {targets.map(([key, label, ext]) => {
           const file = release.assets[key];
           return (
             file && (
               <div class="package">
-                <a href={file.url} data-install={key} title={file.name}>
+                <a
+                  href={file.url}
+                  data-install={key}
+                  title={file.name}
+                  aria-label={
+                    t('下载', 'Download') +
+                    ' ' +
+                    (label.startsWith(os) ? label : os + ' · ' + label) +
+                    ' · ' +
+                    ext +
+                    ' · ' +
+                    (file.size / 1048576).toFixed(1) +
+                    ' MiB'
+                  }
+                >
                   <span>
                     {label}
                     <small>
@@ -64,21 +82,30 @@ const platforms = [
                   <summary>
                     <ShieldCheck size={14} />
                     {t('文件与校验值', 'File and checksum')}
+                    <ChevronDown size={14} />
                   </summary>
-                  <code>{file.name}</code>
-                  {file.digest ? (
-                    <>
-                      <button type="button" class="copy-digest" data-copied={t('已复制','Copied')} data-manual={t('请手动复制','Copy selected text')}>
-                        <Copy size={14} />
-                        <span aria-live="polite">{t('复制 SHA-256', 'Copy SHA-256')}</span>
-                      </button>
-                      <code>{file.digest}</code>
-                    </>
-                  ) : (
-                    <a class="more" href={release.url}>
-                      GitHub Releases ↗
-                    </a>
-                  )}
+                  <div class="digest-body">
+                    <code>{file.name}</code>
+                    {file.digest ? (
+                      <>
+                        <button
+                          type="button"
+                          class="copy-digest"
+                          hidden
+                          data-copied={t('已复制', 'Copied')}
+                          data-manual={t('请手动复制', 'Copy selected text')}
+                        >
+                          <Copy size={14} />
+                          <span aria-live="polite">{t('复制 SHA-256', 'Copy SHA-256')}</span>
+                        </button>
+                        <code>{file.digest}</code>
+                      </>
+                    ) : (
+                      <a class="more" href={release.url}>
+                        GitHub Releases ↗
+                      </a>
+                    )}
+                  </div>
                 </details>
               </div>
             )
@@ -111,6 +138,7 @@ const platforms = [
     }
   }
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.copy-digest')) {
+    btn.hidden = false;
     const label = btn.querySelector('span')!;
     const original = label.textContent;
     let id: number;
@@ -136,47 +164,75 @@ const platforms = [
   .installers {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    gap: 18px;
     align-items: stretch;
   }
   .installers section {
-    padding: clamp(20px, 2.2vw, 32px);
-    border: 1px solid var(--line);
     background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: 18px;
-    min-height: 370px;
+    padding: clamp(19px, 2vw, 28px);
+    position: relative;
+    min-width: 0;
   }
   .installers header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    min-height: 60px;
   }
-  .installers h2 {
-    font-size: 23px;
-    letter-spacing: -0.03em;
+  .platform-icon {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    color: var(--text);
+    background: linear-gradient(145deg, var(--raised), var(--surface));
   }
-  .installers header svg {
-    color: var(--accent);
+  h2 {
+    font-size: 22px;
+    letter-spacing: -0.035em;
   }
-  .installers p {
+  header p {
     color: var(--muted);
-    font-size: 14px;
-    margin-top: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 4px;
   }
   .installers section.suggested {
-    border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
-    background: linear-gradient(150deg, var(--accent-soft), var(--surface) 60%);
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+    background: linear-gradient(150deg, var(--accent-soft), transparent 68%), var(--surface);
+  }
+  .suggested .platform-icon {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: transparent;
   }
   .recommend {
     font-size: 12px;
     color: var(--accent);
-    margin-left: auto;
     font-weight: 700;
+    padding: 3px 10px;
+    line-height: 1.5;
+    position: absolute;
+    top: 0;
+    right: 20px;
+    transform: translateY(-50%);
+    background: var(--surface);
+    max-width: calc(100% - 40px);
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    border-radius: 2em;
   }
   .assets {
     display: grid;
-    gap: 16px;
-    margin-top: 26px;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .package {
+    min-width: 0;
   }
   .package > a {
     display: flex;
@@ -185,13 +241,15 @@ const platforms = [
     align-items: center;
     border-radius: 11px;
     border: 1px solid var(--line);
-    padding: 12px 15px;
+    padding: 12px 16px;
     background: var(--bg);
     font-weight: 700;
     font-size: 15px;
+    line-height: 1.5;
   }
   .package > a:hover {
     border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--bg));
   }
   .package > a svg {
     color: var(--accent);
@@ -201,7 +259,26 @@ const platforms = [
     font: 12px/1.4 var(--mono);
     font-weight: 400;
     color: var(--muted);
-    margin-top: 3px;
+    margin-top: 4px;
+  }
+  .suggested .package > a {
+    color: white;
+    background: #105dc9;
+    border-color: #2f81f7;
+    box-shadow: inset 0 1px #ffffff2b;
+  }
+  .suggested .package > a:hover {
+    background: #0b53b6;
+  }
+  .suggested .package :is(small, a svg) {
+    color: #eef7ff;
+  }
+  .digest-body {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--bg);
+    padding: 8px;
+    margin: 2px 0 10px;
   }
   .package summary,
   .copy-digest {
@@ -209,10 +286,12 @@ const platforms = [
     align-items: center;
     gap: 6px;
     font-size: 13px;
+    font-weight: 560;
     color: var(--muted);
     width: fit-content;
+    min-height: 38px;
     list-style: none;
-    padding: 7px 3px;
+    padding: 6px 2px;
   }
   .package summary::-webkit-details-marker {
     display: none;
@@ -222,35 +301,88 @@ const platforms = [
   .package details[open] summary {
     color: var(--accent);
   }
+  details[open] summary svg:last-child {
+    transform: rotate(0.5turn);
+  }
   .package details code {
     display: block;
     word-break: break-all;
     font: 12px/1.65 var(--mono);
-    padding: 5px 4px;
+    padding: 4px 2px;
     user-select: all;
   }
-  @media (max-width: 960px) {
+  .package details code:first-child {
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .package > a,
+    .package > a svg,
+    .package summary svg {
+      transition:
+        background-color 0.18s,
+        border-color 0.2s,
+        transform 0.25s;
+    }
+    .package > a:is(:hover, :focus-visible) svg {
+      transform: translateY(3px);
+    }
+    .package > a:active {
+      transform: scale(0.982);
+    }
+    details[open] .digest-body {
+      animation: show-digest 0.26s ease-out;
+    }
+    @keyframes show-digest {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+    }
+  }
+  @media (max-width: 1000px) {
     .installers {
       grid-template-columns: 1fr;
-      gap: 15px;
+      gap: 18px;
     }
     .installers section {
-      min-height: auto;
+      padding: 18px 22px 10px;
     }
     .assets {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+      margin-top: 14px;
     }
     .package:only-child {
       grid-column: 1/-1;
     }
+    .installers header {
+      min-height: 52px;
+    }
   }
   @media (max-width: 600px) {
+    .installers section {
+      padding: 16px 16px 6px;
+    }
     .assets {
       grid-template-columns: 1fr;
-      gap: 11px;
+      gap: 4px;
     }
-    .installers h2 {
+    h2 {
       font-size: 20px;
+    }
+    .platform-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    .installers header {
+      gap: 8px 10px;
+    }
+  }
+  @media (pointer: coarse) {
+    .package summary,
+    .copy-digest {
+      min-height: 44px;
     }
   }
 </style>

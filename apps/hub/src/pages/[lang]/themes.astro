@@ -2,6 +2,7 @@
 import { ArrowRight, Moon, Sun } from '@lucide/astro';
 import { langs, local, type Lang } from '@tunnelde/ui/links';
 import HubFrame from '../../components/HubFrame.astro';
+import PaletteStudio from '@tunnelde/ui/PaletteStudio.astro';
 import PluginCard from '../../components/PluginCard.astro';
 import { pluginById, plugins, themes, translate } from '../../lib/catalog';
 import '../../styles/themes.css';
@@ -19,6 +20,7 @@ const intro =
     ? t('No matching plugins', '没有找到匹配的插件')
     : t('Themes and icon packs', '主题与图标包');
 ---
+
 <HubFrame {lang} {title} description={intro} path="themes">
   <div class="shell">
     <header class="page-heading theme-intro">
@@ -26,12 +28,7 @@ const intro =
         <h1>{title}</h1>
         <p>{intro}</p>
       </div>
-      {studio ? (
-        <a class="hub-button primary" href={local(lang, 'plugins/' + studio.id)}>
-          {t('View Studio Themes', '查看 Studio 主题')}
-          <ArrowRight size={18} aria-hidden="true" />
-        </a>
-      ) : (
+      {!studio && (
         <a class="hub-button primary" href={local(lang, 'plugins')}>
           {t('Browse all plugins', '浏览全部插件')}
           <ArrowRight size={18} aria-hidden="true" />
@@ -40,6 +37,7 @@ const intro =
     </header>
     {studio && (
       <section aria-labelledby="palette-heading">
+        <PaletteStudio {lang} {themes} />
         <div class="section-heading">
           <h2 id="palette-heading">{t('Studio Themes palettes', 'Studio 主题配色')}</h2>
         </div>

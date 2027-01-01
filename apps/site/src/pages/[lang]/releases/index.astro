@@ -1,10 +1,18 @@
 ---
-import { ArrowUpRight, ChevronRight } from '@lucide/astro';
+import { ArrowUpRight, ChevronRight, Download, FlaskConical, Tag } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
 import { langs, local, type Lang } from '@tunnelde/ui/links';
-import { releaseText } from '../../../lib/translated-notes.mjs';
+import { releaseSummary, releaseText } from '../../../lib/translated-notes.mjs';
 import { translation } from '@tunnelde/ui/dictionary';
-import { history, choose, dateLabel, source } from '../../../lib/site';
+import {
+  stable,
+  beta,
+  history,
+  choose,
+  dateLabel,
+  source,
+  type DesktopRelease,
+} from '../../../lib/site';
 import '../../../styles/site.css';
 export function getStaticPaths() {
   return langs.map((lang) => ({ params: { lang } }));
@@ -16,6 +24,16 @@ const description = t(
   '查看近期发布的功能与修复，下载指定版本的安装包。',
   'Review recent improvements and fixes or download a specific version.',
 );
+const tracks = [stable, beta].filter((release): release is DesktopRelease => Boolean(release));
+const rows = history.map((item, index) => {
+  const summary = releaseSummary(item, history[index + 1]);
+  return {
+    ...item,
+    summary: summary
+      ? releaseText(summary, lang, translation)
+      : t('查看发布说明', 'Read the release notes'),
+  };
+});
 ---
 
 <Frame app="site" {lang} {title} {description} path="releases">
@@ -24,8 +42,28 @@ const description = t(
       <h1>{title}</h1>
       <p>{description}</p>
     </div>
+    <nav class="tracks" aria-label={t('发布渠道', 'Release channel')}>
+      {tracks.map((release) => (
+        <a
+          href={local(lang, release.beta ? 'download/beta' : 'download')}
+          data-track={release.beta ? 'beta' : 'stable'}
+        >
+          <span class="track-icon">
+            {release.beta ? <FlaskConical size={21} /> : <Tag size={21} />}
+          </span>
+          <div>
+            <span>{release.beta ? 'Beta' : t('稳定版', 'Stable')}</span>
+            <strong>{release.tag}</strong>
+          </div>
+          <span class="track-download">
+            <Download size={17} />
+            <span>{t('下载', 'Download')}</span>
+          </span>
+        </a>
+      ))}
+    </nav>
     <div class="controls">
-      <div role="group" aria-label={t('筛选版本', 'Filter releases')}>
+      <div role="group" hidden aria-label={t('筛选版本', 'Filter releases')}>
         {[
           [t('全部', 'All'), 'all'],
           [t('稳定版', 'Stable'), 'stable'],
@@ -35,8 +73,12 @@ const description = t(
             type="button"
             aria-pressed={channel === 'all' ? 'true' : 'false'}
             data-channel={channel}
+            aria-controls="release-list"
           >
-            {label}
+            {label}{' '}
+            <small>
+              {history.filter((item) => channel === 'all' || item.beta === (channel === 'beta')).length}
+            </small>
           </button>
         ))}
       </div>
@@ -45,7 +87,7 @@ const description = t(
       </a>
     </div>
     <div id="release-list">
-      {history.map((item) => (
+      {rows.map((item) => (
         <a data-version={item.beta ? 'beta' : 'stable'} href={local(lang, 'releases/' + item.tag)}>
           <div>
             <time datetime={item.date}>{dateLabel(item.date, lang)}</time>
@@ -53,11 +95,7 @@ const description = t(
           </div>
           <div>
             <h2>{item.tag}</h2>
-            <p>
-              {item.highlights[0]
-                ? releaseText(item.highlights[0], lang, translation)
-                : t('查看发布说明', 'Read the release notes')}
-            </p>
+            <p>{item.summary}</p>
           </div>
           <ChevronRight size={20} />
         </a>
@@ -90,89 +128,266 @@ const description = t(
     }),
   );
   filter(new URL(location.href).searchParams.get('channel') ?? 'all');
+  document.querySelector<HTMLElement>('.controls [role=group]')!.hidden = false;
 </script>
 <style>
   .inner-page {
-    max-width: 950px;
+    max-width: 1040px;
+    --stable: var(--accent);
+    --beta: #c3a6ff;
+    padding-top: clamp(38px, 4.8vw, 70px);
   }
+  :global([data-theme='light']) .inner-page {
+    --stable: #0550ae;
+    --beta: #6639ba;
+  }
+  .page-intro {
+    margin-bottom: 30px;
+  }
+  .page-intro p {
+    text-wrap: pretty;
+  }
+  .tracks,
+  .tracks a,
+  .track-icon,
+  .track-download,
   .controls,
-  .controls div {
+  .controls div,
+  button {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
     align-items: center;
+  }
+  .tracks {
+    gap: 16px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .tracks a {
+    flex: 1 1 340px;
+    position: relative;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 20px 23px;
+    border-radius: 16px;
+    background:
+      linear-gradient(114deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent 85%),
+      var(--surface);
+    border: 1px solid color-mix(in srgb, var(--tone) 29%, var(--line));
+  }
+  [data-track='stable'],
+  [data-version='stable'] {
+    --tone: var(--stable);
+  }
+  [data-track='beta'],
+  [data-version='beta'] {
+    --tone: var(--beta);
+  }
+  .tracks a:hover {
+    border-color: var(--tone);
+  }
+  .track-icon {
+    color: var(--tone);
+    padding: 13px;
+    background: color-mix(in srgb, var(--tone) 12%, var(--bg));
+    border-radius: 14px;
+  }
+  .tracks a div span,
+  #release-list span {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--tone);
+  }
+  .tracks strong {
+    display: block;
+    font: 650 clamp(16px, 1.8vw, 20px)/1.48 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .track-download {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 650;
+    gap: 9px;
+  }
+  .track-download svg {
+    color: var(--tone);
+  }
+  .controls {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 1;
+    padding-block: 13px;
+    background: var(--bg);
+    gap: 9px 20px;
+    flex-wrap: wrap;
     justify-content: space-between;
+    border-bottom: 1px solid var(--line);
   }
   .controls div {
-    gap: 5px;
+    gap: 4px;
     background: var(--surface);
     border: 1px solid var(--line);
     padding: 4px;
     border-radius: 12px;
   }
   button {
+    justify-content: center;
+    gap: 9px;
+    min-height: 38px;
     font-size: 14px;
     font-weight: 650;
-    padding: 7px 20px;
+    padding: 6px 16px;
     border-radius: 8px;
     color: var(--muted);
   }
   button[aria-pressed='true'],
   button:hover {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--stable);
+  }
+  button small {
+    font: 550 12px var(--mono);
   }
   #release-list {
-    margin-top: 24px;
+    position: relative;
+  }
+  #release-list::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 10px;
+    width: 1px;
+    background: var(--line);
   }
   #release-list a {
+    position: relative;
     display: grid;
     grid-template-columns: 148px minmax(0, 1fr) 24px;
     align-items: center;
     gap: 20px;
-    border-top: 1px solid var(--line);
-    padding: 25px 0;
+    border-bottom: 1px solid var(--line);
+    padding: 25px 10px 25px 2px;
+    margin-left: 38px;
+    scroll-margin-top: 78px;
+  }
+  #release-list a::before {
+    content: '';
+    position: absolute;
+    left: -33px;
+    top: calc(50% - 5px);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--tone);
+    background: var(--bg);
+    box-shadow: 0 0 0 5px var(--bg);
+  }
+  #release-list [data-version='stable']::before,
+  #release-list a:hover::before {
+    background: var(--tone);
   }
   #release-list a:hover {
-    color: var(--accent);
+    color: var(--tone);
   }
   time,
-  p {
+  #release-list p {
     display: block;
     color: var(--muted);
     font-size: 14px;
   }
-  span {
-    display: inline-block;
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 650;
-    margin-top: 5px;
-  }
-  [data-version='beta'] span {
-    color: var(--muted);
-  }
   h2 {
-    font-size: 21px;
+    font-size: 20px;
     letter-spacing: -0.025em;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
   }
   #release-list p {
     overflow-wrap: anywhere;
   }
+  .empty {
+    padding-block: 32px;
+  }
   @media (max-width: 640px) {
+    .tracks {
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .tracks a {
+      padding: 12px 15px;
+      gap: 8px 12px;
+    }
+    .track-icon {
+      padding: 9px;
+    }
+    .track-download {
+      font-size: 13px;
+    }
+    .controls {
+      padding-block: 12px;
+      position: static;
+    }
+    .controls div {
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    button {
+      flex: 1 1 auto;
+      padding-inline: 8px;
+      min-height: 44px;
+      gap: 6px;
+    }
+    .controls a {
+      font-size: 14px;
+      min-height: 38px;
+    }
     #release-list a {
       grid-template-columns: minmax(0, 1fr) 20px;
       gap: 7px;
+      margin-left: 30px;
+      padding-block: 19px;
+    }
+    #release-list a::before {
+      left: -25px;
+      top: 25px;
     }
     #release-list a div:first-child {
       display: flex;
       align-items: center;
       gap: 13px;
       grid-column: 1/-1;
+      flex-wrap: wrap;
     }
-    span {
-      margin-top: 0;
+  }
+  @media (max-width: 440px) {
+    .tracks .track-download span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tracks a,
+    button,
+    #release-list a::before {
+      transition:
+        background-color 0.2s,
+        border-color 0.2s,
+        scale 0.2s;
+    }
+    .tracks a:active,
+    button:active {
+      scale: 0.98;
+    }
+    .tracks a svg,
+    #release-list a svg {
+      transition: transform 0.24s;
+    }
+    .tracks a:hover .track-download svg {
+      transform: translateY(3px);
+    }
+    #release-list a:hover svg {
+      transform: translateX(4px);
     }
   }
 </style>

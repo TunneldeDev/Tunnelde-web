@@ -12,8 +12,13 @@ let currentChapter = -1;
 let autoplay = true;
 let invoker: HTMLElement | null = null;
 const language = dialog.dataset.lang;
-subtitles.value = language === 'zh-cn' ? 'off' : language === 'en-us' ? 'en' :
-  [...subtitles.options].find(option => option.value.toLowerCase() === language)?.value ?? 'en';
+subtitles.value =
+  language === 'zh-cn'
+    ? 'off'
+    : language === 'en-us'
+      ? 'en'
+      : ([...subtitles.options].find((option) => option.value.toLowerCase() === language)?.value ??
+        'en');
 
 function applyCaptions() {
   for (const track of Array.from(player.textTracks)) {
@@ -109,7 +114,11 @@ formats.forEach((button) =>
   }),
 );
 document.querySelectorAll<HTMLElement>('[data-film]').forEach((button) => {
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (event) => {
+    if (button instanceof HTMLAnchorElement) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+    }
     invoker = button;
     const time = button.dataset.film ? Number(button.dataset.film) : position;
     dialog.showModal();

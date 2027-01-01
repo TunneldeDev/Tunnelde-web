@@ -1,53 +1,131 @@
 ---
 import Frame from '@tunnelde/ui/Frame.astro';
 import { href, local, langs, type Lang } from '@tunnelde/ui/links';
-import { ArrowUpRight, FlaskConical } from '@lucide/astro';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  FlaskConical,
+  GitBranch,
+  PackageOpen,
+  Tag,
+} from '@lucide/astro';
 import Installers from '../../../components/Installers.astro';
-import { stable, beta, choose,dateLabel,source } from '../../../lib/site';
+import { stable, beta, choose, dateLabel, source } from '../../../lib/site';
 import '../../../styles/site.css';
+import '../../../styles/download.css';
 
-export function getStaticPaths(){
-  return langs.flatMap(lang=>[undefined,'beta'].map(channel=>({params:{lang,channel}})));
+export function getStaticPaths() {
+  return langs.flatMap((lang) => [undefined, 'beta'].map((channel) => ({ params: { lang, channel } })));
 }
-const lang=Astro.params.lang as Lang;
-const t=choose(lang);
-const trial=Astro.params.channel==='beta';
-const release=trial?beta:stable;
-const path=trial?'download/beta':'download';
-const title=t('下载 Tunnelde','Download Tunnelde');
-const description=t('选择适合你的桌面安装包。所有文件均来自 Tunnelde 的 GitHub Releases。','Choose the installer for your computer. All files are hosted on the Tunnelde GitHub Releases page.');
+const lang = Astro.params.lang as Lang;
+const t = choose(lang);
+const trial = Astro.params.channel === 'beta';
+const release = trial ? beta : stable;
+const path = trial ? 'download/beta' : 'download';
+const title = t('下载 Tunnelde', 'Download Tunnelde');
+const description = t(
+  '选择适合你的桌面安装包。所有文件均来自 Tunnelde 的 GitHub Releases。',
+  'Choose the installer for your computer. All files are hosted on the Tunnelde GitHub Releases page.',
+);
 ---
-<Frame app="site" lang={lang} title={title+(trial?' Beta':'')} description={description} path={path}>
-  <div class="shell inner-page">
-    <header class="page-intro"><h1>{title}</h1><p>{description}</p></header>
-    <div class="channels">
-      <nav aria-label={t('发布渠道','Release channel')}>
-        <a aria-current={!trial?'page':undefined} href={local(lang,'download')}>{t('稳定版','Stable')}</a>
-        <a aria-current={trial?'page':undefined} href={local(lang,'download/beta')}>Beta</a>
-      </nav>
-      {release&&<a class="more" href={local(lang,'releases/'+release.tag)}>{release.tag} · {dateLabel(release.date,lang)} <ArrowUpRight size={16}/></a>}
-    </div>
-    {trial&&release&&<p class="warning"><FlaskConical size={19}/>{t('公测版可能存在问题，请先备份重要数据。如需持续接收公测更新，请在设置中选择 Beta 更新渠道。','Beta builds may be unstable. Back up important data and select the Beta channel in Settings to keep receiving beta updates.')}</p>}
-    {release?<Installers lang={lang} release={release} recommend/>:<div class="empty"><p>{t('暂时没有比稳定版更新的公测版本。','No public beta is newer than the stable version.')}</p><a class="more" href={local(lang,'download')}>{t('下载稳定版','Download stable')}</a></div>}
-    <aside>
-      <h2>{t('安装前请留意','Installation notes')}</h2>
-      <p>{t('macOS 请根据“关于本机”中的芯片选择安装包，安装时将应用移到“应用程序”文件夹。Linux 的 deb 包后续需手动更新。','On macOS, check the chip in About This Mac and move Tunnelde to Applications. Linux deb packages need manual updates.')}</p>
-      <div class="cta-row">
-        <a href={href('docs',lang,'guide/updates')} class="more">{t('更新与安装指南','Installation and update guide')}<ArrowUpRight size={16}/></a>
-        <a href={source+'/releases'} class="more">GitHub Releases<ArrowUpRight size={16}/></a>
+
+<Frame
+  app="site"
+  {lang}
+  title={trial ? t('下载 Tunnelde Beta', 'Download Tunnelde Beta') : title}
+  {description}
+  {path}
+>
+  <div class="download-page shell" data-track={trial ? 'beta' : 'stable'}>
+    <header class="download-hero">
+      <div>
+        <h1>{title}</h1>
+        <p>{description}</p>
       </div>
-    </aside>
+      <div class="download-art" aria-hidden="true">
+        <img src="/media/download.webp" width="460" height="460" alt="" />
+      </div>
+    </header>
+
+    <div class="channels">
+      <nav aria-label={t('发布渠道', 'Release channel')}>
+        <a aria-current={!trial ? 'page' : undefined} href={local(lang, 'download')}>
+          <Tag size={16} />
+          {t('稳定版', 'Stable')}
+        </a>
+        <a aria-current={trial ? 'page' : undefined} href={local(lang, 'download/beta')}>
+          <FlaskConical size={16} />
+          Beta
+        </a>
+      </nav>
+      {release && (
+        <a class="release-link" href={local(lang, 'releases/' + release.tag)}>
+          <GitBranch size={15} />
+          <strong>{release.tag}</strong>
+          <time datetime={release.date}>{dateLabel(release.date, lang)}</time>
+          <span>{t('版本记录', 'Releases')}</span>
+          <ArrowRight size={16} />
+        </a>
+      )}
+    </div>
+
+    {trial && release && (
+      <aside class="download-warning">
+        <FlaskConical size={17} />
+        <p>
+          {t(
+            '公测版可能不稳定，请先备份重要数据。如需持续接收公测更新，请在设置中选择 Beta 更新渠道。',
+            'Beta builds may be unstable. Back up important data and select the Beta channel in Settings to keep receiving beta updates.',
+          )}
+        </p>
+      </aside>
+    )}
+
+    {release ? (
+      <Installers {lang} {release} recommend />
+    ) : (
+      <div class="empty-release">
+        <PackageOpen size={32} />
+        <p>
+          {t(
+            '本页暂未收录比稳定版更新的 Beta。刚发布的版本可以先到 GitHub Releases 查看。',
+            'This page has no beta newer than stable yet. Check GitHub Releases for newly published builds.',
+          )}
+        </p>
+        <div class="cta-row">
+          <a class="cta primary" href={local(lang, 'download')}>
+            {t('下载稳定版', 'Download stable')} {stable.tag}
+          </a>
+          <a class="more" href={source + '/releases'}>
+            GitHub Releases <ArrowUpRight size={16} />
+          </a>
+        </div>
+      </div>
+    )}
+
+    <section class="install-notes">
+      <h2>
+        <BookOpen size={20} />
+        {t('安装须知', 'Installation notes')}
+      </h2>
+      <p>
+        {t(
+          'macOS 请根据「关于本机」中的芯片选择安装包，安装时将应用移到「应用程序」文件夹。Linux 的 deb 包后续需手动更新。',
+          'On macOS, check the chip in About This Mac and move Tunnelde to Applications. Linux deb packages need manual updates.',
+        )}
+      </p>
+      <div class="cta-row">
+        <a href={href('docs', lang, 'guide/updates')} class="more">
+          {t('更新与安装指南', 'Installation and update guide')}
+          <ArrowUpRight size={16} />
+        </a>
+        {release && (
+          <a href={release.url} class="more">
+            GitHub Releases <ArrowUpRight size={16} />
+          </a>
+        )}
+      </div>
+    </section>
   </div>
 </Frame>
-<style>
-  .channels {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:26px}
-  nav {display:flex;gap:3px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
-  nav a {font-size:14px;border-radius:8px;font-weight:700;color:var(--muted);padding:8px 24px}
-  nav a:hover {color:var(--text)}
-  nav a[aria-current] {background:var(--accent-soft);color:var(--accent)}
-  aside,.warning,.empty {margin-top:38px;border-radius:16px;border:1px solid var(--line);padding:24px 28px;color:var(--muted)}
-  aside h2 {font-size:20px;margin-bottom:12px;color:var(--text)}
-  aside p {line-height:1.9;font-size:15px;margin-bottom:18px}
-  .warning {display:flex;gap:12px;align-items:start;margin:0 0 26px;padding:16px;background:var(--accent-soft);color:var(--text);font-size:14px}
-  .warning svg {margin-top:3px}
-</style>
