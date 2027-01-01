@@ -106,9 +106,9 @@ export function createOrbits(canvas: HTMLCanvasElement) {
           }
         }
         if (j === 0 || (!compact && j === -4)) {
-          const t =
-            (clock * (active ? 1.32 : 0.47) + i * 0.237 + (j === 0 ? 0 : 0.56) + lift * 1.2) % 1;
-          packet([strand, out, near, head], t, tint, Math.min(1, amount * 0.95));
+          const t = (clock * 0.47 + i * 0.237 + (j === 0 ? 0 : 0.56) + lift * 1.2) % 1;
+          const envelope = Math.min(1, t / 0.12, (1 - t) / 0.14);
+          packet([strand, out, near, head], t, tint, Math.min(1, amount * 0.95) * envelope);
         }
       }
     }

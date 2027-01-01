@@ -7,6 +7,8 @@ import { checkDeployment } from './browser-live.mjs';
 import { checkLanguages } from './browser-languages.mjs';
 import { checkJourney } from './browser-journey.mjs';
 import { checkMotion } from './browser-motion.mjs';
+import { checkGuidedScroll } from './browser-guided-scroll.mjs';
+import { checkWheelScroll } from './browser-wheel-scroll.mjs';
 import { checkTouch } from './browser-touch.mjs';
 import { checkLibrary, catalogFixture } from './browser-library.mjs';
 
@@ -358,6 +360,18 @@ try {
         () => checkJourney(page, browser, live, catalog),
       ],
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
+      ...(!live
+        ? [
+            [
+              'Discrete wheel scrolling, workbench snap and four dock bounces',
+              () => checkWheelScroll(browser),
+            ],
+            [
+              'Idle hero, guided tour, readable stops and manual takeover',
+              () => checkGuidedScroll(browser),
+            ],
+          ]
+        : []),
       ['Docs search, versions, Hub filters and themes', () => checkLibrary(page, roots, catalog)],
       [
         'Languages, translated pages and mobile matrix',

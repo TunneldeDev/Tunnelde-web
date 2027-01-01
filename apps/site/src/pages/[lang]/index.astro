@@ -8,8 +8,10 @@ import {
   FileCodeCorner,
   GitBranch,
   Image,
+  Pause,
   Play,
   Puzzle,
+  RotateCcw,
   SquareTerminal,
 } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
@@ -34,6 +36,7 @@ import '../../styles/home.css';
 import '../../styles/continuity.css';
 import '../../styles/extensions.css';
 import '../../styles/motion.css';
+import '../../styles/guided-scroll.css';
 
 export function getStaticPaths() {
   return langs.map((lang) => ({ params: { lang } }));
@@ -87,6 +90,13 @@ const scenes = [
   ['extensions', t('插件市场', 'Plugin Hub')],
   ['start', t('开始使用', 'Get started')],
 ];
+const tour = {
+  start: t('开始滚动漫游', 'Start guided tour'),
+  pause: t('暂停漫游', 'Pause tour'),
+  resume: t('继续漫游', 'Resume tour'),
+  replay: t('重新漫游', 'Replay tour'),
+  complete: t('漫游已结束', 'Guided tour complete'),
+};
 ---
 
 <Frame
@@ -99,6 +109,22 @@ const scenes = [
     'An open-source desktop workbench for SSH, SFTP and remote desktops on Windows, macOS and Linux.',
   )}
 >
+  <button
+    slot="header-action"
+    type="button"
+    class="td-icon tour-control"
+    data-tour-control
+    data-pause={tour.pause}
+    data-resume={tour.resume}
+    data-replay={tour.replay}
+    aria-label={tour.pause}
+    title={tour.pause}
+    hidden
+  >
+    <Pause class="tour-pause" size={17} />
+    <Play class="tour-play" size={17} />
+    <RotateCcw class="tour-replay" size={17} />
+  </button>
   <div class="home-story">
     <svg class="flight-trail" fill="none" aria-hidden="true">
       <path stroke-width="15" stroke-opacity=".075" />
@@ -135,6 +161,14 @@ const scenes = [
               {t('观看演示', 'Watch demo')}
               <span>1:30</span>
             </a>
+            <button type="button" class="tour-start" data-tour-start data-start={tour.start} hidden>
+              <span class="tour-symbol" aria-hidden="true">
+                <Play class="tour-play" size={14} />
+                <Pause class="tour-pause" size={14} />
+                <RotateCcw class="tour-replay" size={14} />
+              </span>
+              <span data-tour-label>{tour.start}</span>
+            </button>
           </div>
         </div>
         <div class="clip-strip" role="group" aria-label={t('视频章节', 'Film chapters')}>
@@ -174,11 +208,27 @@ const scenes = [
           </i>
           {t('探索工作台', 'Explore the workbench')}
         </a>
-        <p class="platforms">
-          Windows <i>·</i> macOS <i>·</i> Linux <em></em>
-          {t('免费开源', 'Free & open source')}
-        </p>
+        <div class="landing-meta">
+          <p class="platforms">
+            Windows <i>·</i> macOS <i>·</i> Linux <em></em>
+            {t('免费开源', 'Free & open source')}
+          </p>
+          <button
+            type="button"
+            class="ambient-control"
+            data-ambient-control
+            data-pause={t('暂停首屏动效', 'Pause hero motion')}
+            data-resume={t('继续首屏动效', 'Resume hero motion')}
+            aria-label={t('暂停首屏动效', 'Pause hero motion')}
+            title={t('暂停首屏动效', 'Pause hero motion')}
+            hidden
+          >
+            <Pause size={16} />
+            <Play size={16} />
+          </button>
+        </div>
       </div>
+      <span class="tour-status" role="status" data-complete={tour.complete}></span>
     </section>
     <PortRoute {lang} />
     <Workbench {lang} />

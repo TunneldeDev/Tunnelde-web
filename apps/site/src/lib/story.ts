@@ -1,5 +1,8 @@
 import { unit, between, magneticTarget, approach, chapterProgress } from './progress.mjs';
 import { bindCharts, enableSwiping } from './demo-controls';
+import { atGuidedPosition } from './guided-scroll';
+import { isWheelScrolling } from './wheel-scroll';
+import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 const stage = document.querySelector<HTMLElement>('.story')!;
 const get = <T extends HTMLElement = HTMLElement>(query: string) => stage.querySelector<T>(query)!;
 const all = <T extends Element = HTMLElement>(query: string) =>
@@ -18,7 +21,6 @@ const zoom = get<HTMLDialogElement>('#zoom');
 const zoomButton = get<HTMLButtonElement>('.story-zoom');
 const shots = all<HTMLImageElement>('#zoom img');
 const framed = get('.demo-window');
-const lowMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 900px)');
 const last = tabs.length - 1;
 const glow = ['#66dfff', '#52edc5', '#7caaff', '#b099fc'];
@@ -132,7 +134,7 @@ function endPlayback() {
 
 function playScene() {
   endPlayback();
-  if (lowMotion.matches) return;
+  if (prefersReducedMotion()) return;
   replayStart = performance.now();
   replay.dataset.playing = '';
   const tick = (now: number) => {
@@ -200,7 +202,7 @@ function measure() {
   }
   const compact = narrow.matches;
   track.setAttribute('aria-orientation', compact ? 'horizontal' : 'vertical');
-  enabled = !lowMotion.matches && innerWidth >= 310 && innerHeight >= (compact ? 670 : 640);
+  enabled = !prefersReducedMotion() && innerWidth >= 310 && innerHeight >= (compact ? 670 : 640);
   stage.classList.toggle('flowing', enabled);
   if (
     enabled &&
@@ -274,7 +276,15 @@ function settle() {
     navigating = false;
     return;
   }
-  if (!enabled || !inView || touching || zoom.open || document.querySelector('dialog[open]')) return;
+  if (
+    !enabled ||
+    !inView ||
+    touching ||
+    atGuidedPosition() ||
+    isWheelScrolling() ||
+    document.querySelector('dialog[open]')
+  )
+    return;
   const target = magneticTarget(
     chapterProgress(offset - stage.getBoundingClientRect().top, distance),
     direction,
@@ -323,6 +333,7 @@ window.addEventListener(
   { passive: true },
 );
 document.addEventListener('scrollend', settle);
+window.addEventListener('home-wheel-settled', settle);
 new IntersectionObserver(
   ([entry]) => {
     inView = entry.isIntersecting;
@@ -332,7 +343,7 @@ new IntersectionObserver(
   },
   { rootMargin: '160px' },
 ).observe(stage);
-lowMotion.addEventListener('change', () => {
+onMotionPreferenceChange(() => {
   endPlayback();
   measure();
 });
@@ -341,8 +352,11 @@ window.addEventListener('resize', measure);
 window.addEventListener('pageshow', measure);
 void document.fonts.ready.then(measure);
 measure();
-enableSwiping(canvas, seek, () => step, last, lowMotion);
+enableSwiping(canvas, seek, () => step, last);
 replay.addEventListener('click', playScene);
+stage.addEventListener('guided-workbench-chapter', (event) => {
+  if (!enabled && !prefersReducedMotion()) seek((event as CustomEvent<number>).detail);
+});
 
 tabs.forEach((tab, i) => {
   tab.addEventListener('click', () => seek(i));
