@@ -287,7 +287,7 @@ const tour = {
           <div class="plug-grid">
             {plugins.map(({ Icon, id, name, copy, version }) => (
               <a href={href('hub', lang, 'plugins/' + id)}>
-                <PluginDemo {id} />
+                <PluginDemo {id} {lang} />
                 <div class="plugin-top">
                   <span>
                     <Icon size={25} stroke-width={1.7} />

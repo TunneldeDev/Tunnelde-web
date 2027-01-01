@@ -11,3 +11,5 @@ packages/content/releases.json*
 .DS_Store
 test-results/
 playwright-report/
+/apps/site/public/desktop/
+/apps/hub/public/desktop/

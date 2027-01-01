@@ -1,15 +1,6 @@
 ---
-import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Files,
-  Folder,
-  Palette,
-  PanelRight,
-  Server,
-  SquareTerminal,
-} from '@lucide/astro';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Palette } from '@lucide/astro';
+import DesktopPreview from './DesktopPreview.astro';
 import { href, type Lang } from './links';
 import { translateLabel } from './locale';
 import './studio.css';
@@ -84,60 +75,17 @@ const title = t('预览配色', 'Preview palettes');
     <slot />
     <div class="studio-stage" style={variables(themes[0])} data-palette-preview aria-hidden="true">
       <div class="studio-window">
-        <div class="studio-titlebar">
-          <i></i>
-          <i></i>
-          <i></i>
-          <b>
-            <SquareTerminal size={15} /> Atlas
-          </b>
-          <PanelRight size={15} />
-        </div>
-        <div class="studio-tree">
-          <div>
-            <Server />
-            Atlas
-          </div>
-          <div>
-            <Folder />
-            src
-          </div>
-          <div>
-            <Files />
-            app.js
-          </div>
-          <div>
-            <Files />
-            index.html
-          </div>
-          <div>
-            <Files />
-            README.md
-          </div>
-        </div>
-        <div class="studio-code">
-          <code>
-            <em>const</em> app = <em>await</em> build();
-          </code>
-          <code>
-            app.listen(<b>3000</b>);
-          </code>
-        </div>
-        <div class="studio-prompt">
-          <div>
-            <b>dev@atlas</b> ~/src $ node app.js
-          </div>
-          <div>
-            http://localhost:3000 <i></i>
-          </div>
-        </div>
+        <DesktopPreview {lang} view="studio" palette={themes[0].name} />
       </div>
     </div>
   </section>
 )}
 <script>
+  import { mountDesktop, showDesktop } from './desktop-preview';
   for (const studio of document.querySelectorAll<HTMLElement>('[data-studio]')) {
     const preview = studio.querySelector<HTMLElement>('[data-palette-preview]')!;
+    const desktop = preview.querySelector<HTMLElement>('[data-desktop]')!;
+    mountDesktop(desktop);
     const name = studio.querySelector<HTMLElement>('[data-palette-name]')!;
     const choices = [...studio.querySelectorAll<HTMLInputElement>('input[type=radio]')];
     const buttons = studio.querySelector<HTMLElement>('.studio-arrows')!;
@@ -149,6 +97,7 @@ const title = t('预览配色', 'Preview palettes');
         if (key.startsWith('--studio-')) preview.style.setProperty(key, colors.getPropertyValue(key));
       }
       name.textContent = chosen.value;
+      showDesktop(desktop, { name: chosen.value });
     };
     swatches.addEventListener('change', update);
     for (const button of buttons.querySelectorAll<HTMLButtonElement>('button')) {

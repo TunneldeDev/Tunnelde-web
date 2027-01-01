@@ -1,4 +1,5 @@
-import { swipeTarget, unit, valueAt } from './progress.mjs';
+import { inspectDesktop, resetDesktop } from '@tunnelde/ui/desktop-preview';
+import { swipeTarget } from './progress.mjs';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
 export function enableSwiping(
@@ -7,20 +8,36 @@ export function enableSwiping(
   current: () => number,
   last: number,
 ) {
+  const desktop = area.querySelector<HTMLElement>('[data-desktop]')!;
+  let chart: ReturnType<typeof inspectDesktop>;
   let start: { x: number; y: number; id: number; index: number } | undefined;
   const reset = () => {
+    chart = undefined;
     start = undefined;
     area.removeAttribute('data-swipe');
     area.style.removeProperty('translate');
   };
   area.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary) return reset();
-    if (e.button !== 0 || (e.target instanceof Element && e.target.closest('.demo-chart svg'))) return;
+    if (e.button !== 0) return;
+    chart = inspectDesktop(desktop, e.clientX, e.clientY);
+    if (chart) {
+      area.setPointerCapture(e.pointerId);
+      return;
+    }
     start = { x: e.clientX, y: e.clientY, id: e.pointerId, index: current() };
     area.setPointerCapture(e.pointerId);
   });
+  area.addEventListener('pointerleave', (e) => {
+    if (!chart && e.pointerType === 'mouse') resetDesktop(desktop);
+  });
   area.addEventListener('pointermove', (e) => {
-    if (!start || e.pointerId !== start.id) return;
+    if (!start) {
+      if (!inspectDesktop(desktop, e.clientX, e.clientY, chart) && e.pointerType === 'mouse')
+        resetDesktop(desktop);
+      return;
+    }
+    if (e.pointerId !== start.id) return;
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx)) return reset();
@@ -44,48 +61,4 @@ export function enableSwiping(
   });
   for (const type of ['lostpointercapture', 'pointercancel']) area.addEventListener(type, reset);
   onMotionPreferenceChange(reset);
-}
-
-export function bindCharts(root: HTMLElement) {
-  const readings = [...root.querySelectorAll<HTMLElement>('.demo-chart')].map((chart) => {
-    const graph = chart.querySelector('svg')!;
-    const line = graph.querySelector('polyline')!.points;
-    return {
-      graph,
-      marker: chart.querySelector<HTMLElement>('.chart-marker')!,
-      value: chart.querySelector('strong')!,
-      points: Array.from({ length: line.numberOfItems }, (_, i) => line.getItem(i)),
-    };
-  });
-  const stamp = root.querySelector<HTMLElement>('.chart-marker span')!;
-  const format = [
-    (y: number) => Math.round(92 - y) + '%',
-    (y: number) => ((100 - y) / 15).toFixed(1) + ' GB',
-    (y: number) => ((100 - y) / 13.2).toFixed(1) + ' MB/s',
-    (y: number) => Math.round((100 - y) * 31.75) + ' KB/s',
-  ];
-  function inspect(x: number) {
-    readings.forEach(({ marker, points, value }, i) => {
-      const y = valueAt(points, x);
-      marker.style.left = 4 + (92 * x) / 300 + '%';
-      marker.style.setProperty('--reading', y + '%');
-      value.textContent = format[i](y);
-    });
-    const seconds = 14 * 3600 + 32 * 60 + 6 + Math.round((x - 204) / 5);
-    stamp.textContent = new Date(seconds * 1000).toISOString().slice(11, 19);
-    stamp.style.translate = (x < 75 ? 50 : x > 225 ? -50 : 0) + '% 0';
-  }
-  for (const { graph } of readings) {
-    const move = (e: PointerEvent) => {
-      const rect = graph.getBoundingClientRect();
-      inspect(300 * unit((e.clientX - rect.left) / rect.width));
-    };
-    graph.addEventListener('pointerdown', move);
-    graph.addEventListener('pointermove', move);
-    graph.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse') inspect(204);
-    });
-  }
-  inspect(204);
-  return readings;
 }

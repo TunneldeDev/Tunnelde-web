@@ -1,0 +1,125 @@
+/* Fit the product's existing views into the story viewport. */
+#root {
+  isolation: isolate;
+}
+#root .monitor-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#root .monitor-card {
+  --monitor-chart-height: clamp(52px, calc(50vh - 179px), 215px);
+}
+#root .monitor-chart__plot > svg {
+  clip-path: inset(0 calc((1 - var(--reveal, 1)) * 100%) 0 0);
+}
+#root .monitor-chart__tooltip {
+  white-space: nowrap;
+}
+#root .monitor-page {
+  overflow: hidden;
+}
+#root .monitor-card__label {
+  font-size: 13px;
+  color: var(--td-text);
+}
+#root .monitor-card__value {
+  font-size: 21px;
+}
+#root .monitor-chart__series polyline {
+  stroke-width: 2px;
+}
+#root .upload {
+  position: fixed;
+  z-index: 3;
+  right: 4%;
+  bottom: 12%;
+  width: 46%;
+  border-radius: var(--td-radius);
+  background: var(--td-panel);
+  border: 1px solid var(--td-border);
+  box-shadow: 0 12px 32px #0002;
+}
+.file-in-flight.sftp-row {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  min-width: 0;
+  height: 34px;
+  padding: 5px 14px;
+  color: var(--td-text);
+  background: var(--td-panel);
+  border: 1px solid var(--td-accent);
+  border-radius: var(--td-radius);
+  box-shadow: 0 6px 16px #0004;
+}
+.file-in-flight .sftp-row__size,
+.file-in-flight .sftp-row__type,
+.file-in-flight .sftp-row__time {
+  display: none;
+}
+#root .upload article {
+  border-bottom: 0;
+}
+#root .upload .transfer-task__summary {
+  font-size: 13px;
+}
+#root .sftp-row[data-path$='/atlas.zip'] {
+  background: color-mix(in srgb, var(--td-accent) 18%, transparent);
+}
+#root[data-scene='studio'] .cm-line {
+  line-height: 1.27;
+}
+#root[data-scene='commands'] .terminal-page {
+  height: 100vh;
+}
+#root[data-scene='file-previews'] .file-preview__media {
+  overflow: hidden;
+}
+@media (max-width: 879px) {
+  #root[data-scene='plugins'] .sidebar-view {
+    width: calc(100vw - 44px);
+    flex-basis: calc(100vw - 44px);
+  }
+  #root[data-scene='plugins'] .workspace {
+    display: none;
+  }
+  #root .monitor-grid {
+    gap: 8px;
+  }
+  #root .monitor-page {
+    padding: 9px;
+    gap: 8px;
+  }
+  #root .monitor-card {
+    padding: 8px;
+    gap: 4px;
+    --monitor-chart-height: max(52px, calc(50vh - 158px));
+  }
+  #root .monitor-card__value {
+    font-size: 18px;
+  }
+  #root .monitor-head__meta {
+    flex-basis: auto;
+  }
+  #root .monitor-chart__legend {
+    margin-top: 0;
+  }
+  #root .upload {
+    bottom: 10%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root .sftp-row[data-path='/srv/atlas/atlas.zip'] {
+    animation: arrive 380ms ease-out;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.4;
+    translate: 0 -4px;
+  }
+}

@@ -1,3 +1,4 @@
+import { rendered, transferred, inspectPlots } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 
 async function geometry(page) {
@@ -14,33 +15,12 @@ async function geometry(page) {
 }
 
 async function settled(page, index) {
-  const ready = (i) => {
-    const scenes = [...document.querySelectorAll('.demo-scene')];
-    return (
-      document.querySelectorAll('[role=tab]')[i]?.getAttribute('aria-selected') === 'true' &&
-      scenes.every(
-        (scene, n) => getComputedStyle(scene).visibility === (i === n ? 'visible' : 'hidden'),
-      )
-    );
-  };
-  try {
-    await page.waitForFunction(ready, index);
-  } catch {
-    const state = await page.evaluate(
-      (i) => ({
-        selected: [...document.querySelectorAll('[role=tab]')].findIndex(
-          (tab) => tab.getAttribute('aria-selected') === 'true',
-        ),
-        visibility: [...document.querySelectorAll('.demo-scene')].map(
-          (scene) => getComputedStyle(scene).visibility,
-        ),
-        scroll: window.scrollY,
-        expected: i,
-      }),
-      index,
-    );
-    throw new Error('Scene did not settle: ' + JSON.stringify(state));
-  }
+  await page
+    .locator('.story [role=tab]')
+    .nth(index)
+    .and(page.locator('[aria-selected=true]'))
+    .waitFor();
+  await rendered(page, index);
   const panel = page.locator('.story [role=tabpanel]:not([inert])');
   assert.equal(await panel.count(), 1);
   assert.equal(
@@ -101,19 +81,14 @@ export async function checkMotion(page, home) {
     assert.ok(Math.abs(box.y - files.y) < 2, 'Scene changed window position');
     await scroll(page, start + 0.81 * distance);
     await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start + distance);
-    await page.waitForFunction(
-      () => document.querySelector('.transfer svg:last-child').style.opacity === '1',
-    );
+    await transferred(page);
 
     const tabs = page.locator('.story [role=tab]');
     await page.locator('.story-replay').click();
     await page.locator('.story-replay[data-playing]').waitFor();
     await scroll(page, start + 0.66 * distance);
-    await page.waitForFunction(
-      () =>
-        !document.querySelector('.story-replay[data-playing]') &&
-        document.querySelector('.transfer svg:last-child').style.opacity === '0',
-    );
+    await page.locator('.story-replay[data-playing]').waitFor({ state: 'hidden' });
+    await transferred(page, false);
     await tabs.last().click();
     await settled(page, 3);
     await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start + 3 * distance);
@@ -132,10 +107,9 @@ export async function checkMotion(page, home) {
     await page.keyboard.press('ArrowLeft');
     await settled(page, 2);
     await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start + 2 * distance);
-    await page.waitForFunction(() => document.querySelector('.chart-marker').style.opacity === '1');
-    const chart = page.locator('.demo-chart svg').first();
-    await chart.hover({ position: { x: 4, y: 8 } });
-    assert.notEqual(await page.locator('.demo-chart strong').first().textContent(), '86%');
+    await inspectPlots(page, async ([box]) => {
+      await page.mouse.move(box.x + box.width * 0.12, box.y + box.height * 0.35);
+    });
     await page.locator('.story-zoom').click();
     await page.waitForFunction(
       () => document.querySelector('#zoom img:not([hidden])')?.naturalWidth > 0,

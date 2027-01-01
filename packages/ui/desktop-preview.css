@@ -1,0 +1,44 @@
+.desktop-preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+  isolation: isolate;
+  background: var(--studio-canvas, #0d1b2a);
+}
+.desktop-preview iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: none;
+  transform-origin: 0 0;
+  border: 0;
+  opacity: 0;
+}
+.desktop-preview[data-ready] iframe {
+  opacity: 1;
+}
+.preview-mark {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: url('/mark.png') center / auto 18% no-repeat;
+  opacity: 0.72;
+}
+.desktop-preview[data-ready] .preview-mark {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-preview iframe {
+    transition: opacity 0.32s ease;
+  }
+  .preview-mark {
+    animation: preview-pulse 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes preview-pulse {
+  to {
+    opacity: 0.32;
+  }
+}

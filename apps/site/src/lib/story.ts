@@ -1,5 +1,6 @@
 import { unit, between, magneticTarget, approach, chapterProgress } from './progress.mjs';
-import { bindCharts, enableSwiping } from './demo-controls';
+import { mountDesktop, showDesktop } from '@tunnelde/ui/desktop-preview';
+import { enableSwiping } from './demo-controls';
 import { atGuidedPosition } from './guided-scroll';
 import { isWheelScrolling } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
@@ -14,9 +15,9 @@ const inner = get('.story-shell');
 const track = get('.story-rail');
 const position = get('.story-position span');
 const waves = get('.story-waves');
-const screens = all('.demo-scene');
+const desktop = get('[data-desktop]');
+mountDesktop(desktop);
 const canvas = get('.demo-canvas');
-const icons = all<SVGElement>('.demo-icons svg');
 const zoom = get<HTMLDialogElement>('#zoom');
 const zoomButton = get<HTMLButtonElement>('.story-zoom');
 const shots = all<HTMLImageElement>('#zoom img');
@@ -37,7 +38,6 @@ let offset = 0;
 let distance = 0;
 let progress = 0;
 let pose = 0;
-let layer = 0;
 let lastFrame = 0;
 let scrollDirty = true;
 let stopTimer = 0;
@@ -65,65 +65,16 @@ function change(index: number) {
     const active = i === index;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
-    icons[i].classList.toggle('current', active);
     if (!navigating && !active && panels[i].contains(document.activeElement))
       tabs[index].focus({ preventScroll: true });
     panels[i].inert = !active;
   });
 }
 
-const input = get('.typed-command');
-const result = get('.terminal-results');
-const transfer = get('.transfer');
-const bar = get('.transfer div span');
-const done = stage.querySelector<SVGElement>('.transfer svg:last-child')!;
-const file = get('.drag-file');
-const received = get('.file-panel:nth-child(2) .file-3');
-const curves = bindCharts(stage);
-const query = get('.demo-query span');
-const hit = get('.demo-hit');
-const commands = get('.demo-commands');
-const output = get('.demo-output');
-
+const scenes = ['terminal', 'files', 'monitor', 'plugins'];
 function animateScene(i: number, time: number) {
-  if (i === 0) {
-    const count = Math.floor(between(time, -0.7, -0.25) * 7);
-    input.style.clipPath = 'inset(0 ' + (100 - (count * 100) / 7) + '% 0 0)';
-    const show = between(time, -0.26, -0.035);
-    result.style.opacity = String(show);
-    result.style.transform = 'translateY(' + (1 - show) * 10 + 'px)';
-  } else if (i === 1) {
-    const move = between(time, -0.45, -0.17);
-    file.style.transform =
-      'translate3d(' +
-      move * 44 +
-      'cqw,' +
-      -Math.sin(Math.PI * move) * 11 +
-      'cqw,0) rotate(' +
-      -6 * Math.sin(Math.PI * move) +
-      'deg)';
-    file.style.opacity = String(between(time, -0.5, -0.44) * (1 - between(time, -0.2, -0.13)));
-    received.style.opacity = String(between(time, -0.17, -0.08));
-    transfer.style.opacity = String(between(time, -0.24, -0.14));
-    bar.style.transform = 'scaleX(' + between(time, -0.18, 0) + ')';
-    done.style.opacity = String(between(time, -0.04, 0));
-  } else if (i === 2) {
-    curves.forEach(({ graph, marker }, j) => {
-      const amount = between(time, -0.49 + 0.03 * j, -0.08 + 0.025 * j);
-      graph.style.clipPath = 'inset(0 ' + (100 - amount * 100) + '% 0 0)';
-      marker.style.opacity = String(between(time, -0.13, 0));
-      marker.style.transform = 'translateX(' + -80 * (1 - between(time, -0.16, 0)) + 'px)';
-    });
-  } else {
-    query.style.clipPath =
-      'inset(0 ' + (100 - Math.floor(between(time, -0.47, -0.25) * 5) * 20) + '% 0 0)';
-    const found = between(time, -0.31, -0.19);
-    hit.style.opacity = String(found);
-    hit.style.transform = 'translateY(' + (1 - found) * 10 + 'px)';
-    commands.style.opacity = String(between(time, -0.27, -0.11));
-    commands.style.transform = 'translateX(' + (1 - between(time, -0.27, -0.11)) * 32 + 'px)';
-    output.style.opacity = String(between(time, -0.14, 0));
-  }
+  const amount = between(time, i === 0 ? -0.7 : -0.49, 0);
+  showDesktop(desktop, { scene: scenes[i], amount });
 }
 
 function endPlayback() {
@@ -148,14 +99,10 @@ function playScene() {
   tick(replayStart);
 }
 
-// Scroll controls the contents of a scene. The incoming page slides over an
-// opaque page, and always finishes its short travel if the reader stops.
-function draw(p: number, dt: number, immediate = false) {
+// Chapter changes activate tabs inside the same desktop workspace.
+function draw(p: number) {
   if (selectedGoal !== null && Math.abs(p - selectedGoal) < 0.005) selectedGoal = null;
   change(selectedGoal ?? Math.max(0, Math.min(last, Math.floor(p + 0.5))));
-  if (immediate || Math.abs(layer - step) > 1.5) layer = step;
-  else layer = approach(layer, step, dt, 70);
-  if (Math.abs(layer - step) < 0.01) layer = step;
   const fraction = String(unit(p / last));
   position.parentElement!.style.setProperty('--scroll', fraction);
   waves.style.setProperty('--scroll', fraction);
@@ -173,20 +120,8 @@ function draw(p: number, dt: number, immediate = false) {
     'deg) scale(' +
     scale +
     ')';
-  screens.forEach((screen, i) => {
-    const delta = i - layer;
-    if (Math.abs(delta) >= 1) {
-      screen.style.visibility = 'hidden';
-      return;
-    }
-    screen.style.visibility = 'visible';
-    // Preserve the full moving edge at fractional device pixel ratios.
-    const y = delta < 0 ? delta * 12 : delta * 100;
-    screen.style.transform = 'translate3d(0,' + y + '%,0)';
-    // A stop at the chapter boundary must show an action already in progress.
-    const time = i === 0 ? p : (p - i) * 0.72;
-    animateScene(i, i === step && playback !== null ? playback : enabled ? time : 0);
-  });
+  const time = step === 0 ? p : (p - step) * 0.72;
+  animateScene(step, playback ?? (enabled ? time : 0));
 }
 
 function measure() {
@@ -232,7 +167,7 @@ function measure() {
   lastFrame = 0;
   progress = enabled ? chapterProgress(scrollY - startY, distance) : Math.max(0, step);
   pose = progress;
-  draw(pose, 0, true);
+  draw(pose);
 }
 function update(now: number) {
   frame = 0;
@@ -244,8 +179,8 @@ function update(now: number) {
   const dt = Math.min(54, now - lastFrame);
   lastFrame = now;
   pose = Math.abs(progress - pose) > 1.5 ? progress : approach(pose, progress, dt, 44);
-  draw(pose, dt);
-  if (pose !== progress || layer !== step) queue();
+  draw(pose);
+  if (pose !== progress) queue();
   else lastFrame = 0;
 }
 function queue() {
@@ -255,7 +190,7 @@ function seek(index: number, select = true) {
   if (!enabled) {
     anchor = index;
     selectedGoal = null;
-    draw(index, 0, true);
+    draw(index);
     playScene();
     return;
   }
