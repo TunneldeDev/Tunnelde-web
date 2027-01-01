@@ -290,7 +290,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .port-route.pinned {
-    height: calc(var(--view) + clamp(320px, 70svh, 840px));
+    --travel: clamp(320px, 70svh, 840px);
+    height: calc(var(--view) + var(--travel));
+    /* A fragment link lands on the relay, halfway through its crossing. */
+    scroll-margin-top: calc(-24px - var(--travel) / 2);
   }
   .pinned .route-pin {
     position: sticky;

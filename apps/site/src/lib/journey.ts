@@ -47,6 +47,8 @@ const nav = [...document.querySelectorAll<HTMLAnchorElement>('.scene-nav a')];
 const sections = nav.map((link) => get(link.hash));
 const dock = get('.last-stage');
 const studio = apps.querySelector<HTMLElement>('.studio-scene');
+let studioOffset = 0;
+let aligned: HTMLElement | undefined;
 
 export function measureFlight() {
   const header = rect('.td-header').height;
@@ -65,7 +67,10 @@ export function measureFlight() {
   const passage = route.getBoundingClientRect();
   const scene = rect('.route-pin');
   const transit = passage.height - scene.height;
-  const hold = transit > 1 ? unit((header - passage.top) / transit) : 0.5;
+  // The browser rounds a fragment scroll to physical pixels. Keep a short
+  // stationary beat at the relay before the mark leaves for the other end.
+  const across = transit > 1 ? unit((header - passage.top) / transit) : 0.5;
+  const hold = (between(across, 0, 0.44) + between(across, 0.56, 1)) / 2;
   const release = unit((header - scene.top) / scene.height);
   const bench = story.getBoundingClientRect();
   const pin = rect('.story-pin');
@@ -74,6 +79,14 @@ export function measureFlight() {
     (section) => section.getBoundingClientRect().top < header + viewport * 0.45,
   );
   const palette = prism?.getBoundingClientRect();
+  const plugins = apps.getBoundingClientRect();
+  // Retain a fragment across reflow only while the reader is at its actual
+  // destination. The URL alone is stale as soon as they scroll away.
+  aligned = undefined;
+  if (location.hash === '#forwarding' && Math.abs(passage.top + transit / 2 - header) < 1.5)
+    aligned = route;
+  if (location.hash === '#extensions' && Math.abs(plugins.top + studioOffset - header) < 1.5)
+    aligned = apps;
   const junction = waypoint('.junction');
   const grid = rect('.plug-grid');
   const arrival = waypoint('.arrival-core');
@@ -83,6 +96,7 @@ export function measureFlight() {
   const sweep = distance > 1 ? unit((frame.top - runway.top) / distance) : null;
   const cards = examples.map((item) => grid.top + item.offsetTop);
   return {
+    plugins,
     sweep,
     cards,
     header,
@@ -205,7 +219,7 @@ function toWorkbench(view: Journey, hub: Pose, port: Pose) {
 // layouts, enter and leave in the gap between swatches and the editor.
 function toStudio(view: Journey, port: Pose, dest: Pose) {
   const { header, viewport, width: w, touch, out: p } = view;
-  const left = rect('.home-plugins').left;
+  const { left, top } = view.plugins;
   const edge = touch ? w - 7 : left * 0.46;
   const lane = pose(edge, port.y, touch ? 10 : Math.min(82, left * 0.62), -40, 19, -9);
   const start = connect(port, lane, between(p, 0, touch ? 0.14 : 0.21));
@@ -213,21 +227,25 @@ function toStudio(view: Journey, port: Pose, dest: Pose) {
   const bottom = rect('.home-plugins .section-row').bottom;
   const gap = mix(bottom, panel.top, 0.53);
   const axis = header + viewport * 0.44;
+  // Finish entering the orbit by the time the section reaches the header.
+  // Its depth depends on both the translated heading and the studio layout.
+  const untilSection = top + studioOffset - header - 8;
   start.y = mix(start.y, axis, between(p, touch ? 0.14 : 0.16, 0.44));
   if (touch) {
     // In a single column the only free horizontal lanes are the two openings
     // between the controls, the terminal and the first plug-in.
     const spacing = view.palette ? Math.max(1, view.junction.y - dest.y) : viewport;
     const span = Math.min(viewport * 0.21, spacing * 0.31);
-    const across = between(dest.y, axis + span, axis + span * 0.08);
-    const leave = between(dest.y, axis - span * 0.08, axis - span);
-    start.y = mix(start.y, dest.y, between(dest.y, axis + span * 1.8, axis + span));
+    const arrival = Math.max(axis, dest.y - untilSection);
+    const across = between(dest.y, arrival + span, arrival + span * 0.08);
+    const leave = between(Math.max(dest.y - axis, top + studioOffset - header), -span * 0.08, -span);
+    start.y = mix(start.y, dest.y, between(dest.y, arrival + span * 1.8, arrival + span));
     const part = connect(start, dest, across);
     return view.palette ? connect(part, pose(edge, dest.y, 10, -38, 15, -5), leave) : part;
   }
   // A tall viewport can contain both the palette and the splitter at once.
   // Finish crossing above the swatches before the next descent starts.
-  const land = axis - Math.min(viewport * 0.32, dest.y - gap);
+  const land = Math.max(axis - Math.min(viewport * 0.32, dest.y - gap), gap - untilSection);
   const align = between(gap, land + viewport * 0.68, land + viewport * 0.41);
   const crossing = between(gap, land + viewport * 0.41, land + viewport * 0.185);
   const descend = between(gap, land + viewport * 0.185, land);
@@ -331,7 +349,7 @@ export function trace(view: Journey, position: number, reverse: number) {
   const axis = 1 - 2 * reverse;
   const arcLength = Math.min(hub.size * 0.74, view.width * 0.072);
   hub.x += axis * arcLength * Math.sin((hold - 0.5) * Math.PI);
-  hub.y -= arc(hold) * hub.size * 0.13;
+  hub.y -= Math.sin(hold * 2 * Math.PI) * hub.size * 0.07;
   hub.yaw = axis * (hold * 64 - 32);
   hub.pitch = 10 + arc(hold) * 13;
   hub.roll = axis * (hold - 0.5) * -9;
@@ -341,7 +359,16 @@ export function trace(view: Journey, position: number, reverse: number) {
   if (bench.top > header + 0.5) return toWorkbench(view, hub, port);
   if (pin.top >= header - 0.5) return port;
   const dest = palette ? center(palette) : junction;
-  return toDock(view, toStudio(view, port, dest));
+  const studio = toStudio(view, port, dest);
+  // On a portrait display the next preview can already be visible above
+  // mid-screen. Let the orbit own its stop before the preview takes over.
+  const exit = between(
+    header - view.plugins.top - studioOffset,
+    8,
+    Math.min(180, view.viewport * 0.16),
+  );
+  if (!exit) return studio;
+  return connect(studio, toDock(view, { ...studio }), exit);
 }
 
 let current = -1;
@@ -418,5 +445,14 @@ export function pinRoute(lowMotion: boolean) {
   showcase.classList.toggle('sequenced', sticky);
   if (sticky) showcase.style.setProperty('--dock', Math.round(room * 0.4) + 'px');
   else showcase.style.removeProperty('--dock');
+  // A stacked palette can be taller than a landscape phone. Keep the orbit
+  // visible while retaining the heading whenever both fit.
+  const focus = (prism ?? get('.junction')).getBoundingClientRect();
+  const depth = focus.top + focus.height / 2 - apps.getBoundingClientRect().top;
+  const shift = Math.max(0, depth - (innerHeight - header) * 0.64);
+  studioOffset = Math.round(shift);
+  apps.style.setProperty('--focus-offset', studioOffset + 'px');
+  if (aligned && location.hash === '#' + aligned.id)
+    aligned.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 export const isRemote = () => Number(endpoint.checked);
