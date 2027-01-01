@@ -8,6 +8,16 @@
 
 浏览器测试在独立上下文中从磁盘读取三个站点的文件，应用部署用的安全响应头，支持视频分段读取。测试不需要已接入的域名、访问令牌或正在运行的预览服务。
 
+## 工作流和脚本的职责
+
+文件名应说明负责的对象和操作。仅做验证的工作流可用 `-checks.yml`。涉及生产流量的工作流用 `-delivery.yml`，并在 Actions 名称中标明发布。重命名时一并检查调用方、运维说明和分支保护要求的作业名称。
+
+[网站发布](../.github/workflows/website-delivery.yml)把同一次运行中验证通过的产物交给发布作业。PR 只执行 `verify`。在上游 `dev` 启用发布后，`configuration` 检查生产配置，`publish` 负责部署、线上验收和失败回滚。仅后两个作业引用 `production` 环境。
+
+- [来源与构建记录](../scripts/delivery.mjs)比对来源并记录经过验证的版本。
+- [Cloudflare 发布](../scripts/cloudflare-delivery.mjs)用 `check-build` 离线检查构建结果，用 `check-access` 只读核对线上配置。切换和恢复流量分别由 `publish`、`rollback` 执行。
+- [浏览器测试](../scripts/browser.mjs)验证站点行为，禁止在测试中改动生产流量。
+
 ## 更新内容
 
 - 根目录运行 `pnpm sync`，从[桌面端公开发布页](https://github.com/TunneldeDev/Tunnelde/releases)读取稳定版及版本号更高的公测版。两个渠道均校验五种安装包和对应的官方版本地址。没有更新的公测版时，下载页会提示用户。同步失败时保留上次部署。
@@ -42,11 +52,11 @@ CI 会恢复增量词条缓存，在临时检出目录中仅翻译缺失文本�
 1. 将 `dev` 保持为 `TunneldeDev/Tunnelde-web` 的受保护默认分支。网站和工作流改动均需审核，要求 **Static sites and browser checks** 通过。对 Hub 的 `main` 索引执行合并审核，限制来源仓库发布标签的修改权限。
 2. 预先绑定上表四个 Worker。关闭 workers.dev、预览地址、HTML 自动改写和 RUM 脚本注入。确认 www 已使用[最初的 308 规则](../apps/www/public/_redirects)。没有自动发布版本标记时，脚本使用这条规则的 SHA-256 作为比较基准。
 3. 将 GitHub 的 `production` 环境限于 `dev`，添加环境密钥 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌限目标账号的 Workers Scripts Write，需能读取自定义域名、版本和部署记录。无需授予 DNS、区域或路由写权限。无人值守发布时避免设置每次环境运行都要人工批准。
-4. 最后设置仓库变量 `WEB_DELIVERY_ENABLED=true`。在 `dev` 手动运行 **Website** 完成首次发布。未启用时推送和 PR 仍执行 CI，定时和外部更新停用。缺少密钥时工作流会发出警告，将发布作业标为跳过。检查配置本身不会创建 GitHub 部署记录。移除密钥前先关闭开关。
+4. 最后设置仓库变量 `WEB_DELIVERY_ENABLED=true`。在 `dev` 手动运行 **Website delivery** 完成首次发布。未启用时推送和 PR 仍执行 CI，定时和外部更新停用。缺少密钥时工作流会发出警告，将发布作业标为跳过。检查配置本身不会创建 GitHub 部署记录。移除密钥前先关闭开关。
 
-添加或轮换令牌后，在 `dev` 手动运行 **Website**。如果来源和线上四个站点都已是最新状态，**Check production configuration** 会读取四个域名绑定、部署记录和生效版本的标记，并与公网快照核对。此时不会构建、上传或切换流量。写权限要等实际发布才能确认。如果来源有变化或站点需要修复，工作流会照常构建和发布。定时检查和上游通知在内容未变时跳过凭据检查。
+添加或轮换令牌后，在 `dev` 手动运行 **Website delivery**。如果来源和线上四个站点都已是最新状态，**Check production configuration** 会读取四个域名绑定、部署记录和生效版本的标记，并与公网快照核对。此时不会构建、上传或切换流量。写权限要等实际发布才能确认。如果来源有变化或站点需要修复，工作流会照常构建和发布。定时检查和上游通知在内容未变时跳过凭据检查。
 
-[Website 工作流](../.github/workflows/check.yml) 固定使用上表三个 HTTPS 地址。本地构建默认使用本机地址并禁止索引。复现正式构建时先导出[示例](../.env.example)中的变量，再执行 `pnpm sync`、`pnpm check` 和 `pnpm test:browser`。Windows 默认使用 Edge，CI 使用 Chrome。
+[Website delivery 工作流](../.github/workflows/website-delivery.yml) 固定使用上表三个 HTTPS 地址。本地构建默认使用本机地址并禁止索引。复现正式构建时先导出[示例](../.env.example)中的变量，再执行 `pnpm sync`、`pnpm check` 和 `pnpm test:browser`。Windows 默认使用 Edge，CI 使用 Chrome。
 
 ### 来源通知
 
