@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   magneticTarget,
+  wheelStep,
   between,
   approach,
   chapterProgress,
@@ -52,6 +53,27 @@ test('chapter poses land on complete frames across fractional heights and frame 
   assert.ok(Math.abs(x - approach(0, 1, 60, 70)) < 1e-10);
   assert.equal(approach(1.00001, 1, 8, 70), 1);
 });
+test('wheel damping follows the same curve at 60, 120, 144 and 240 Hz', () => {
+  for (const goal of [-120, 100, 120, 360]) {
+    const samples = [60, 120, 144, 240].map((hz) => {
+      let position = 0;
+      let velocity = 0;
+      const checkpoints = [];
+      for (let frame = 1; frame <= hz; frame++) {
+        const last = position;
+        ({ position, velocity } = wheelStep(position, goal, velocity, 1000 / hz, 900));
+        assert.ok((position - last) * goal >= 0 && Math.abs(position) <= Math.abs(goal));
+        if (frame % (hz / 12) === 0) checkpoints.push(position);
+      }
+      assert.equal(position, goal);
+      assert.equal(velocity, 0);
+      return checkpoints;
+    });
+    for (const curve of samples.slice(1))
+      curve.forEach((x, i) => assert.ok(Math.abs(x - samples[0][i]) < 1, [goal, x, samples[0][i]]));
+  }
+});
+
 test('workbench swipes respect vertical scrolling, taps, and both ends', () => {
   assert.equal(swipeTarget(-90, 6, 390, 0, 3), 1);
   assert.equal(swipeTarget(50, 18, 390, 1, 3), 0);

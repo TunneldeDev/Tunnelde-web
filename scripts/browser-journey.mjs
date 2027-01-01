@@ -43,6 +43,94 @@ async function checkLanding(page, fragment, target) {
   assert.equal(await page.locator('.scene-nav [aria-current]').getAttribute('href'), '#' + fragment);
 }
 
+async function checkOrbit(page, width, height) {
+  await page.setViewportSize({ width, height });
+  await page.goto(roots.site + '/zh-cn/');
+  await page.locator('.home-story.in-flight').waitFor();
+  const { samples, reverse, release } = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.plug-grid > a')];
+    const icon = document.querySelector('.tunnel-object');
+    const gallery = document.querySelector('.gallery-frame');
+    const runway = box('.showcase');
+    const inset = parseFloat(getComputedStyle(gallery).top);
+    const release =
+      getComputedStyle(gallery).position === 'sticky'
+        ? Math.round(scrollY + runway.bottom - gallery.offsetHeight - inset)
+        : null;
+    const start = release === null ? Math.round(scrollY + runway.top) : release - 70;
+    const dock = box('.arrival-core');
+    const end = Math.round(scrollY + dock.top + dock.height / 2 - innerHeight * 0.36);
+    const path = [];
+    for (let y = start; y < end; y += release === null ? 28 : 14) path.push(y);
+    if (release !== null) path.push(release - 2, release + 2);
+    path.push(end);
+    path.sort((a, b) => a - b);
+    const scan = async (steps) => {
+      const result = [];
+      for (const top of steps) {
+        scrollTo({ top, behavior: 'instant' });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        // The three CSS hops are measured separately. Compare the underlying
+        // scroll path at identical offsets in both directions.
+        const b = icon.getBoundingClientRect();
+        const hop = parseFloat(getComputedStyle(icon).translate.split(' ')[1]) || 0;
+        const x = b.left + b.width / 2;
+        const y = b.top + b.height / 2 - b.width * 0.044 - hop;
+        const size = b.width * 0.53;
+        const clear = cards.every((el) => {
+          const c = el.getBoundingClientRect();
+          return (
+            Math.hypot(Math.max(c.left - x, x - c.right, 0), Math.max(c.top - y, y - c.bottom, 0)) >=
+            size / 2 - 1
+          );
+        });
+        const target = box('.arrival-core');
+        const error = Math.hypot(
+          x - target.left - target.width / 2,
+          y - target.top - target.height / 2,
+          size - target.width,
+        );
+        result.push({ top: scrollY, x, y, size, clear, error });
+      }
+      return result;
+    };
+    const samples = await scan(path);
+    const reverse = (await scan(path.reverse())).reverse();
+    return { samples, reverse, release };
+  });
+  assert.equal(release !== null, width > 900);
+  assert.ok(samples.at(-1).error < 2, JSON.stringify(samples.at(-1)));
+  for (const [i, point] of samples.entries()) {
+    const back = reverse[i];
+    assert.ok(point.clear && back.clear, 'Preview covered at ' + JSON.stringify(point));
+    assert.ok(
+      Math.hypot(point.x - back.x, point.y - back.y, point.size - back.size) < 2,
+      'Reverse path diverged at ' + point.top,
+    );
+    if (!i || release === null) continue;
+    const prev = samples[i - 1];
+    const step = point.top - prev.top;
+    assert.ok(Math.hypot(point.x - prev.x, point.y - prev.y) <= step * 5 + 1, 'Jump at ' + point.top);
+    if (Math.abs(point.top - release) <= 2 && step === 2)
+      assert.ok(Math.abs(point.y - prev.y) < 0.5, 'Vertical kick at sticky release');
+  }
+  if (release !== null) {
+    // One outward turn and one rise to the dock, with no extra reversals.
+    for (const axis of ['x', 'y']) {
+      const peak = Math.max(...samples.map((p) => p[axis]));
+      const turn = samples.findIndex((p) => p[axis] === peak);
+      assert.ok(turn > 0 && turn < samples.length - 1);
+      for (let i = 1; i < samples.length; i++)
+        assert.ok(
+          (samples[i][axis] - samples[i - 1][axis]) * (i <= turn ? 1 : -1) >= -0.5,
+          'Fold in ' + axis + ' at ' + samples[i].top,
+        );
+    }
+  }
+}
+
 async function checkPorts(page) {
   const machine = page.locator('.machine code');
   const read = () => machine.allInnerTexts();
@@ -208,4 +296,8 @@ export async function checkJourney(page, browser, live, catalog) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('.home-story.in-flight').waitFor();
   await checkFallbacks(browser, live);
+  if (!live && catalog.ids.length >= 2) {
+    await checkOrbit(page, 1440, 900);
+    await checkOrbit(page, 390, 844);
+  }
 }

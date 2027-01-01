@@ -363,7 +363,7 @@ try {
       ...(!live
         ? [
             [
-              'Discrete wheel scrolling, workbench snap and four dock bounces',
+              'Discrete wheel scrolling, workbench snap and three dock bounces',
               () => checkWheelScroll(browser),
             ],
             [

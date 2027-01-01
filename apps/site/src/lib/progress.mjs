@@ -27,6 +27,36 @@ export function approach(from, to, dt, tau) {
 }
 
 /**
+ * Critically damped wheel motion in CSS pixels and milliseconds. Integrate
+ * the spring over the elapsed time, bounding long frames and queued ticks.
+ * @param {number} position
+ * @param {number} goal
+ * @param {number} velocity
+ * @param {number} elapsed
+ * @param {number} height
+ */
+export function wheelStep(position, goal, velocity, elapsed, height) {
+  const time = Math.max(0, Math.min(36, elapsed));
+  const limit = Math.min(1.32, Math.max(0.62, height * 0.0014));
+  const tau = 46;
+  // A clamp once per display frame gives queued ticks a different speed
+  // at 60 and 144 Hz. Bound the integration step even on a busy frame.
+  const steps = Math.max(1, Math.ceil(time / 4));
+  const dt = time / steps;
+  const decay = Math.exp(-dt / tau);
+  for (let i = 0; i < steps; i++) {
+    const gap = goal - position;
+    if (Math.abs(gap) < 0.5) return { position: goal, velocity: 0 };
+    const rate = gap / tau - velocity;
+    const travel = gap - (gap + rate * dt) * decay;
+    const speed = (velocity + (rate * dt) / tau) * decay;
+    position += Math.sign(gap) * Math.min(Math.abs(gap), limit * dt, Math.abs(travel));
+    velocity = Math.sign(gap) * Math.min(limit, Math.abs(speed));
+  }
+  return { position, velocity };
+}
+
+/**
  * Align only in the final part of a move, in the same direction as the reader.
  * A small nudge must still let them leave the chapter.
  * @param {number} progress
