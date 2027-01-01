@@ -1,3 +1,4 @@
+import { ease } from './progress.mjs';
 import { cancelWheelScroll, homeOverlayOpen } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
@@ -20,6 +21,7 @@ export function initGuidedScroll() {
   const pin = get('.story-pin');
   const chapters = track.querySelectorAll('[role=tab]');
   const studio = document.querySelector<HTMLElement>('.studio-scene');
+  const extensions = get('.home-plugins');
   const showcase = get('.showcase');
   const gallery = get('.gallery-frame');
   const grid = get('.plug-grid');
@@ -29,9 +31,9 @@ export function initGuidedScroll() {
   let state: State = 'idle';
   let stops: Stop[] = [];
   let next = 0;
-  let position = scrollY;
+  let from = scrollY;
   let expected = scrollY;
-  let speed = 0;
+  let elapsed = 0;
   let previous = 0;
   let frame = 0;
   let timer = 0;
@@ -46,7 +48,11 @@ export function initGuidedScroll() {
     const y = (el: HTMLElement) => el.getBoundingClientRect().top + scrollY;
     const center = (el: HTMLElement, fraction: number) =>
       y(el) + el.offsetHeight / 2 - inset - room * fraction;
-    const routeSpan = route.offsetHeight - get('.route-pin').offsetHeight;
+    // Reuse the fragment offsets, including the sticky relay midpoint and
+    // the studio's layout-dependent focus shift.
+    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    const anchor = (el: HTMLElement) =>
+      y(el) - padding - parseFloat(getComputedStyle(el).scrollMarginTop);
     const pinSpan = track.offsetHeight - pin.offsetHeight;
     const workbench = pinSpan > 1 ? y(track) - inset : y(get('.story-shell')) - inset - 12;
     const dock = get('.arrival-core');
@@ -54,27 +60,26 @@ export function initGuidedScroll() {
     const last = Math.max(center(dock, 0.3), y(closing) + closing.offsetHeight + 24 - innerHeight);
     const points: Stop[] = [
       {
-        top: routeSpan > 1 ? y(route) - inset + routeSpan * 0.5 : center(get('.relay-core'), 0.51),
-        dwell: 1400,
+        top: anchor(route),
+        dwell: 760,
       },
       ...Array.from(chapters, (_, chapter) => ({
         top: workbench + (pinSpan * chapter) / (chapters.length - 1),
-        dwell: 1800,
+        dwell: 860,
         chapter,
       })),
     ];
-    if (studio)
-      points.push({ top: center(get('.prism-core'), innerWidth <= 900 ? 0.45 : 0.37), dwell: 1400 });
+    if (studio) points.push({ top: anchor(extensions), dwell: 760 });
     points.push(
       ...plugins.map((plugin, i) => ({
         top: showcase.classList.contains('sequenced')
           ? y(showcase) -
             pinOffset +
-            ((showcase.offsetHeight - gallery.offsetHeight) * (i + 0.84)) / plugins.length
+            ((showcase.offsetHeight - gallery.offsetHeight) * (i + 0.69)) / plugins.length
           : y(grid) + plugin.offsetTop - inset - Math.max(12, (room - plugin.offsetHeight) / 2),
-        dwell: 1100,
+        dwell: 760,
       })),
-      { top: last, dwell: 2400 },
+      { top: last, dwell: 1350 },
     );
     for (const [i, point] of points.entries())
       point.top = Math.round(Math.max(points[i - 1]?.top ?? 0, Math.min(max, point.top)));
@@ -105,7 +110,7 @@ export function initGuidedScroll() {
     clearTimeout(timer);
     remaining = Math.max(0, holdUntil - performance.now());
     holdUntil = 0;
-    speed = previous = 0;
+    elapsed = previous = 0;
     show(nextState);
   }
 
@@ -125,7 +130,8 @@ export function initGuidedScroll() {
       next++;
       if (next === stops.length) stop('complete');
       else {
-        speed = previous = 0;
+        from = scrollY;
+        elapsed = previous = 0;
         frame = requestAnimationFrame(tick);
       }
     }, duration);
@@ -138,11 +144,18 @@ export function initGuidedScroll() {
     }
     if (remeasure) {
       measure();
-      position = scrollY;
+      from = scrollY;
+      elapsed = previous = 0;
     }
     const point = stops[next];
-    const distance = point.top - position;
-    if (distance < 0.75) {
+    const distance = point.top - from;
+    // Smoothstep peaks at 1.5 times its mean speed. Time the entire leg,
+    // including both ramps, so the stop is exact even on high-refresh screens.
+    if (previous) elapsed += Math.min(50, time - previous);
+    previous = time;
+    const peak = Math.max(540, Math.min(920, (innerHeight - header.offsetHeight) * 1.12));
+    const duration = Math.max(680, (1500 * distance) / peak);
+    if (distance < 0.75 || elapsed >= duration) {
       if (point.top >= scrollY) move(point.top);
       if (point.chapter !== undefined)
         track.dispatchEvent(new CustomEvent('guided-workbench-chapter', { detail: point.chapter }));
@@ -150,14 +163,7 @@ export function initGuidedScroll() {
       hold(point.dwell);
       return;
     }
-    // Ease into each hold. Bound the elapsed time so busy frames cannot fling the page.
-    const dt = previous ? Math.min((time - previous) / 1000, 0.05) : 0;
-    previous = time;
-    const acceleration = 1000;
-    const cruise = Math.max(270, Math.min(520, (innerHeight - header.offsetHeight) * 0.62));
-    speed = Math.min(cruise, speed + dt * acceleration, Math.sqrt(2 * acceleration * distance));
-    position += Math.min(distance, speed * dt);
-    move(position);
+    move(from + distance * ease(elapsed / duration));
     frame = requestAnimationFrame(tick);
   }
 
@@ -184,7 +190,7 @@ export function initGuidedScroll() {
       show('complete');
       return;
     }
-    position = guidedY = expected = scrollY;
+    from = guidedY = expected = scrollY;
     const completed = next + Number(remaining > 0);
     control.style.setProperty('--tour-progress', (completed / stops.length) * 100 + '%');
     show('running');
@@ -248,7 +254,7 @@ export function initGuidedScroll() {
   const layout = new ResizeObserver(() => {
     remeasure = true;
   });
-  for (const section of [header, route, track, showcase, closing]) layout.observe(section);
+  for (const section of [header, route, track, extensions, showcase, closing]) layout.observe(section);
   window.addEventListener('resize', () => {
     remeasure = true;
   });

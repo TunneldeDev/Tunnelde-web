@@ -1,3 +1,4 @@
+import { wheelStep } from './progress.mjs';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
 const wheelKeys = new Set([' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
@@ -54,6 +55,7 @@ export function initWheelScroll() {
   let expected = 0;
   let goal = 0;
   let previous = 0;
+  let velocity = 0;
   const blocked = () => prefersReducedMotion() || document.hidden || homeOverlayOpen();
 
   function update(time: number) {
@@ -61,13 +63,9 @@ export function initWheelScroll() {
       cancelWheelScroll();
       return;
     }
-    const gap = goal - position;
-    const dt = Math.max(0, Math.min(36, time - previous));
+    ({ position, velocity } = wheelStep(position, goal, velocity, time - previous, innerHeight));
     previous = time;
-    const limit = (Math.min(1320, Math.max(620, innerHeight * 1.4)) * dt) / 1000;
-    const damped = Math.abs(gap) * (1 - Math.exp(-dt / 86));
-    position = Math.abs(gap) < 0.9 ? goal : position + Math.sign(gap) * Math.min(limit, damped);
-    if (Math.abs(position - expected) >= 0.5) {
+    if (Math.abs(position - expected) >= 0.5 || (position === goal && expected !== goal)) {
       window.scrollTo({ top: position, behavior: 'instant' });
       expected = scrollY;
     }
@@ -105,12 +103,15 @@ export function initWheelScroll() {
       const target = Math.round(Math.max(0, Math.min(max, (sameDirection ? goal : scrollY) + delta)));
       if (!frame && target === scrollY) return;
       event.preventDefault();
-      if (!frame || !sameDirection) position = expected = scrollY;
+      if (!sameDirection) {
+        position = expected = scrollY;
+        velocity = 0;
+        previous = performance.now();
+      }
       goal = target;
       if (!frame) {
         // Discard an older smooth anchor/key scroll before taking ownership.
         window.scrollTo({ top: scrollY, behavior: 'instant' });
-        previous = performance.now();
         frame = requestAnimationFrame(update);
       }
     },

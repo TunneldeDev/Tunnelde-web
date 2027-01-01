@@ -221,7 +221,8 @@ async function dockBounces(page) {
   }
   assert.equal(result.starts, 1);
   assert.equal(result.ends, 1);
-  assert.equal(peaks.length, 4, JSON.stringify(peaks));
+  assert.equal(peaks.length, 3, JSON.stringify(peaks));
+  assert.ok(peaks[0] <= 18 && peaks[0] >= 15, JSON.stringify(peaks));
   assert.ok(peaks.every((value, index) => value >= 3 && (index === 0 || value < peaks[index - 1])));
   const end = result.samples.at(-1).time;
   assert.ok(result.samples.filter(({ time }) => time > end - 600).every(({ y }) => y === 0));

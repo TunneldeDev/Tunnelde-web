@@ -440,29 +440,24 @@
     }
   }
   .home-story:has(.last-stage[data-arrived]) .tunnel-object {
-    --dock-hop: clamp(18px, 4.2svh, 36px);
-    animation: td-dock 2.24s ease-in-out;
+    --dock-hop: clamp(12px, 2svh, 18px);
+    animation: td-dock 1.26s ease-in-out;
   }
   @keyframes td-dock {
     0%,
-    26%,
-    49%,
-    70%,
-    88%,
+    43%,
+    76%,
     100% {
       translate: 0 0;
     }
-    12% {
+    21% {
       translate: 0 calc(-1 * var(--dock-hop));
     }
-    37% {
-      translate: 0 calc(-0.64 * var(--dock-hop));
-    }
     59% {
-      translate: 0 calc(-0.38 * var(--dock-hop));
+      translate: 0 calc(-0.52 * var(--dock-hop));
     }
-    79% {
-      translate: 0 calc(-0.2 * var(--dock-hop));
+    88% {
+      translate: 0 calc(-0.28 * var(--dock-hop));
     }
   }
   .gallery-link svg,

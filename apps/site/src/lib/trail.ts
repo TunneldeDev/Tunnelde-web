@@ -1,7 +1,7 @@
 import type { Pose } from './journey';
 
 type Sample = Pick<Pose, 'x' | 'y'> & { time: number };
-const duration = 215;
+const duration = 190;
 
 // Use the path actually taken, including during reverse scroll and keyboard
 // navigation. A resize or a discontinuous jump must not draw across the page.
@@ -15,14 +15,21 @@ export function createTrail(svg: SVGSVGElement) {
   }
   function update(at: Pose, time: number, width: number) {
     const prev = points.at(-1);
-    const next = { x: at.x, y: at.y, time };
-    if (prev && (time - prev.time > duration || distance(prev, next) > Math.max(width * 0.33, 210)))
-      reset();
+    const raw = { x: at.x, y: at.y, time };
+    const step = prev ? distance(prev, raw) : 0;
+    if (prev && (time - prev.time > duration || step > Math.max(width * 0.085, 118))) reset();
     while (points.length && points[0].time < time - duration) points.shift();
-    if (!points.length || !prev || (time - prev.time > 10 && distance(prev, next) > 1.5))
-      points.push(next);
-    const head = points.at(-1)!;
-    const span = distance(head, points[0]);
+    // Keep the head attached at any refresh rate. Only decimate the stored
+    // path by distance, and start at the turning point on a reversal.
+    const before = points.at(-2);
+    if (!points.length) points.push(raw);
+    else if (prev && step > 1.5) {
+      if (before && (prev.x - before.x) * (raw.x - prev.x) + (prev.y - before.y) * (raw.y - prev.y) < 0)
+        points.splice(0, points.length - 1);
+      points.push(raw);
+    }
+    const current = points.at(-1)!;
+    const span = distance(current, points[0]);
     if (points.length < 2 || span < 3) {
       if (svg.style.opacity !== '0') svg.style.opacity = '0';
       return false;
@@ -41,10 +48,10 @@ export function createTrail(svg: SVGSVGElement) {
         ' ' +
         ((a.y + b.y) * 0.5).toFixed(1);
     }
-    d += 'L' + head.x.toFixed(1) + ' ' + head.y.toFixed(1);
+    d += 'L' + current.x.toFixed(1) + ' ' + current.y.toFixed(1);
     for (const path of paths) path.setAttribute('d', d);
     const opacity =
-      Math.min(1, span / Math.min(168, width * 0.19)) * (1 - (time - head.time) / duration);
+      Math.min(1, span / Math.min(168, width * 0.19)) * (1 - (time - current.time) / duration);
     svg.style.opacity = opacity.toFixed(2);
     return true;
   }

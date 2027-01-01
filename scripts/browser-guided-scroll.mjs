@@ -80,6 +80,18 @@ async function recordStops(page) {
           const rect = document.querySelector(selector)?.getBoundingClientRect();
           return rect && [Math.round(rect.top), Math.round(rect.bottom)];
         };
+        const icon = document.querySelector('.tunnel-object').getBoundingClientRect();
+        const error = (selector) => {
+          const slot = document.querySelector(selector)?.getBoundingClientRect();
+          return (
+            slot &&
+            Math.hypot(
+              icon.left + icon.width / 2 - slot.left - slot.width / 2,
+              icon.top + icon.height / 2 - icon.width * 0.044 - slot.top - slot.height / 2,
+              icon.width * 0.53 - slot.width,
+            )
+          );
+        };
         data.push({
           time: Math.round(before),
           y,
@@ -87,6 +99,8 @@ async function recordStops(page) {
           chapter: document.querySelector('.story [aria-selected=true]')?.id,
           header: bounds('.td-header'),
           relay: bounds('.relay-core'),
+          relayError: error('.relay-core'),
+          paletteError: error('.prism-core'),
           workbench: bounds('.demo-window'),
           palette: bounds('.prism-core'),
           plugins: [...document.querySelectorAll('.plug-grid > a')].map((el) => [
@@ -144,10 +158,14 @@ async function completeTour(page, start, name) {
     ['tab-ssh-terminal', 'tab-files', 'tab-monitor', 'tab-plugins'],
   );
   const inView = ([top, bottom], { header }) => bottom > header[1] && top < page.viewportSize().height;
-  assert.ok(inView(stops[0].relay, stops[0]));
+  assert.ok(inView(stops[0].relay, stops[0]) && stops[0].relayError < 2, JSON.stringify(stops[0]));
   if (routeMidpoint !== null) assert.ok(Math.abs(stops[0].y - routeMidpoint) <= 1);
   assert.ok(stops.slice(1, 5).every((stop) => inView(stop.workbench, stop)));
-  if (paletteCount) assert.ok(inView(stops[5].palette, stops[5]));
+  if (paletteCount)
+    assert.ok(
+      inView(stops[5].palette, stops[5]) && stops[5].paletteError < 2,
+      JSON.stringify(stops[5]),
+    );
   assert.ok(stops.slice(5 + paletteCount, -1).every((stop, i) => inView(stop.plugins[i], stop)));
   const last = stops.at(-1);
   assert.ok(inView(last.closing, last) && last.landed, JSON.stringify(last));
