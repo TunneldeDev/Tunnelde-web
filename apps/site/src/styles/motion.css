@@ -54,6 +54,9 @@
   .intro h1 span {
     animation: caret 1.25s 0.6s ease-in-out 3;
   }
+  .landing:has(.tunnel[data-resting]) :is(.intro h1 span, .scroll-cue i svg) {
+    animation-play-state: paused;
+  }
   @keyframes caret {
     42%,
     64% {

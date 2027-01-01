@@ -54,6 +54,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  opacity: var(--aura, 1);
   background: radial-gradient(
     ellipse 48% 57%,
     color-mix(in srgb, var(--light, var(--accent)) 24%, transparent),
@@ -177,11 +178,9 @@
   .tunnel-light path:nth-last-child(-n + 2) {
     animation-duration: 1.75s;
   }
-  .tunnel[data-resting] .tunnel-light path {
+  .tunnel[data-resting] .tunnel-light path,
+  .tunnel-object[data-depth] .tunnel-light path {
     animation-play-state: paused;
-  }
-  .landing:has(.clip-strip a:is(:hover, :focus-visible)) .tunnel-light path {
-    animation-iteration-count: infinite;
   }
   @keyframes packet {
     0% {

@@ -74,7 +74,8 @@ export function measureFlight() {
   const release = unit((header - scene.top) / scene.height);
   const bench = story.getBoundingClientRect();
   const pin = rect('.story-pin');
-  const out = unit((header - pin.top) / pin.height);
+  const railEnd = story.classList.contains('flowing') ? pin.top : rect('.story-rail').bottom;
+  const out = unit((header - railEnd) / Math.max(1, pin.bottom - railEnd));
   const chapter = sections.findLastIndex(
     (section) => section.getBoundingClientRect().top < header + viewport * 0.45,
   );
@@ -357,7 +358,7 @@ export function trace(view: Journey, position: number, reverse: number) {
   if (release === 0) return hub;
   const port = checkpoint(view, position);
   if (bench.top > header + 0.5) return toWorkbench(view, hub, port);
-  if (pin.top >= header - 0.5) return port;
+  if (pin.top >= header - 0.5 || view.out === 0) return port;
   const dest = palette ? center(palette) : junction;
   const studio = toStudio(view, port, dest);
   // On a portrait display the next preview can already be visible above
@@ -372,6 +373,7 @@ export function trace(view: Journey, position: number, reverse: number) {
 }
 
 let current = -1;
+let dockReached = false;
 export function sceneEffects(view: Journey, idle: boolean) {
   const { entry, release, header, viewport, palette, junction, arrival, chapter, width, sweep, cards } =
     view;
@@ -383,7 +385,7 @@ export function sceneEffects(view: Journey, idle: boolean) {
   }
   story.toggleAttribute(
     'data-pointing',
-    !idle && view.touch && view.bench.top - header < 16 && header - view.pin.top < 16,
+    !idle && view.touch && view.bench.top - header < 16 && view.out === 0,
   );
   if (idle) {
     studio?.style.removeProperty('--refract');
@@ -433,7 +435,15 @@ export function sceneEffects(view: Journey, idle: boolean) {
   });
   const land = between(arrival.y, header + viewport * 0.96, header + viewport * 0.34);
   dock.style.setProperty('--land', String(land));
-  dock.toggleAttribute('data-arrived', land > 0.88);
+  // Re-arm on a new approach from well above the dock. Small reversals and
+  // extra wheel ticks near the dock must leave the same landing animation alive.
+  if (dockReached && arrival.y > header + viewport * 1.18) {
+    dockReached = false;
+    dock.removeAttribute('data-arrived');
+  } else if (!dockReached && land > 0.88) {
+    dockReached = true;
+    dock.setAttribute('data-arrived', '');
+  }
 }
 
 export function pinRoute(lowMotion: boolean) {

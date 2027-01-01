@@ -2,9 +2,14 @@ import { approach, between } from './progress.mjs';
 import { createOrbits } from './orbits';
 import { createTrail } from './trail';
 import { get, isRemote, measureFlight, pinRoute, sceneEffects, trace, type Pose } from './journey';
+import { initGuidedScroll } from './guided-scroll';
+import { initWheelScroll } from './wheel-scroll';
+import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
 const root = get('.home-story');
 const header = get('.landing');
+const hero = get('.landing-in');
+const ambientControl = get<HTMLButtonElement>('[data-ambient-control]');
 const field = get('.tunnel-field');
 const stage = get('.tunnel');
 const emblem = get('.tunnel-object');
@@ -15,7 +20,6 @@ const trail = createTrail(document.querySelector<SVGSVGElement>('.flight-trail')
 const nodes = [...document.querySelectorAll<HTMLElement>('.satellite')];
 const clips = nodes.map((el) => el.closest('a')!);
 const story = get('.story');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const pointer = matchMedia('(pointer: fine)');
 const preview = document.querySelector<HTMLElement>('[data-palette-preview]');
 let lastTime = 0;
@@ -27,7 +31,11 @@ let x = 0,
 let focus = -1;
 let position = 0;
 let reverse = isRemote();
-let awakeUntil = performance.now() + 4050;
+let clock = 0;
+let heroInView = false;
+let ambientPaused = false;
+let modalOpen = false;
+let tracing = false;
 let draw: ((yaw: number, pitch: number, roll: number, diameter: number) => void) | null = null;
 let loading = false;
 let dirty = true;
@@ -35,14 +43,16 @@ let layout: ReturnType<typeof measureFlight>;
 let fieldBox: DOMRect;
 let anchors: DOMRect[];
 let lastNetwork = 0;
-let introVisible = true;
+let lastPaint = 0;
+const canAnimateHero = () =>
+  heroInView && !ambientPaused && !prefersReducedMotion() && !modalOpen && !document.hidden;
 
 async function enableDepth() {
-  if (loading || reduce.matches) return;
+  if (loading || prefersReducedMotion()) return;
   loading = true;
   try {
     const { createEmblem } = await import('./emblem');
-    if (reduce.matches) {
+    if (prefersReducedMotion()) {
       loading = false;
       return;
     }
@@ -78,22 +88,33 @@ function place(at: Pose, source: DOMRect) {
 function update(time: number) {
   raf = 0;
   if (document.hidden) return;
-  const dt = Math.min(64, time - lastTime);
+  const remote = isRemote();
+  const interacting = x !== targetX || y !== targetY || reverse !== remote;
+  const ambient = canAnimateHero() && (!layout || layout.entry < 0.55);
+  if (ambient && !dirty && !interacting && time - lastPaint < 1000 / 30 - 2) {
+    request();
+    return;
+  }
+  lastPaint = time;
+  const dt = lastTime ? Math.min(64, time - lastTime) : 0;
   lastTime = time;
   x = approach(x, targetX, dt, 95);
   y = approach(y, targetY, dt, 95);
-  reverse = approach(reverse, isRemote(), dt, 100);
+  reverse = approach(reverse, remote, dt, 100);
   if (dirty) layout = measureFlight();
   const view = layout;
   const { entry, source, origin } = view;
-  const showing = entry < 0.55;
-  const idle = reduce.matches;
-  const at = idle ? { ...origin } : trace(view, position, reverse);
-  const floating = idle ? 0 : 1 - between(entry, 0, 0.24);
-  at.x += floating * x * 11;
-  at.y += floating * y * 9;
-  at.yaw += floating * x * 17;
-  at.pitch -= floating * y * 12;
+  const showing = heroInView && entry < 0.55;
+  const resting = prefersReducedMotion();
+  if (showing && ambient) clock += dt / 1000;
+  const phase = (clock * 2 * Math.PI) / 9;
+  const at = resting ? { ...origin } : trace(view, position, reverse);
+  const floating = resting ? 0 : 1 - between(entry, 0, 0.29);
+  at.x += floating * (x * 11 + Math.sin(phase) * 6);
+  at.y += floating * (y * 9 - Math.sin(phase + 0.35) * 8);
+  at.yaw += floating * (x * 17 + Math.sin(phase - 0.32) * 7);
+  at.pitch += floating * (-y * 12 + Math.sin(phase + 1) * 3.5);
+  at.roll += floating * Math.sin(phase + 0.6) * 2.4;
   if (showing && dirty) {
     fieldBox = orbit.getBoundingClientRect();
     anchors = clips.map((a) => {
@@ -102,13 +123,9 @@ function update(time: number) {
       return new DOMRect(left + (width - size) / 2, top, size, size);
     });
   }
-  if (showing !== introVisible) {
-    introVisible = showing;
-    stage.toggleAttribute('data-resting', !showing);
-    if (!showing && !idle) field.style.opacity = orbit.style.opacity = '0';
-  }
-  if (showing && (dirty || (!idle && time - lastNetwork >= 14))) {
-    const now = idle ? 0 : time * 0.001;
+  stage.toggleAttribute('data-resting', !showing || !ambient);
+  if (!showing && !resting && dirty) field.style.opacity = orbit.style.opacity = '0';
+  if (showing && (dirty || ((ambient || interacting) && time - lastNetwork >= 31))) {
     lastNetwork = time;
     // The filaments release the moving mark as it leaves the first scene.
     const retention = 1 - between(entry, 0, 0.24);
@@ -119,16 +136,18 @@ function update(time: number) {
         x: origin.x + (at.x - origin.x) * retention,
         y: origin.y + (at.y - origin.y) * retention,
       },
-      now,
+      resting ? 0 : clock * 0.64,
       focus,
       entry,
     );
-    if (!idle) {
+    if (!resting) {
       nodes.forEach((el, i) => {
         const dx =
           x * ((i % 2 ? 1 : -1) * 12) +
           (i < 2 ? -1 : 1) * between(entry, 0, 0.75) * (view.compact ? 1 : 14);
-        const dy = y * (i % 2 ? -9 : 8) + between(entry, 0, 0.8) * (view.compact ? 0 : -8);
+        const drift = Math.sin(phase + i * 1.55) * (view.compact ? 1.8 : 3.5);
+        const dy =
+          y * (i % 2 ? -9 : 8) + drift * floating + between(entry, 0, 0.8) * (view.compact ? 0 : -8);
         const rotation = i % 2 ? -4 : 4;
         el.style.transform = `translate3d(${dx}px,${dy}px,0) rotate(${rotation * (x + entry)}deg)`;
       });
@@ -137,20 +156,20 @@ function update(time: number) {
       orbit.style.opacity = String(1 - between(entry, 0.04, 0.54));
     }
   }
-  if (!idle) {
+  if (!resting) {
     place(at, source);
-    if (!root.classList.contains('in-flight')) root.classList.add('in-flight');
-    if (
-      trail.update(at, time, view.width) ||
-      (showing && time < awakeUntil) ||
-      x !== targetX ||
-      y !== targetY ||
-      reverse !== isRemote()
-    )
+    root.classList.add('in-flight');
+    if (showing) emblem.style.setProperty('--aura', String(0.83 + 0.17 * Math.sin(phase - 0.8)));
+    if (entry > 0.075) tracing = trail.update(at, time, view.width) || dirty;
+    else if (tracing) {
+      trail.reset();
+      tracing = false;
+    }
+    if (tracing || (showing && ambient) || x !== targetX || y !== targetY || reverse !== remote)
       request();
   }
   if (dirty) {
-    sceneEffects(view, idle);
+    sceneEffects(view, resting);
     dirty = false;
   }
 }
@@ -163,9 +182,41 @@ function refresh() {
 }
 function resize() {
   trail.reset();
-  pinRoute(reduce.matches);
+  pinRoute(prefersReducedMotion());
   refresh();
 }
+
+new IntersectionObserver(
+  ([entry]) => {
+    heroInView = entry.isIntersecting;
+    lastTime = 0;
+    refresh();
+  },
+  { rootMargin: `-${get('.td-header').offsetHeight}px 0px 0px`, threshold: 0.01 },
+).observe(hero);
+
+function showAmbientControl() {
+  ambientControl.hidden = prefersReducedMotion();
+  header.toggleAttribute('data-ambient-paused', ambientPaused);
+  const action = (ambientPaused ? ambientControl.dataset.resume : ambientControl.dataset.pause)!;
+  ambientControl.title = action;
+  ambientControl.setAttribute('aria-label', action);
+}
+ambientControl.addEventListener('click', () => {
+  ambientPaused = !ambientPaused;
+  targetX = targetY = 0;
+  lastTime = 0;
+  showAmbientControl();
+  refresh();
+});
+const modals = new MutationObserver(() => {
+  modalOpen = Boolean(document.querySelector('dialog[open]'));
+  targetX = targetY = 0;
+  lastTime = 0;
+  refresh();
+});
+for (const dialog of document.querySelectorAll('dialog'))
+  modals.observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
 story.addEventListener('workbench-move', (event) => {
   position = (event as CustomEvent<number>).detail;
@@ -191,7 +242,7 @@ if (preview) {
     if (palette === applied) return;
     extensions.style.setProperty('--beam-color', color);
     stop();
-    if (applied && !reduce.matches) {
+    if (applied && !prefersReducedMotion()) {
       flourish = [
         prism.animate(
           [
@@ -206,7 +257,7 @@ if (preview) {
     }
     applied = palette;
   };
-  reduce.addEventListener('change', stop);
+  onMotionPreferenceChange(stop);
   new MutationObserver(tint).observe(preview, { attributes: true, attributeFilter: ['style'] });
   tint();
 }
@@ -215,7 +266,7 @@ new MutationObserver(refresh).observe(document.documentElement, {
   attributeFilter: ['data-theme'],
 });
 get('.route-switch').addEventListener('change', () => {
-  if (reduce.matches) return;
+  if (prefersReducedMotion()) return;
   for (const motion of get('.conduit').getAnimations({ subtree: true })) {
     motion.currentTime = 0;
     motion.play();
@@ -229,13 +280,16 @@ window.addEventListener('pageshow', () => {
   resize();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && raf) {
+  lastTime = 0;
+  targetX = targetY = 0;
+  if (document.hidden) {
     cancelAnimationFrame(raf);
     raf = 0;
+    stage.setAttribute('data-resting', '');
   } else refresh();
 });
 header.addEventListener('pointermove', (event) => {
-  if (!pointer.matches || reduce.matches || event.pointerType === 'touch') return;
+  if (!pointer.matches || !canAnimateHero() || event.pointerType === 'touch') return;
   const bounds = header.getBoundingClientRect();
   targetX = (2 * event.clientX) / bounds.width - 1;
   targetY = (2 * (event.clientY - bounds.top)) / bounds.height - 1;
@@ -248,7 +302,6 @@ header.addEventListener('pointerleave', () => {
 clips.forEach((link, i) => {
   const highlight = () => {
     focus = i;
-    awakeUntil = performance.now() + 2100;
     refresh();
   };
   const reset = () => {
@@ -266,7 +319,7 @@ const magnets = document.querySelectorAll<HTMLElement>(
 for (const link of magnets) {
   const reset = () => link.style.removeProperty('translate');
   link.addEventListener('pointermove', (event) => {
-    if (!pointer.matches || reduce.matches || event.pointerType === 'touch') return;
+    if (!pointer.matches || prefersReducedMotion() || event.pointerType === 'touch') return;
     const rect = link.getBoundingClientRect();
     const dx = (event.clientX - rect.left - rect.width / 2) * 0.055;
     const dy = (event.clientY - rect.top - rect.height / 2) * 0.14;
@@ -278,7 +331,7 @@ for (const link of magnets) {
 }
 for (const el of document.querySelectorAll<HTMLElement>('.plug-grid a,.intro .cta')) {
   el.addEventListener('pointermove', (ev) => {
-    if (ev.pointerType !== 'mouse' || reduce.matches) return;
+    if (ev.pointerType !== 'mouse' || prefersReducedMotion()) return;
     const bounds = el.getBoundingClientRect();
     el.style.setProperty('--mx', ev.clientX - bounds.left + 'px');
     el.style.setProperty('--my', ev.clientY - bounds.top + 'px');
@@ -287,14 +340,19 @@ for (const el of document.querySelectorAll<HTMLElement>('.plug-grid a,.intro .ct
   const clear = () => el.removeAttribute('data-glow');
   el.addEventListener('pointerleave', clear);
   el.addEventListener('pointercancel', clear);
-  reduce.addEventListener('change', clear);
+  onMotionPreferenceChange(clear);
 }
 
-reduce.addEventListener('change', () => {
+onMotionPreferenceChange(() => {
+  const focused = document.activeElement === ambientControl;
+  showAmbientControl();
+  if (prefersReducedMotion() && focused) get('.scroll-cue').focus({ preventScroll: true });
   x = y = targetX = targetY = 0;
+  lastTime = clock = 0;
   root.classList.remove('in-flight');
   emblem.removeAttribute('data-depth');
   emblem.style.removeProperty('--signal');
+  emblem.style.removeProperty('--aura');
   for (const el of [emblem, field, orbit, ...magnets, ...nodes]) {
     for (const key of ['translate', 'transform', 'opacity']) el.style.removeProperty(key);
   }
@@ -325,3 +383,6 @@ reduce.addEventListener('change', () => {
 resize();
 void document.fonts.ready.then(resize);
 void enableDepth();
+showAmbientControl();
+initGuidedScroll();
+initWheelScroll();

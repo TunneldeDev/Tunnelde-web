@@ -1,11 +1,11 @@
 import { swipeTarget, unit, valueAt } from './progress.mjs';
+import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
 export function enableSwiping(
   area: HTMLElement,
   select: (index: number) => void,
   current: () => number,
   last: number,
-  reduced: MediaQueryList,
 ) {
   let start: { x: number; y: number; id: number; index: number } | undefined;
   const reset = () => {
@@ -27,7 +27,7 @@ export function enableSwiping(
     if (Math.abs(dx) < 5 && !area.hasAttribute('data-swipe')) return;
     const target = swipeTarget(dx, dy, area.offsetWidth, start.index, last);
     area.dataset.swipe = target === start.index ? 'drag' : target > start.index ? 'next' : 'back';
-    if (!reduced.matches) area.style.translate = Math.tanh(dx / 110) * 22 + 'px 0';
+    if (!prefersReducedMotion()) area.style.translate = Math.tanh(dx / 110) * 22 + 'px 0';
   });
   area.addEventListener('pointerup', (e) => {
     if (!start || e.pointerId !== start.id) return;
@@ -43,7 +43,7 @@ export function enableSwiping(
     if (next !== index && current() === index) select(next);
   });
   for (const type of ['lostpointercapture', 'pointercancel']) area.addEventListener(type, reset);
-  reduced.addEventListener('change', reset);
+  onMotionPreferenceChange(reset);
 }
 
 export function bindCharts(root: HTMLElement) {
