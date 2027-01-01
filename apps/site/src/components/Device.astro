@@ -1,0 +1,39 @@
+---
+interface Props {
+  model: 'laptop' | 'server' | 'folder' | 'desktop' | 'relay' | 'dock';
+  eager?: boolean;
+}
+
+const { model, eager = false } = Astro.props;
+// Both instances of the laptop use the same source. Size for the larger view.
+const large = model === 'laptop' || model === 'server' || model === 'dock';
+const [small, full] = large ? [256, 512] : [192, 352];
+const sizes =
+  model === 'dock'
+    ? '(max-width:900px) min(44vw,220px), min(21vw,32svh,374px)'
+    : large
+      ? '(max-width:600px) 33vw, (max-width:900px) 24vw, min(21vw,33svh,430px)'
+      : '(max-width:760px) min(15vw,72px), min(11vw,17svh,230px)';
+const path = '/media/' + model;
+---
+
+<picture class="device-art">
+  <source
+    type="image/avif"
+    {sizes}
+    srcset={`${path}-${small}.avif ${small}w, ${path}-${full}.avif ${full}w`}
+  />
+  <img
+    src={path + '.webp'}
+    alt=""
+    draggable="false"
+    loading={eager ? 'eager' : 'lazy'}
+    width={full}
+    height={full}
+  />
+</picture>
+<style>
+  .device-art {
+    display: contents;
+  }
+</style>

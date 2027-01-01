@@ -1,0 +1,165 @@
+.static-guides {
+  display: grid;
+  align-self: center;
+  grid-row: 1/3;
+}
+.static-guides a {
+  display: flex;
+  align-items: center;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+.static-guides a:hover {
+  color: var(--accent);
+}
+.static-guides a svg:last-child {
+  margin-left: auto;
+}
+.story-layout:has(.static-guides) :is(.story-rail, .story-copy, .story-tools) {
+  display: none;
+}
+.story-layout:has(.static-guides) noscript {
+  display: contents;
+}
+@media (max-width: 900px) {
+  .story-layout:has(.static-guides) {
+    grid-template-rows: auto auto;
+  }
+  .static-guides {
+    grid-row: 1;
+  }
+}
+.story-waves {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  color: var(--shade);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 32% 48% at 0 60%,
+    color-mix(in srgb, var(--shade) 8%, transparent),
+    transparent
+  );
+  mask-image: linear-gradient(transparent, black 12% 88%, transparent);
+}
+.story-waves svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.05px;
+  opacity: 0.26;
+  mask-image: linear-gradient(90deg, black, transparent 19% 79%, black);
+  transform: translateY(calc((0.5 - var(--scroll, 0)) * 18%)) scaleY(calc(1 + var(--scroll, 0) * 0.42));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-waves {
+    transition: color 0.44s;
+  }
+}
+@media (min-width: 901px) {
+  .story .story-shell {
+    width: min(84%, 1770px);
+    max-width: min(1800px, calc(115svh + 389px));
+  }
+  .story-layout {
+    grid-template-columns: minmax(258px, 1fr) minmax(0, 2.25fr);
+    column-gap: clamp(28px, 4.5vw, 90px);
+  }
+  .flowing .story-stage {
+    width: min(100%, calc((100svh - 366px) * 1.61));
+  }
+  .story-rail {
+    --step-width: clamp(65px, min(5.8vw, 9.5svh), 128px);
+    margin-left: var(--step-width);
+  }
+  .chapter-point {
+    position: absolute;
+    right: calc(100% + 18px);
+    width: calc(var(--step-width) - 22px);
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  .story-rail button {
+    padding-left: 19px;
+  }
+  .story-rail button:not([aria-selected='true']) .chapter-point::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+  .story-rail button[aria-selected='true'] .chapter-point::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/mark.png') center/contain no-repeat;
+  }
+  .in-flight .story-rail .chapter-point::before {
+    display: none;
+  }
+  .story-track b {
+    box-shadow: 0 0 22px var(--shade);
+  }
+}
+@media (min-width: 1500px) and (min-height: 850px) {
+  .story .section-row h2,
+  .home-plugins .section-row h2 {
+    font-size: clamp(40px, min(3.15vw, 5.1svh), 66px);
+  }
+  .story .section-row {
+    margin-bottom: clamp(28px, 3.3svh, 48px);
+  }
+  .story-position {
+    margin-top: clamp(18px, 2.7svh, 38px);
+  }
+  .story-rail button {
+    font-size: clamp(18px, 1.2vw, 24px);
+    padding-block: clamp(14px, 1.65svh, 24px);
+  }
+  .story-rail button svg {
+    width: 1.22em;
+    height: 1.22em;
+  }
+  .story-copy h3 {
+    font-size: clamp(28px, 2vw, 42px);
+  }
+  .story-copy p {
+    font-size: clamp(17px, 1.1vw, 22px);
+  }
+  .home-story :is(.more, .story-tools button) {
+    font-size: clamp(15px, 1vw, 20px);
+  }
+  .home-story :is(.story-tools, .story-position, .skip-story) {
+    font-size: clamp(13px, 0.85vw, 17px);
+  }
+}
+@media (max-width: 900px) {
+  .in-flight .story[data-pointing] .story-rail button[aria-selected='true'] svg {
+    opacity: 0;
+  }
+  .chapter-point {
+    display: none;
+  }
+  .story-rail button {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .story-rail button span {
+    line-height: 1.4;
+  }
+  .story-waves {
+    opacity: 0.55;
+  }
+  .story-waves svg {
+    mask-image: linear-gradient(90deg, black, transparent 40% 60%, black);
+  }
+}

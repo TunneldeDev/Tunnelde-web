@@ -81,6 +81,7 @@ const title = t('预览配色', 'Preview palettes');
         {t('查看 Studio 主题', 'View Studio Themes')} <ArrowUpRight size={16} />
       </a>
     </div>
+    <slot />
     <div class="studio-stage" style={variables(themes[0])} data-palette-preview aria-hidden="true">
       <div class="studio-window">
         <div class="studio-titlebar">

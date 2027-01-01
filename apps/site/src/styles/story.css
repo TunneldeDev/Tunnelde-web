@@ -10,6 +10,7 @@
   --shade: var(--chapter-dark, var(--accent));
 }
 .story-pin {
+  position: relative;
   padding-block: 70px;
   display: grid;
   align-items: center;

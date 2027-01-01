@@ -82,6 +82,15 @@ const examples = [
 
 <section class="story" id="workbench" aria-labelledby="story-title">
   <div class="story-pin">
+    <div class="story-waves" aria-hidden="true">
+      <svg viewBox="0 0 1800 900" preserveAspectRatio="none" fill="none">
+        {Array.from({ length: 23 }, (_, i) => (
+          <path
+            d={`M-60 ${450 + i * 20} C260 ${960 - i * 35} 540 ${650 + i * 8} 830 ${455 + i * 12} S1490 ${-200 + i * 48} 1880 ${290 + i * 19}`}
+          />
+        ))}
+      </svg>
+    </div>
     <div class="shell story-shell">
       <div class="section-row">
         <h2 id="story-title">{t('看看工作台', 'Explore the workbench')}</h2>
@@ -91,6 +100,16 @@ const examples = [
         </a>
       </div>
       <div class="story-layout">
+        <noscript>
+          <nav class="static-guides" aria-label={t('使用指南', 'Read the guide')}>
+            {examples.map(([, Icon, label, , , guide]) => (
+              <a href={href('docs', lang, 'guide/' + guide)}>
+                <Icon size={18} /> {label}
+                <ArrowRight size={15} />
+              </a>
+            ))}
+          </nav>
+        </noscript>
         <div
           class="story-rail"
           role="tablist"
@@ -109,6 +128,7 @@ const examples = [
               aria-selected={i === 0 ? 'true' : 'false'}
               tabindex={i === 0 ? 0 : -1}
             >
+              <i class="chapter-point" aria-hidden="true"></i>
               <Icon size={19} />
               <span>{label}</span>
             </button>
@@ -130,8 +150,15 @@ const examples = [
           <DemoScreen {lang} />
           <div class="story-tools">
             <span class="sample-label">{t('示例数据', 'Sample data')}</span>
-            <span class="swipe-tip"><MoveHorizontal size={15} />{t('滑动切换', 'Swipe')}</span>
-            <button type="button" class="story-replay" aria-label={t('重播本节演示', 'Replay this demo')}>
+            <span class="swipe-tip">
+              <MoveHorizontal size={15} />
+              {t('滑动切换', 'Swipe')}
+            </span>
+            <button
+              type="button"
+              class="story-replay"
+              aria-label={t('重播本节演示', 'Replay this demo')}
+            >
               <RotateCcw size={15} />
               {t('重播', 'Replay')}
             </button>

@@ -1,0 +1,108 @@
+---
+import { ArrowRight, ArrowLeft, LockKeyhole, ArrowUpRight } from '@lucide/astro';
+import { type Lang, href } from '@tunnelde/ui/links';
+import { choose } from '../lib/site';
+import Device from './Device.astro';
+import '../styles/port-route.css';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = choose(lang);
+const modes = [
+  [
+    ArrowRight,
+    t('本地转发', 'Local forwarding'),
+    t(
+      '在本机连接 15432 端口，就能访问 Atlas 上的数据库。',
+      'Connect to port 15432 on your computer to reach the database on Atlas.',
+    ),
+  ],
+  [
+    ArrowLeft,
+    t('远程转发', 'Remote forwarding'),
+    t(
+      '在 Atlas 上打开 8080 端口，就能预览本机运行的网站。',
+      'Open port 8080 on Atlas to preview the site running on your computer.',
+    ),
+  ],
+] as const;
+const endpoints = [
+  ['laptop', t('本地', 'Local'), '15432', '3000'],
+  ['server', 'Atlas', '5432', '8080'],
+] as const;
+---
+
+<section class="port-route" id="forwarding" aria-labelledby="route-title">
+  <div class="route-pin">
+    <div class="route-scene">
+      <h2 id="route-title">{t('把端口转发到需要的地方', 'Forward a port in either direction')}</h2>
+      <div role="radiogroup" class="route-switch" aria-label={t('端口转发', 'Port forwarding')}>
+        {modes.map(([Icon, label], i) => (
+          <label>
+            <input name="forward" type="radio" checked={i === 0} value={i === 0 ? 'local' : 'remote'} />
+            <span>
+              <Icon size={17} />
+              {label}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div class="route-map">
+        <div class="route-floor" aria-hidden="true"></div>
+        <div class="conduit" aria-hidden="true">
+          <svg viewBox="0 0 1000 200" fill="none" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="stream">
+                <stop stop-color="#1d70f7" />
+                <stop offset=".34" stop-color="#5bcaff" />
+                <stop offset=".67" stop-color="#41e8cf" />
+                <stop offset="1" stop-color="#3197fc" />
+              </linearGradient>
+            </defs>
+            <g stroke="url(#stream)">
+              {Array.from({ length: 15 }, (_, i) => {
+                const d = (i - 7) * 7;
+                return (
+                  <path
+                    d={`M0 100 C175 ${100 + d * 1.8} 290 ${100 - d * 1.85} 500 ${100 + d * 0.22} S820 ${100 + d * 1.75} 1000 100`}
+                  />
+                );
+              })}
+            </g>
+            <path class="pulse" d="M0 100 H1000" pathLength="1" />
+          </svg>
+          {Array.from({ length: 7 }, (_, i) => (
+            <i style={`--hop:${i};--delay:${i * 0.155}s`}></i>
+          ))}
+        </div>
+        {endpoints.map(([asset, name, localPort, remotePort]) => (
+          <div class={'machine ' + asset}>
+            <div class="hardware">
+              <div class="port-shadow"></div>
+              <Device model={asset} />
+            </div>
+            <strong>{name}</strong>
+            <code>
+              127.0.0.1:<span class="local-route">{localPort}</span>
+              <span class="remote-route">{remotePort}</span>
+            </code>
+          </div>
+        ))}
+        <div class="relay-core" aria-hidden="true"></div>
+        <span class="secure-channel">
+          <LockKeyhole size={14} /> SSH <ArrowRight size={17} />
+        </span>
+      </div>
+      <div class="route-explanation" aria-live="polite" aria-atomic="true">
+        {modes.map(([, , copy], i) => (
+          <p class={i === 0 ? 'local-route' : 'remote-route'}>{copy}</p>
+        ))}
+        <a class="more" href={href('docs', lang, 'guide/network-storage')}>
+          {t('使用指南', 'Read the guide')} <ArrowUpRight size={16} />
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
