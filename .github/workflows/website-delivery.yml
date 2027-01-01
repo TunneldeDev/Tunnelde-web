@@ -1,4 +1,4 @@
-name: Website
+name: Website delivery
 
 on:
   pull_request:
@@ -128,7 +128,7 @@ jobs:
         if: steps.sync.outcome == 'success' && github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
         id: pack
         run: |
-          node scripts/cloudflare-delivery.mjs check
+          node scripts/cloudflare-delivery.mjs check-build
           tar -cf sites.tar apps/{docs,hub,site}/dist apps/www/public/_redirects apps/site/film-worker.mjs apps/{docs,hub,site,www}/wrangler.jsonc packages/content/releases.json
           echo "checksum=$(sha256sum sites.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Save verified static sites
@@ -170,7 +170,7 @@ jobs:
           else
             echo '::warning::Production credentials are missing. Cloudflare access and publication were skipped.'
             echo '### Cloudflare credentials missing' >> "$GITHUB_STEP_SUMMARY"
-            echo 'Set both Cloudflare production secrets and run Website on dev.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Set both Cloudflare production secrets and run Website delivery on dev.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.config.outputs.ready == 'true' && !needs.verify.outputs.artifact

@@ -8,6 +8,16 @@ Use the installation and sync commands in the [README](../README.md), then `pnpm
 
 The browser fixture intercepts requests to the three build origins and reads the corresponding files from disk. It applies the production security headers and serves video ranges. A live site, access token and preview server are unnecessary for this check.
 
+## Workflow and script responsibilities
+
+Name files for the resource and operation they own. Reserve `-checks.yml` for verification. Use `-delivery.yml` and a matching Actions display name for workflows that change production traffic. When renaming a workflow, review callers, operations links and the job names required by branch protection.
+
+[Website delivery](../.github/workflows/website-delivery.yml) publishes the same artifact verified in that run. Pull requests run only `verify`. With delivery enabled on upstream `dev`, `configuration` checks production configuration and `publish` handles rollout, live acceptance and rollback. Only those last two jobs reference the `production` environment.
+
+- [Source reconciliation](../scripts/delivery.mjs) compares inputs and records the verified revisions.
+- [Cloudflare delivery](../scripts/cloudflare-delivery.mjs) uses `check-build` for offline artifact checks and `check-access` for read-only production checks. Only `publish` and `rollback` change traffic.
+- [Browser tests](../scripts/browser.mjs) exercise website behavior. Keep traffic changes out of tests.
+
 ## Update content
 
 - `pnpm sync` reads the public [desktop releases](https://github.com/TunneldeDev/Tunnelde/releases). The stable version and a newer public beta, when available, must have the five expected installers. Only official, versioned asset URLs are accepted. A failed refresh must leave the previous deployment in place.
@@ -42,11 +52,11 @@ The zone's **HTTPS for Tunnelde website, docs and plugins** Single Redirect upgr
 1. Keep `dev` as the default protected branch of `TunneldeDev/Tunnelde-web`. Require review of website changes including workflows and require **Static sites and browser checks**. Protect the Hub's `main` registry through review and restrict release tags in the source repositories.
 2. Bind all four Workers above in advance. Disable workers.dev, preview URLs, HTML rewriting and RUM injection. Confirm that www already serves the [original 308 rule](../apps/www/public/_redirects). Its SHA-256 seeds the comparison for a Worker that predates version annotations.
 3. Restrict the GitHub `production` environment to `dev`. Add environment secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Limit the token to the target account with Workers Scripts Write, including reads of custom domains, versions and deployments. Grant no DNS, zone or route writes. For unattended releases, avoid a mandatory approval on each environment run.
-4. Set the repository variable `WEB_DELIVERY_ENABLED=true` last. Run **Website** manually on `dev` for the first deployment. Without the flag, pushes and PRs still run CI, while scheduled and external updates stay off. Missing secrets produce a warning and a skipped publisher. The configuration check does not create a GitHub deployment. Turn the flag off before removing credentials.
+4. Set the repository variable `WEB_DELIVERY_ENABLED=true` last. Run **Website delivery** manually on `dev` for the first deployment. Without the flag, pushes and PRs still run CI, while scheduled and external updates stay off. Missing secrets produce a warning and a skipped publisher. The configuration check does not create a GitHub deployment. Turn the flag off before removing credentials.
 
-After adding or rotating a token, run **Website** on `dev`. If all inputs and public sites are current, **Check production configuration** reads the four domain bindings, deployments and active version annotations and compares them with the public snapshot. This path needs no build or upload and leaves traffic unchanged. Only a subsequent deployment can confirm write access. If sources changed or a site needs repair, the normal build and publication process runs instead. Unchanged scheduled and upstream events skip the credentials check.
+After adding or rotating a token, run **Website delivery** on `dev`. If all inputs and public sites are current, **Check production configuration** reads the four domain bindings, deployments and active version annotations and compares them with the public snapshot. This path needs no build or upload and leaves traffic unchanged. Only a subsequent deployment can confirm write access. If sources changed or a site needs repair, the normal build and publication process runs instead. Unchanged scheduled and upstream events skip the credentials check.
 
-The [Website workflow](../.github/workflows/check.yml) uses the three HTTPS origins above. Local builds default to loopback and noindex. To reproduce a public build, export the values in [the example](../.env.example) before running `pnpm sync`, `pnpm check` and `pnpm test:browser`. Windows uses Edge by default. CI uses Chrome.
+The [Website delivery workflow](../.github/workflows/website-delivery.yml) uses the three HTTPS origins above. Local builds default to loopback and noindex. To reproduce a public build, export the values in [the example](../.env.example) before running `pnpm sync`, `pnpm check` and `pnpm test:browser`. Windows uses Edge by default. CI uses Chrome.
 
 ### Source notifications
 

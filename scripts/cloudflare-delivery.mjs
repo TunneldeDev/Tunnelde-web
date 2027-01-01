@@ -239,12 +239,12 @@ async function main(command) {
       live.inputs?.commit !== process.env.GITHUB_SHA ||
       live.inputs.www !== hash(await readFile('apps/www/public/_redirects'))
     )
-      throw new Error('The live website no longer matches this run. Run Website on the latest dev.');
+      throw new Error('The live website no longer matches this run. Run Website delivery on the latest dev.');
     await checkAccess(live);
     console.log('Read and verified all four Worker bindings, deployments and active versions.');
     return;
   }
-  if (command === 'check') {
+  if (command === 'check-build') {
     await checkBuild();
     const source = await readFile(marker, 'utf8').catch((error) => {
       if (error.code !== 'ENOENT' || process.env.DELIVERY === 'true') throw error;
