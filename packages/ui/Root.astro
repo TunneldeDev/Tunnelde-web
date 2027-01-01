@@ -1,5 +1,6 @@
 ---
 import restoreTheme from './restore-theme.js?raw';
+import ShareImage from './ShareImage.astro';
 import './base.css';
 import { local, langs, names, tag } from './links';
 import pickLanguage from './pick-language.js?raw';
@@ -16,6 +17,10 @@ const { path = '' } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Tunnelde</title>
+    <meta property="og:title" content="Tunnelde" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site ?? Astro.url).href} />
+    <ShareImage />
     {langs.map((lang) => (
       <link rel="alternate" hreflang={tag(lang)} href={local(lang, path)} />
     ))}

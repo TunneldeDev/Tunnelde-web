@@ -16,6 +16,7 @@ import {
   Check,
 } from '@lucide/astro';
 import restoreTheme from './restore-theme.js?raw';
+import ShareImage from './ShareImage.astro';
 import './base.css';
 import './navigation.css';
 import './picker.css';
@@ -96,7 +97,7 @@ const alternate = (code: Lang) => (code === lang ? path : altPath);
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={image || roots.site + '/media/poster.webp'} />
+    <ShareImage {image} />
     <script is:inline set:html={restoreTheme}></script>
     <slot name="head" />
   </head>
