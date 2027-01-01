@@ -27,7 +27,7 @@ const variables = ({ colors, accent }: Palette) => ({
   '--studio-fg': colors.terminalForeground,
   '--studio-accent': accent,
 });
-const title = t('预览配色', 'Preview palettes');
+const title = t('配色方案预览', 'Preview palettes');
 ---
 
 {themes.length > 0 && (
@@ -42,10 +42,10 @@ const title = t('预览配色', 'Preview palettes');
           {themes[0].name}
         </strong>
         <div class="studio-arrows" hidden>
-          <button type="button" data-delta="-1" aria-label={t('上一套配色', 'Previous palette')}>
+          <button type="button" data-delta="-1" aria-label={t('上一组配色', 'Previous palette')}>
             <ChevronLeft size={17} />
           </button>
-          <button type="button" data-delta="1" aria-label={t('下一套配色', 'Next palette')}>
+          <button type="button" data-delta="1" aria-label={t('下一组配色', 'Next palette')}>
             <ChevronRight size={17} />
           </button>
         </div>

@@ -321,13 +321,21 @@ if (preview) {
       flourish = [
         prism.animate(
           [
-            { rotate: '-75deg', scale: '.77' },
-            { scale: '1.09', offset: 0.6 },
-            { rotate: '0deg', scale: '1' },
+            { rotate: '-75deg', scale: '.77', offset: 0 },
+            { scale: '1.09', offset: 0.52 },
+            { rotate: '0deg', scale: '1', offset: 0.78 },
+            { rotate: '0deg', scale: '1', offset: 1 },
           ],
-          { duration: 700, easing: 'cubic-bezier(.18,.78,.27,1)' },
+          { duration: 1100, easing: 'cubic-bezier(.18,.78,.27,1)' },
         ),
-        panel.animate([{ scale: '.975' }, { scale: '1' }], { duration: 400, easing: 'ease-out' }),
+        panel.animate(
+          [
+            { scale: '.975', offset: 0 },
+            { scale: '1', offset: 0.74 },
+            { scale: '1', offset: 1 },
+          ],
+          { duration: 760, easing: 'ease-out' },
+        ),
       ];
     }
     applied = palette;
