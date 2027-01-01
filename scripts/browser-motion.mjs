@@ -79,11 +79,22 @@ export async function checkMotion(page, home) {
     });
     await scroll(page, 0);
     await page.locator('.scroll-cue').click();
-    await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start);
+    // Capture the first arrival without waiting for scrollend. A reader can
+    // take over as soon as the workbench appears to have landed.
+    const arrival = await page.waitForFunction(
+      (y) => Math.abs(scrollY - y) < 2 && { y: scrollY },
+      start,
+    );
     await settled(page, 0);
     const box = await page.locator('.demo-window').boundingBox();
     await scroll(page, start + 0.5 * distance);
     await settled(page, 1);
+    assert.equal((await arrival.jsonValue()).y, Math.round(start), 'Workbench anchor still moving');
+    assert.equal(
+      await page.evaluate(() => scrollY),
+      Math.round(start + 0.5 * distance),
+      'Anchor scroll displaced the SFTP midpoint',
+    );
     const pin = await page.locator('.story-pin').boundingBox();
     assert.ok(Math.abs(pin.y - header) < 1 && pin.y + pin.height <= height + 1);
     const files = await page.locator('.demo-window').boundingBox();

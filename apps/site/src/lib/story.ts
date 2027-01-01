@@ -45,6 +45,7 @@ let direction = 0;
 let previous = window.scrollY;
 let touching = false;
 let navigating = false;
+let linkFrom: number | null = null;
 let startY = 0;
 let selectedGoal: number | null = null;
 let anchor: number | null = null;
@@ -272,6 +273,10 @@ function seek(index: number, select = true) {
   window.scrollTo({ top: y, behavior: 'smooth' });
 }
 function settle() {
+  // Bringing the link into view can send its own scrollend after the click,
+  // before fragment navigation has moved even a pixel.
+  if (linkFrom === scrollY) return;
+  linkFrom = null;
   if (navigating) {
     navigating = false;
     return;
@@ -293,9 +298,24 @@ function settle() {
   if (target !== null) seek(target, false);
 }
 const interrupt = () => {
+  linkFrom = null;
   selectedGoal = null;
   navigating = false;
 };
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#workbench"]')) {
+  link.addEventListener('click', (event) => {
+    if (
+      enabled &&
+      event.button === 0 &&
+      !event.defaultPrevented &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey
+    )
+      linkFrom = scrollY;
+  });
+}
 window.addEventListener('wheel', interrupt, { passive: true });
 window.addEventListener('pointerdown', interrupt, { passive: true });
 window.addEventListener('keydown', (event) => {
@@ -318,6 +338,12 @@ window.addEventListener('touchcancel', () => (touching = false), { passive: true
 window.addEventListener(
   'scroll',
   () => {
+    // Finish the native fragment scroll before its last compositor frame
+    // can overwrite a new scroll. A lingering hash alone never owns input.
+    if (linkFrom !== null && enabled && Math.abs(scrollY - startY) < 3) {
+      linkFrom = null;
+      window.scrollTo({ top: startY, behavior: 'instant' });
+    }
     // A tab selection scrolls to its own chapter while the replay runs.
     // Manual scrolling should immediately hand control back to the reader.
     if (enabled && !navigating && playback !== null) endPlayback();
