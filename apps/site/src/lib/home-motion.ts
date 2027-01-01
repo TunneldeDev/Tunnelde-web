@@ -3,7 +3,7 @@ import { createOrbits } from './orbits';
 import { createTrail } from './trail';
 import { get, isRemote, measureFlight, pinRoute, sceneEffects, trace, type Pose } from './journey';
 import { initGuidedScroll } from './guided-scroll';
-import { initWheelScroll } from './wheel-scroll';
+import { cancelWheelScroll, initWheelScroll } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
 const root = get('.home-story');
@@ -19,6 +19,7 @@ const network = createOrbits(orbit);
 const trail = createTrail(document.querySelector<SVGSVGElement>('.flight-trail')!);
 const nodes = [...document.querySelectorAll<HTMLElement>('.satellite')];
 const clips = nodes.map((el) => el.closest('a')!);
+const nav = [...document.querySelectorAll<HTMLAnchorElement>('.scene-nav a')];
 const story = get('.story');
 const pointer = matchMedia('(pointer: fine)');
 const preview = document.querySelector<HTMLElement>('[data-palette-preview]');
@@ -44,11 +45,17 @@ let fieldBox: DOMRect;
 let anchors: DOMRect[];
 let lastNetwork = 0;
 let lastPaint = 0;
+let sceneFrame = 0;
+let sceneNavigation = 0;
+const safari =
+  /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(navigator.userAgent);
+const snap = 1 / Math.min(2, Math.max(1, devicePixelRatio || 1));
+const quantize = (value: number) => Math.round(value / snap) * snap;
 const canAnimateHero = () =>
   heroInView && !ambientPaused && !prefersReducedMotion() && !modalOpen && !document.hidden;
 
 async function enableDepth() {
-  if (loading || prefersReducedMotion()) return;
+  if (loading || prefersReducedMotion() || safari) return;
   loading = true;
   try {
     const { createEmblem } = await import('./emblem');
@@ -76,7 +83,8 @@ function place(at: Pose, source: DOMRect) {
   const fallback = draw
     ? ''
     : ` perspective(1300px) rotateY(${(at.yaw - 25.5) * 0.65}deg) rotateX(${at.pitch - 20}deg) rotateZ(${at.roll}deg)`;
-  emblem.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${scale})` + fallback;
+  emblem.style.transform =
+    `translate3d(${quantize(tx)}px,${quantize(ty)}px,0) scale(${scale})` + fallback;
   const signal = 1 - between(at.size, 12, 23);
   emblem.style.setProperty('--signal', String(signal));
   if (draw) {
@@ -176,6 +184,66 @@ function update(time: number) {
 function request() {
   if (!raf && !document.hidden) raf = requestAnimationFrame(update);
 }
+
+function stopSceneNavigation() {
+  if (sceneFrame) cancelAnimationFrame(sceneFrame);
+  sceneFrame = 0;
+  if (sceneNavigation) {
+    sceneNavigation = 0;
+    root.removeAttribute('data-scene-navigation');
+  }
+}
+
+function sceneScrollTarget(target: HTMLElement) {
+  const rootStyle = getComputedStyle(document.documentElement);
+  const padding = parseFloat(rootStyle.scrollPaddingTop) || 0;
+  const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  return Math.max(0, Math.min(max, target.getBoundingClientRect().top + scrollY - padding - margin));
+}
+
+function navigateScene(link: HTMLAnchorElement, event: MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const target = document.querySelector<HTMLElement>(link.hash);
+  if (!target) return;
+  event.preventDefault();
+  stopSceneNavigation();
+  cancelWheelScroll();
+  if (location.hash !== link.hash) {
+    history.pushState(null, '', link.hash);
+    window.dispatchEvent(new Event('hashchange'));
+  }
+  resize();
+  const from = scrollY;
+  const to = sceneScrollTarget(target);
+  const distance = Math.abs(to - from);
+  if (distance < 1) {
+    window.scrollTo({ top: to, behavior: 'instant' });
+    refresh();
+    return;
+  }
+  sceneNavigation = performance.now();
+  root.dataset.sceneNavigation = target.id;
+  const duration = Math.min(980, Math.max(420, distance * 0.14));
+  const started = sceneNavigation;
+  const step = (time: number) => {
+    if (started !== sceneNavigation) return;
+    const progress = Math.min(1, (time - started) / duration);
+    const eased = progress < 0.5 ? 2 * progress * progress : 1 - (-2 * progress + 2) ** 2 / 2;
+    window.scrollTo({ top: from + (to - from) * eased, behavior: 'instant' });
+    refresh();
+    if (progress < 1) sceneFrame = requestAnimationFrame(step);
+    else {
+      sceneFrame = 0;
+      window.scrollTo({ top: to, behavior: 'instant' });
+      resize();
+      refresh();
+      root.removeAttribute('data-scene-navigation');
+      sceneNavigation = 0;
+    }
+  };
+  sceneFrame = requestAnimationFrame(step);
+}
 function refresh() {
   dirty = true;
   request();
@@ -223,7 +291,14 @@ story.addEventListener('workbench-move', (event) => {
   request();
 });
 const resizeTargets = new ResizeObserver(resize);
-for (const el of [header, get('.route-scene'), get('.gallery-frame'), get('.last-stage')])
+for (const el of [
+  header,
+  get('.route-scene'),
+  story,
+  get('.home-plugins'),
+  get('.gallery-frame'),
+  get('.last-stage'),
+])
   resizeTargets.observe(el);
 if (preview) {
   const prism = get('.prism');
@@ -276,10 +351,16 @@ get('.route-switch').addEventListener('change', () => {
 window.addEventListener('scroll', refresh, { passive: true });
 window.addEventListener('resize', resize);
 window.addEventListener('pageshow', () => {
+  stopSceneNavigation();
   reverse = isRemote();
   resize();
 });
+for (const event of ['wheel', 'touchstart', 'pointerdown'])
+  window.addEventListener(event, stopSceneNavigation, { capture: true, passive: true });
+window.addEventListener('blur', stopSceneNavigation);
+for (const link of nav) link.addEventListener('click', (event) => navigateScene(link, event));
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopSceneNavigation();
   lastTime = 0;
   targetX = targetY = 0;
   if (document.hidden) {

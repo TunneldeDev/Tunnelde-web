@@ -1,3 +1,5 @@
+import { wheelLimit } from './flight-pace';
+import { flightPath, isRemote } from './journey';
 import { wheelStep } from './progress.mjs';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
@@ -63,7 +65,12 @@ export function initWheelScroll() {
       cancelWheelScroll();
       return;
     }
-    ({ position, velocity } = wheelStep(position, goal, velocity, time - previous, innerHeight));
+    const path = flightPath();
+    const reverse = isRemote();
+    const limit = wheelLimit(position, Math.sign(goal - position), innerWidth, (top) =>
+      path.follow(top, reverse),
+    );
+    ({ position, velocity } = wheelStep(position, goal, velocity, time - previous, innerHeight, limit));
     previous = time;
     if (Math.abs(position - expected) >= 0.5 || (position === goal && expected !== goal)) {
       window.scrollTo({ top: position, behavior: 'instant' });

@@ -38,6 +38,7 @@
 }
 .home-plugins .studio-window {
   font-size: clamp(11px, 2.7cqw, 22px);
+  opacity: calc(0.04 + 0.96 * var(--refract));
   transform: perspective(1300px) rotateY(calc((var(--refract) - 1) * 29deg))
     translateX(calc((1 - var(--refract)) * 16%)) scale(calc(0.86 + 0.14 * var(--refract)));
 }
@@ -57,6 +58,7 @@
   transform: perspective(1300px) translateX(calc((1 - var(--refract)) * var(--dx)))
     rotateY(calc((var(--refract) - 1) * 24deg)) rotateZ(calc((var(--refract) - 1) * var(--turn)))
     scale(0.94);
+  opacity: calc(0.04 + 0.96 * var(--refract));
   --dx: -16%;
   --turn: 9deg;
 }
@@ -315,6 +317,11 @@
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .home-plugins .studio-window,
+  .home-plugins .studio-stage::before,
+  .home-plugins .studio-stage::after {
+    transition: opacity 0.24s ease-out;
+  }
   .showcase.sequenced::after {
     content: '';
     display: block;

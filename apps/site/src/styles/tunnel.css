@@ -11,6 +11,9 @@
 .tunnel-object {
   transform-origin: 50% 50%;
 }
+/* Keep the mark in its original layer and compensate for document scrolling
+   in the measured transform. This avoids fixed-layer resampling differences
+   during momentum scrolling in Safari. */
 .in-flight .tunnel-object {
   will-change: transform;
 }

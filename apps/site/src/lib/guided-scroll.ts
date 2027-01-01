@@ -1,4 +1,5 @@
-import { ease } from './progress.mjs';
+import { guidedLeg } from './flight-pace';
+import { flightPath, isRemote } from './journey';
 import { cancelWheelScroll, homeOverlayOpen } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
@@ -40,6 +41,7 @@ export function initGuidedScroll() {
   let holdUntil = 0;
   let remaining = 0;
   let remeasure = true;
+  let leg: ReturnType<typeof guidedLeg> | undefined;
 
   function measure() {
     const inset = header.offsetHeight;
@@ -148,14 +150,15 @@ export function initGuidedScroll() {
       elapsed = previous = 0;
     }
     const point = stops[next];
-    const distance = point.top - from;
-    // Smoothstep peaks at 1.5 times its mean speed. Time the entire leg,
-    // including both ramps, so the stop is exact even on high-refresh screens.
-    if (previous) elapsed += Math.min(50, time - previous);
+    if (!previous || !leg) {
+      const path = flightPath();
+      const reverse = isRemote();
+      leg = guidedLeg(from, point.top, innerWidth, innerHeight - header.offsetHeight, (top) =>
+        path.follow(top, reverse),
+      );
+    } else elapsed += Math.min(36, time - previous);
     previous = time;
-    const peak = Math.max(540, Math.min(920, (innerHeight - header.offsetHeight) * 1.12));
-    const duration = Math.max(680, (1500 * distance) / peak);
-    if (distance < 0.75 || elapsed >= duration) {
+    if (elapsed >= leg.duration) {
       if (point.top >= scrollY) move(point.top);
       if (point.chapter !== undefined)
         track.dispatchEvent(new CustomEvent('guided-workbench-chapter', { detail: point.chapter }));
@@ -163,7 +166,7 @@ export function initGuidedScroll() {
       hold(point.dwell);
       return;
     }
-    move(from + distance * ease(elapsed / duration));
+    move(leg.at(elapsed));
     frame = requestAnimationFrame(tick);
   }
 
