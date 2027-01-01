@@ -78,3 +78,39 @@ export async function inconsistentSites(snapshot, request = fetch) {
   ]);
   return results.filter(Boolean);
 }
+
+// The marker and HTML can converge at different times. Check the same
+// cache keys used by real navigations before starting the browser suite.
+export function assetReferences(html) {
+  return [
+    ...new Set(
+      Array.from(
+        html.matchAll(/\b(?:href|src)=["'](\/_astro\/[\w.-]+\.(?:css|js))["']/g),
+        (match) => match[1],
+      ),
+    ),
+  ].sort();
+}
+
+export async function pendingPages(request = fetch, root = 'apps') {
+  const pages = [
+    ['site', 'zh-cn/'],
+    ['site', 'en-us/'],
+    ['site', 'zh-cn/features/'],
+    ['hub', 'zh-cn/'],
+    ['hub', 'zh-cn/themes/'],
+    ['docs', 'zh-cn/'],
+  ];
+  const checks = await Promise.all(
+    pages.map(async ([app, path]) => {
+      const html = await readFile(root + '/' + app + '/dist/' + path + 'index.html', 'utf8');
+      const expected = assetReferences(html);
+      const url = 'https://' + hosts[app] + '/' + path;
+      if (!expected.length) throw new Error('Missing asset references in ' + url);
+      const response = await request(url, { ...requestOptions(), signal: AbortSignal.timeout(8000) });
+      const actual = assetReferences(await response.text());
+      return response.ok && isDeepStrictEqual(actual, expected) ? null : url;
+    }),
+  );
+  return checks.filter(Boolean);
+}
