@@ -75,4 +75,8 @@ The relay needs repository dispatch access (Contents write on this website only)
 
 Only the two MP4 paths run the [range handler](../apps/site/film-worker.mjs) before serving assets. Preserve the generated `_headers` file with its per-film byte counts. These let the Worker stream a requested interval when the asset binding omits the content length. Keep the two route paths in sync when renaming the films.
 
-Both web editions of Encore and the matching WebVTT files live in `apps/site/public/media`. The landscape and portrait videos are separate H.264/AAC compositions. Leave the masters outside Git. To regenerate the layered hero from a supplied delivery, install Pillow and run `python scripts/brand.py DELIVERY_DIRECTORY`. See [asset notices](../LICENSES/README.md).
+Both web editions of Encore and the matching WebVTT files live in `apps/site/public/media`. The landscape and portrait videos are separate H.264/AAC compositions. Leave the masters outside Git. See [asset notices](../LICENSES/README.md).
+
+The hero uses the desktop project's `assets/brand/tunnelde-mark-1024.png` as its front face. All three sites use a byte-for-byte copy of `128x128.png` from that directory as `mark.png`. To refresh the artwork, check out the desired desktop revision and run `uv run scripts/brand.py hero --desktop ../Tunnelde` in the website repository. Check the two dots, arch and curved path against the desktop mark. If the camera or fibre paths move, update the six tracks in `apps/site/src/components/Tunnel.astro` from `.tmp/artwork/paths.txt`.
+
+Run `uv run scripts/brand.py download`, `uv run scripts/brand.py laptop` or `uv run scripts/brand.py server` to regenerate an individual illustration. This optional step uses an isolated Python 3.11 and Blender environment. Intermediates stay in `.tmp/artwork`. Site builds consume the checked-in WebP and PNG files directly.
