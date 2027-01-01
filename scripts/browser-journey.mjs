@@ -14,6 +14,35 @@ async function mark(page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, size: box.width };
 }
 
+async function checkLanding(page, fragment, target) {
+  await page.waitForFunction(
+    ([id, slot]) => {
+      const section = document.getElementById(id);
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      const margin = parseFloat(getComputedStyle(section).scrollMarginTop);
+      const box = document.querySelector(slot).getBoundingClientRect();
+      return (
+        location.hash === '#' + id &&
+        Math.abs(section.getBoundingClientRect().top - inset - margin) < 1.5 &&
+        box.top >= document.querySelector('.td-header').getBoundingClientRect().bottom &&
+        box.bottom <= innerHeight
+      );
+    },
+    [fragment, target],
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  const icon = await mark(page);
+  const slot = await page.locator(target).boundingBox();
+  // Both artwork renderers put the visual center 4.4% of a canvas width above its midpoint.
+  const dx = icon.x - slot.x - slot.width / 2;
+  const dy = icon.y - icon.size * 0.044 - slot.y - slot.height / 2;
+  assert.ok(Math.hypot(dx, dy) < 2, fragment + ' missed its focal point by ' + [dx, dy]);
+  assert.ok(Math.abs(icon.size * 0.53 - slot.width) < 2, fragment + ' stopped mid-transition');
+  assert.equal(await page.locator('.scene-nav [aria-current]').getAttribute('href'), '#' + fragment);
+}
+
 async function checkPorts(page) {
   const machine = page.locator('.machine code');
   const read = () => machine.allInnerTexts();
@@ -63,6 +92,11 @@ async function checkFallbacks(browser, live) {
       );
       await page.locator('.route-switch').scrollIntoViewIfNeeded();
       await checkPorts(page);
+      if (javaScriptEnabled) {
+        await page.goto(roots.site + '/en-us/#extensions');
+        const focus = (await page.locator('.prism-core').count()) ? '.prism-core' : '.junction';
+        await checkLanding(page, 'extensions', focus);
+      }
       assert.ok(await page.locator('.last-stage a[href="/en-us/download/"]').isVisible());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
       assert.ok(requests.every((url) => !url.endsWith('.mp4')));
@@ -108,12 +142,18 @@ export async function checkJourney(page, browser, live, catalog) {
   assert.ok(left.x < start.x && right.x > start.x && right.size < start.size);
   await seek(page, local);
   assert.ok(Math.abs((await mark(page)).x - left.x) < 2);
+  await page.locator('.scene-nav a[href="#forwarding"]').click();
+  await checkLanding(page, 'forwarding', '.relay-core');
   await checkPorts(page);
+  await checkLanding(page, 'forwarding', '.relay-core');
   await page.locator('.scene-nav a[href="#extensions"]').click();
-  await page.waitForFunction(
-    () => document.querySelector('#extensions h2').getBoundingClientRect().top < innerHeight * 0.45,
-  );
   const palettes = page.locator('.studio-swatches input');
+  const focus = (await palettes.count()) ? '.prism-core' : '.junction';
+  await checkLanding(page, 'extensions', focus);
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await checkLanding(page, 'extensions', focus);
+  await page.setViewportSize({ width: 2048, height: 1001 });
+  await checkLanding(page, 'extensions', focus);
   let palette;
   if ((await palettes.count()) > 1) {
     await palettes.last().check();

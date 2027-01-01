@@ -1,5 +1,6 @@
 .home-plugins {
   width: min(84%, 1720px);
+  scroll-margin-top: calc(-24px - var(--focus-offset, 0px));
   padding-block: clamp(72px, 14svh, 170px) 0;
   position: relative;
   --refract: 1;
@@ -582,7 +583,8 @@
     margin-top: 19px;
   }
   .last-stage {
-    min-height: min(80svh, 658px);
+    /* Leave room to finish the flight even on tall, narrow windows. */
+    min-height: max(min(80svh, 658px), var(--view) - 200px);
     padding-inline: 18px;
     padding-bottom: 34px;
   }
