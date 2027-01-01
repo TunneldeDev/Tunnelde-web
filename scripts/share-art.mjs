@@ -39,7 +39,7 @@ try {
       p {display:flex;gap:21px;color:#c0cfdf;font:550 26px Mono;margin:29px 0 0 5px}
       i {font-style:normal;color:#58a6ff}
     </style>
-    <img alt="" src="${await inline('apps/site/public/media/tunnel-1680.webp', 'image/webp')}">
+    <img alt="" src="${await inline('apps/site/public/media/tunnel-1680.avif', 'image/avif')}">
     <section><strong>Tunnelde</strong><p>SSH <i>·</i> SFTP <i>·</i> RDP <i>·</i> VNC</p></section>`);
   await page.evaluate(async () => {
     await document.fonts.ready;

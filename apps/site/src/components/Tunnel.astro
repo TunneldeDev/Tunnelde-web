@@ -50,16 +50,21 @@ const paths = [
   </div>
   <div class="tunnel-object">
     <div class="tunnel-glass">
-      <img
-        alt=""
-        width="1680"
-        height="1260"
-        fetchpriority="high"
-        draggable="false"
-        src="/media/tunnel-840.webp"
-        srcset="/media/tunnel-840.webp 840w, /media/tunnel-1680.webp 1680w"
-        sizes="(max-width: 900px) min(125vw, 690px), (max-width: 1320px) 62vw, 840px"
-      />
+      <picture>
+        <source
+          type="image/avif"
+          srcset="/media/tunnel-840.avif 840w, /media/tunnel-1120.avif 1120w, /media/tunnel-1680.avif 1680w"
+          sizes="(max-width: 900px) min(125vw, 690px, 71svh), (max-width: 1296px) 65vw, 840px"
+        />
+        <img
+          alt=""
+          width="1120"
+          height="840"
+          fetchpriority="high"
+          draggable="false"
+          src="/media/tunnel-1120.webp"
+        />
+      </picture>
       <svg class="tunnel-light" viewBox="0 0 1200 900" fill="none" stroke-linecap="round">
         {paths.map((d, i) => (
           <path d={d} style={`--delay:${-i * 0.71}s`} pathLength="1000" />

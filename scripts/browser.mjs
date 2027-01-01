@@ -16,6 +16,16 @@ async function checkFilm(page, requests) {
     !requests.some((url) => url.endsWith('.mp4')),
     'The landing page downloaded a film before play',
   );
+  const artwork = page.locator('.tunnel-glass img');
+  const selected = await artwork.evaluate(async (img) => {
+    await img.decode();
+    return img.currentSrc;
+  });
+  assert.deepEqual(
+    requests.filter((url) => new URL(url).pathname.startsWith('/media/tunnel-')),
+    [selected],
+    'Load a single responsive hero image before playback',
+  );
   const film = page.locator('#encore');
   await page.locator('[data-film=""]').click();
   await page.waitForFunction(() => {

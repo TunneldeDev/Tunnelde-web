@@ -398,7 +398,7 @@ def optical_paths():
 
 
 def export_hero(core):
-    """Add the optical bloom, feather the trail ends and export both densities."""
+    """Add the optical bloom, feather the trail ends and export responsive sources."""
     W, H = core.size
 
     def emit(source, tint, opacity, radii):
@@ -444,10 +444,13 @@ def export_hero(core):
         return Image.fromarray(data)
 
     render = composite()
-    for width in [840, 1680]:
-        render.resize((width, width * 3 // 4), Image.Resampling.LANCZOS).save(
-            media / ("tunnel-" + str(width) + ".webp"), quality=92, method=6, alpha_quality=94
+    for width in [840, 1120, 1680]:
+        frame = render.resize((width, width * 3 // 4), Image.Resampling.LANCZOS)
+        frame.save(
+            media / f"tunnel-{width}.avif", quality=72, subsampling="4:4:4", speed=5, max_threads=6
         )
+        if width == 1120:
+            frame.save(media / "tunnel-1120.webp", quality=87, method=6, alpha_quality=84)
     for app in ["site", "docs", "hub"]:
         copyfile(brand / "128x128.png", root / "apps" / app / "public/mark.png")
 
