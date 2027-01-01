@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./Frame.astro": "./Frame.astro",
+    "./PaletteStudio.astro": "./PaletteStudio.astro",
     "./links": "./links.ts",
     "./languages": "./languages.mjs",
     "./locale": "./locale.ts",

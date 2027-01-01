@@ -10,7 +10,20 @@ import {
   valueAt,
 } from '../src/lib/progress.mjs';
 import { releaseNotes } from '../src/lib/notes.mjs';
+import { releaseSummary } from '../src/lib/translated-notes.mjs';
 import { readFile } from 'node:fs/promises';
+
+test('release summaries distinguish cumulative beta notes without guessing missing changes', () => {
+  const previous = { highlights: ['ssh: one'], notes: '- **ssh:** one ([#1](https://example.org))' };
+  const current = {
+    ...previous,
+    notes: previous.notes + '\n- **sftp:** two ([#2](https://example.org))',
+  };
+  assert.equal(releaseSummary(current, previous), 'sftp: two');
+  assert.equal(releaseSummary(current, current), 'ssh: one');
+  assert.equal(releaseSummary(current), 'ssh: one');
+  assert.equal(releaseSummary({ highlights: [], notes: 'No summary' }, current), undefined);
+});
 
 test('a gentle snap never reverses user scroll or traps the first/last chapter', () => {
   for (const p of [-1, -0.1, 0, 3, 3.1, 4]) assert.equal(magneticTarget(p, 1, 3), null);

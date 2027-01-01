@@ -64,14 +64,20 @@ export async function checkMotion(page, home) {
     const { start, distance, header } = await geometry(page);
     assert.ok(distance > 100 && start > 100);
     if (width > 900) {
-      const mark = page.locator('.sky-mark');
+      const mark = page.locator('.tunnel-object');
       const base = await mark.evaluate((el) => el.style.transform);
       await page.mouse.move(width * 0.83, 290);
       await page.waitForFunction(
-        (value) => document.querySelector('.sky-mark').style.transform !== value,
+        (value) => document.querySelector('.tunnel-object').style.transform !== value,
         base,
       );
     }
+    await scroll(page, start * 0.58);
+    await page.waitForFunction(() => {
+      const model = document.querySelector('.tunnel-object');
+      return model.getBoundingClientRect().width < model.parentElement.offsetWidth * 0.6;
+    });
+    await scroll(page, 0);
     await page.locator('.scroll-cue').click();
     await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, start);
     await settled(page, 0);
@@ -138,12 +144,21 @@ export async function checkMotion(page, home) {
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await scroll(page, 0);
+  await page.waitForFunction(() => {
+    const model = document.querySelector('.tunnel-object');
+    return !model.style.transform && getComputedStyle(model).opacity === '1';
+  });
   await page.goto(home + '/zh-cn/');
   await page.locator('.story-rail').scrollIntoViewIfNeeded();
   assert.equal((await geometry(page)).distance, 0);
   await page.locator('.story-rail button').last().click();
   await settled(page, 3);
-  assert.equal(await page.locator('.sky-mark').evaluate((el) => el.style.transform), '');
+  assert.equal(await page.locator('.tunnel-object').evaluate((el) => el.style.transform), '');
+  await scroll(page, 0);
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('.tunnel-object')).opacity === '1',
+  );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 320, height: 568 });
   await page.waitForFunction(() => !document.querySelector('.story').classList.contains('flowing'));

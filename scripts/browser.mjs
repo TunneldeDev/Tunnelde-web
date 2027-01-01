@@ -17,7 +17,7 @@ async function checkFilm(page, requests) {
     'The landing page downloaded a film before play',
   );
   const film = page.locator('#encore');
-  await page.locator('[data-film]').click();
+  await page.locator('[data-film=""]').click();
   await page.waitForFunction(() => {
     const video = document.querySelector('video');
     return !video.paused && video.currentTime > 0 && video.videoWidth === 1920;
@@ -42,7 +42,7 @@ async function checkFilm(page, requests) {
   await page.keyboard.press('Escape');
   await page.locator('#film').waitFor({ state: 'hidden' });
   assert.ok(await film.evaluate((el) => el.paused));
-  await page.locator('[data-film]').click();
+  await page.locator('[data-film=""]').click();
   await page.waitForFunction(
     (t) => document.querySelector('video').currentTime >= t && !document.querySelector('video').paused,
     time,
@@ -54,7 +54,7 @@ async function checkFilm(page, requests) {
     const closed = new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
     document.querySelector('#film-exit').click();
     const stopped = video.paused && !document.documentElement.classList.contains('td-playing');
-    document.querySelector('[data-film]').click();
+    document.querySelector('[data-film=""]').click();
     await closed;
     return {
       stopped,
@@ -68,19 +68,50 @@ async function checkFilm(page, requests) {
   await page.keyboard.press('Escape');
   await page.locator('#film').waitFor({ state: 'hidden' });
   assert.ok(await film.evaluate((el) => el.paused));
-  assert.equal(await page.evaluate(() => document.activeElement.matches('[data-film]')), true);
+  assert.equal(await page.evaluate(() => document.activeElement.matches('[data-film=""]')), true);
+  const clips = page.locator('.clip-strip a');
+  assert.deepEqual(await clips.evaluateAll((links) => links.map((link) => link.dataset.film)), [
+    '16',
+    '21',
+    '12',
+    '40',
+  ]);
+  const forwarding = clips.last();
+  await forwarding.click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video');
+    return !video.paused && video.currentTime >= 40 && video.currentTime < 46;
+  });
+  await page.keyboard.press('Escape');
+  assert.ok(await forwarding.evaluate((link) => link === document.activeElement));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(roots.site + '/zh-cn/');
-  await page.locator('[data-film]').click();
+  await page.locator('[data-film=""]').click();
   await page.waitForFunction(() => document.querySelector('video').videoHeight === 1440);
   await page.locator('#film-exit').click();
   await page.setViewportSize({ width: 1280, height: 840 });
-  await page.locator('[data-film]').click();
+  await page.locator('[data-film=""]').click();
   await page.waitForFunction(() => document.querySelector('video').videoWidth === 1920);
   await page.locator('#film-exit').click();
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(roots.site + '/features/');
   await page.waitForURL(roots.site + '/zh-cn/features/');
+  const directory = page.locator('.scene-directory');
+  await directory.locator('summary').click();
+  await directory.locator('a[href="#files"]').click();
+  await page.waitForURL(roots.site + '/zh-cn/features/#files');
+  await directory.locator('a[href="#files"][aria-current="location"]').waitFor({ state: 'attached' });
+  assert.equal(await directory.evaluate((el) => el.open), false);
+  await page.waitForFunction(() => document.querySelector('#files').getBoundingClientRect().top < 158);
+  assert.ok(
+    await page
+      .locator('#files')
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().top >=
+          document.querySelector('.scene-directory').getBoundingClientRect().bottom,
+      ),
+  );
   await page.locator('[data-film="21"]').click();
   await page.waitForFunction(() => {
     const video = document.querySelector('video');
@@ -88,6 +119,31 @@ async function checkFilm(page, requests) {
   });
   await page.locator('#film-exit').click();
   assert.ok(await film.evaluate((el) => el.paused));
+}
+
+async function checkInstallers(page, release) {
+  assert.equal(await page.locator('[data-install]').count(), release ? 5 : 0);
+  if (!release) {
+    await page.locator('.empty-release a[href="/en-us/download/"]').waitFor();
+    await page
+      .locator('.empty-release a[href="https://github.com/TunneldeDev/Tunnelde/releases"]')
+      .waitFor();
+    return;
+  }
+  assert.equal(await page.locator('.release-link strong').textContent(), release.tag);
+  for (const [id, file] of Object.entries(release.assets)) {
+    const link = page.locator('[data-install="' + id + '"]');
+    assert.equal(await link.getAttribute('href'), file.url);
+    assert.equal(await link.getAttribute('title'), file.name);
+    if (file.digest)
+      assert.equal(
+        await page
+          .locator('[data-install="' + id + '"] + details code')
+          .last()
+          .textContent(),
+        file.digest,
+      );
+  }
 }
 
 async function checkNavigation(page) {
@@ -117,25 +173,32 @@ async function checkNavigation(page) {
   await page.locator('[data-language=en-us]').click();
   await page.waitForURL(roots.site + '/en-us/download/?from=test#td-main');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-  assert.equal(await page.locator('[data-install]').count(), 5);
+  await checkInstallers(page, releases.stable);
   const file = releases.stable.assets.windows;
-  assert.equal(await page.locator('[data-install=windows]').getAttribute('href'), file.url);
   const section = page.locator('[data-os=windows]');
   await section.locator('summary').click();
   if (file.digest && !live) {
     await section.locator('.copy-digest').click();
     await section.getByText('Copied', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), file.digest);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await section.locator('.copy-digest').click();
+    await section.getByText('Copy selected text', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => getSelection().toString()), file.digest);
   }
   await page.locator('.channels nav a').last().click();
   await page.waitForURL(roots.site + '/en-us/download/beta/');
-  assert.equal(await page.locator('[data-install]').count(), releases.beta ? 5 : 0);
-  if (releases.beta)
-    assert.equal(
-      await page.locator('[data-install=windows]').getAttribute('href'),
-      releases.beta.assets.windows.url,
-    );
-  await page.locator('#td-menu').click();
+  await checkInstallers(page, releases.beta);
+  const menu = page.locator('#td-menu');
+  await menu.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('#td-links a')), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'td-menu');
+  await menu.click();
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+  await menu.click();
   await page.locator('#td-links').getByText('Docs', { exact: true }).click();
   await page.waitForURL(roots.docs + '/en-us/');
   if (roots.site === 'https://tunnelde.dev')
@@ -154,6 +217,33 @@ async function checkNavigation(page) {
     await page.getByRole('link', { name: 'Back home' }).click();
     await page.waitForURL(root + '/en-us/');
   }
+}
+
+async function checkReleases(page) {
+  await page.goto(roots.site + '/zh-cn/releases/');
+  for (const [channel, release] of [
+    ['stable', releases.stable],
+    ['beta', releases.beta],
+  ]) {
+    const link = page.locator('.tracks a[data-track="' + channel + '"]');
+    if (release) {
+      assert.equal(await link.locator('strong').textContent(), release.tag);
+      assert.equal(await link.getAttribute('href'), '/zh-cn/download/' + (release.beta ? 'beta/' : ''));
+    } else assert.equal(await link.count(), 0);
+    await page.locator('[data-channel="' + channel + '"]').click();
+    assert.equal(new URL(page.url()).searchParams.get('channel'), channel);
+    const visible = page.locator('#release-list [data-version]:visible h2');
+    const expected = releases.history
+      .filter((item) => item.beta === (channel === 'beta'))
+      .map((item) => item.tag);
+    assert.deepEqual(await visible.allTextContents(), expected);
+    if (channel === 'beta') {
+      await page.reload();
+      assert.deepEqual(await visible.allTextContents(), expected);
+    }
+  }
+  await page.locator('[data-channel="all"]').click();
+  assert.equal(await page.locator('#release-list a:visible').count(), releases.history.length);
 }
 
 async function checkThemeSwitch(page) {
@@ -198,6 +288,9 @@ async function audit(page, catalog) {
       ['site', 'zh-cn/'],
       ['site', 'en-us/features/'],
       ['site', 'zh-cn/download/'],
+      ['site', 'en-us/download/beta/'],
+      ['site', 'zh-cn/releases/'],
+      ['hub', 'en-us/'],
       ['docs', 'zh-cn/'],
       ['docs', 'en-us/guide/terminal/'],
       ['hub', 'zh-cn/plugins/'],
@@ -244,6 +337,7 @@ try {
     for (const [name, run] of [
       ['Video, chapters and subtitles', () => checkFilm(page, requests)],
       ['Navigation, downloads and 404', () => checkNavigation(page)],
+      ['Release channels and history', () => checkReleases(page)],
       ['Immediate theme contrast with and without reduced motion', () => checkThemeSwitch(page)],
       ['Scroll, snap, reverse, keyboard, zoom and reduced motion', () => checkMotion(page, roots.site)],
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],

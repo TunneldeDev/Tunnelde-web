@@ -29,6 +29,23 @@ export function releaseText(raw, lang, lookup) {
   return prefix + proseText(message, lang, lookup) + tail;
 }
 
+// Beta releases often repeat the same cumulative highlights. Prefer a change
+// that distinguishes this row from the previous published build. The text
+// comes only from this release, with the original highlight as a fallback.
+export function releaseSummary(release, previous) {
+  const fallback = release.highlights[0];
+  if (!previous) return fallback;
+  const changes = ({ notes, highlights }) => [
+    ...highlights,
+    ...Array.from(
+      notes.matchAll(/^- \*\*([a-z0-9-]+:)\*\* (.+?) \(\[#\d+\]\(/gim),
+      ([, scope, message]) => scope + ' ' + message,
+    ),
+  ];
+  const prior = new Set(changes(previous));
+  return changes(release).find((item) => !prior.has(item)) ?? fallback;
+}
+
 export function translatedNotes(markdown, lang, lookup) {
   return localizeProse(releaseNotes(markdown), 'en-us', lang, lookup, { text: releaseText });
 }

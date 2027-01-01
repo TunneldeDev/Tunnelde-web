@@ -1,6 +1,7 @@
 ---
-import { ArrowRight, ArrowUpRight, Search, SquareTerminal } from '@lucide/astro';
+import { ArrowRight, ArrowUpRight, Search } from '@lucide/astro';
 import { langs, local, type Lang } from '@tunnelde/ui/links';
+import CommandPreview from '../../components/CommandPreview.astro';
 import HubFrame from '../../components/HubFrame.astro';
 import Categories from '../../components/Categories.astro';
 import PluginCard from '../../components/PluginCard.astro';
@@ -28,6 +29,7 @@ const introduction = t(
 const showcase = showcasePlugins(['studio-themes', 'file-previews', 'prettier'], quick);
 const pluginIndex = local(lang, 'plugins');
 ---
+
 <HubFrame {lang} {title} description={introduction} path="">
   <div class="hub-hero">
     <div class="shell hub-hero-layout">
@@ -35,9 +37,15 @@ const pluginIndex = local(lang, 'plugins');
         <p class="eyebrow">{title}</p>
         <h1>{t('Make Tunnelde yours.', '打造你的 SSH 工作区')}</h1>
         <p class="hero-description">{introduction}</p>
-        <form action={pluginIndex} method="get" class="hero-search" role="search" aria-label={t('Find plugins', '查找插件')}>
+        <form
+          action={pluginIndex}
+          method="get"
+          class="hero-search"
+          role="search"
+          aria-label={t('Find plugins', '查找插件')}
+        >
           <label class="hero-search-input">
-            <Search size={19} aria-hidden="true"/>
+            <Search size={19} aria-hidden="true" />
             <span class="sr-only">{t('Search plugins', '搜索插件')}</span>
             <input
               type="search"
@@ -50,9 +58,14 @@ const pluginIndex = local(lang, 'plugins');
               }
             />
           </label>
-          <button class="hub-button primary" type="submit">{t('Search', '搜索')}<ArrowRight size={16} aria-hidden="true"/></button>
+          <button class="hub-button primary" type="submit">
+            {t('Search', '搜索')}
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </form>
-        <a class="hub-text-link" href={pluginIndex}>{t('Browse all plugins', '浏览全部插件')} <ArrowRight size={16} aria-hidden="true"/></a>
+        <a class="hub-text-link" href={pluginIndex}>
+          {t('Browse all plugins', '浏览全部插件')} <ArrowRight size={16} aria-hidden="true" />
+        </a>
       </section>
       {quick && (
         <section class="hub-featured" aria-labelledby="featured-plugin">
@@ -76,31 +89,7 @@ const pluginIndex = local(lang, 'plugins');
             </a>
           </div>
           <p>{description(quick, lang)}</p>
-          <div class="command-preview" aria-hidden="true" data-command-preview>
-            <div class="preview-title">
-              <SquareTerminal size={15} />
-              <span>{t('Target terminal', '目标终端')}</span>
-              <span class="preview-target">SSH</span>
-            </div>
-            <div class="preview-command preview-selected">
-              <span>{t('Working directory', '当前目录')}</span>
-              <code>pwd</code>
-            </div>
-            <div class="preview-command">
-              <span>{t('Repository status', '仓库状态')}</span>
-              <code>git status --short</code>
-            </div>
-            <div class="preview-output">
-              <span>❯</span>
-              <code>pwd</code>
-            </div>
-            <div class="preview-actions">
-              <span>{t('Insert', '插入')}</span>
-              <span>
-                {t('Run', '运行')} <span class="preview-enter">↵</span>
-              </span>
-            </div>
-          </div>
+          <CommandPreview {lang} />
           <a class="hub-text-link" href={local(lang, 'plugins/' + quick.id)}>
             {t('Explore Quick Commands', '了解快捷命令')} <ArrowRight size={16} aria-hidden="true" />
           </a>
@@ -110,7 +99,9 @@ const pluginIndex = local(lang, 'plugins');
   </div>
   <div class="shell">
     <section class="hub-section" aria-labelledby="category-heading">
-      <div class="section-heading"><h2 id="category-heading">{t('Browse by category', '按类别浏览')}</h2></div>
+      <div class="section-heading">
+        <h2 id="category-heading">{t('Browse by category', '按类别浏览')}</h2>
+      </div>
       <Categories {lang} />
     </section>
     {showcase.length > 0 && (
@@ -133,15 +124,3 @@ const pluginIndex = local(lang, 'plugins');
     )}
   </div>
 </HubFrame>
-<script>
-  const preview = document.querySelector<HTMLElement>('[data-command-preview]');
-  if (preview && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        preview.classList.add('preview-playing');
-        observer.disconnect();
-      }
-    }, { threshold: 0.45 });
-    observer.observe(preview);
-  }
-</script>

@@ -95,7 +95,7 @@ export async function checkLanguages(page, roots, live, { id, term, query }) {
       await page.goto(roots.site + '/' + lang + '/');
       assert.equal(await page.locator('#film-subtitles option').count(), langs.length + 1);
       if (lang === 'ko-kr') {
-        await page.locator('[data-film]').click();
+        await page.locator('[data-film=""]').click();
         await page.waitForFunction(() =>
           [...document.querySelector('video').textTracks].some(
             (t) => t.language === 'ko-KR' && t.mode === 'showing' && t.cues?.length,

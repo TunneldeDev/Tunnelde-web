@@ -1,35 +1,45 @@
 ---
 import {
+  ArrowDown,
   ArrowUpRight,
   ArrowRight,
-  ChevronDown,
+  ArrowRightLeft,
   ChevronRight,
   Download,
   FileCodeCorner,
-  Play,
-  SquareTerminal,
-  Puzzle,
+  Files,
+  GitBranch,
   Image,
+  Monitor,
+  Play,
+  Puzzle,
+  SquareTerminal,
 } from '@lucide/astro';
 import Frame from '@tunnelde/ui/Frame.astro';
 import { href, langs, local, type Lang } from '@tunnelde/ui/links';
+import PaletteStudio from '@tunnelde/ui/PaletteStudio.astro';
 import Film from '../../components/Film.astro';
+import Tunnel from '../../components/Tunnel.astro';
 import Workbench from '../../components/Workbench.astro';
-import { description, pluginName, showcasePlugins } from '../../../../hub/src/lib/catalog';
-import { stable, choose } from '../../lib/site';
+import { description, pluginName, showcasePlugins, themes } from '../../../../hub/src/lib/catalog';
+import { stable, choose, chapters } from '../../lib/site';
 import '../../styles/site.css';
 import '../../styles/home.css';
+import '../../styles/motion.css';
 
 export function getStaticPaths() {
   return langs.map((lang) => ({ params: { lang } }));
 }
 const lang = Astro.params.lang as Lang;
 const t = choose(lang);
+const descriptionText = t(
+  '用 SSH 连接主机，通过 SFTP 传输文件，在相邻标签页打开远程桌面。自由分栏，随时查看主机状态。',
+  'Connect over SSH, move files with SFTP and open remote desktops in tabs. Split the view to keep an eye on your servers.',
+);
 const cards = [
   [
     SquareTerminal,
     'quick-commands',
-    'Quick Commands',
     t(
       '把常用指令保存下来，选好终端再运行。',
       'Save a command and choose which terminal should run it.',
@@ -38,26 +48,35 @@ const cards = [
   [
     Image,
     'file-previews',
-    'Common File Previews',
     t('选中远程图片，按下空格直接预览。', 'Press Space to preview a remote image in place.'),
   ],
   [
     FileCodeCorner,
     'prettier',
-    'Prettier',
     t('在文件编辑器里整理代码格式。', 'Format your code right inside the file editor.'),
   ],
 ] as const;
-const plugins = showcasePlugins(cards.map(([, id]) => id)).map(
-  (plugin) =>
-    cards.find(([, id]) => id === plugin.id) ??
-    ([Puzzle, plugin.id, pluginName(plugin, lang), description(plugin, lang)] as const),
-);
+const plugins = showcasePlugins(cards.map(([, id]) => id)).map((plugin) => {
+  const card = cards.find(([, id]) => id === plugin.id);
+  return {
+    Icon: card?.[0] ?? Puzzle,
+    id: plugin.id,
+    version: plugin.version,
+    name: pluginName(plugin, lang),
+    copy: card?.[2] ?? description(plugin, lang),
+  };
+});
+const clips = [
+  [SquareTerminal, 'SSH', 16],
+  [Files, 'SFTP', 21],
+  [Monitor, 'RDP', 12],
+  [ArrowRightLeft, t('端口转发', 'Port forwarding'), 40],
+] as const;
 ---
 
 <Frame
   app="site"
-  lang={lang}
+  {lang}
   path=""
   title={t('Tunnelde · 不止于 SSH 与 SFTP', 'Tunnelde · Beyond SSH and SFTP')}
   description={t(
@@ -66,79 +85,69 @@ const plugins = showcasePlugins(cards.map(([, id]) => id)).map(
   )}
 >
   <div class="home-story">
-    <section class="landing">
-      <div class="shell landing-in">
+    <section class="landing" aria-labelledby="main-title">
+      <div class="landing-in shell">
         <div class="intro">
           <a class="latest" href={local(lang, 'releases/' + stable.tag)}>
-            <span>{stable.tag}</span>
-            {t('查看新版变化', 'What’s new')} <ChevronRight size={14} />
+            <span>
+              <GitBranch size={14} />
+              {stable.tag}
+            </span>
+            {t('查看新版变化', 'What’s new')}
+            <ChevronRight size={15} />
           </a>
-          <h1>Tunnelde</h1>
-          <p class="tagline">{t('不止于 SSH 与 SFTP', 'Beyond SSH and SFTP')}</p>
-          <p class="promise">
-            {t(
-              '把 SSH 终端、文件传输和远程桌面放进同一个工作台。自由分栏，随时查看主机状态。',
-              'Keep terminals, file transfers and remote desktops together. Split the view and watch your servers as you work.',
-            )}
-          </p>
+          <h1 id="main-title">
+            Tunnelde<span aria-hidden="true"></span>
+          </h1>
+          <p class="tagline">{t('远程工作，一个窗口', 'Remote work in one window')}</p>
+          <p class="promise">{descriptionText}</p>
           <div class="cta-row">
             <a class="cta primary" href={local(lang, 'download')}>
               <Download size={19} />
               {t('下载 Tunnelde', 'Download Tunnelde')}
             </a>
-            <button type="button" data-film="" class="cta secondary">
-              <Play size={16} fill="currentColor" />
+            <a href="/media/encore-wide.mp4" data-film="" class="cta secondary" aria-haspopup="dialog">
+              <Play size={15} fill="currentColor" />
               {t('观看演示', 'Watch demo')}
               <span>1:30</span>
-            </button>
+            </a>
           </div>
           <p class="platforms">
             Windows <i>·</i> macOS <i>·</i> Linux <em></em>
             {t('免费开源', 'Free & open source')}
           </p>
         </div>
-        <div class="sky" aria-hidden="true">
-          <div class="sky-background">
-            <img src="/media/orbit.webp" alt="" width="1389" height="1500" />
-          </div>
-          <svg class="signal" viewBox="0 0 700 700" fill="none">
-            <defs>
-              <linearGradient id="tail">
-                <stop stop-color="currentColor" stop-opacity="0" />
-                <stop offset="1" stop-color="currentColor" />
-              </linearGradient>
-            </defs>
-            <g transform="rotate(-33 350 350) translate(0 77) scale(1 .78)">
-              <circle cx="350" cy="350" r="322" stroke="currentColor" opacity=".16" />
-              <g class="orbit">
-                <path d="M 174 80.36 A 322 322 0 0 1 350 28" stroke="url(#tail)" stroke-width="2" />
-                <circle cx="350" cy="28" r="3.6" fill="currentColor" />
-                <circle cx="350" cy="28" r="9" fill="currentColor" opacity=".15" />
-              </g>
-            </g>
-            <g transform="rotate(41 350 350) translate(0 112) scale(1 .68)">
-              <circle cx="350" cy="350" r="343" stroke="currentColor" opacity=".1" />
-              <g class="orbit">
-                <path d="M 225 30.6 A 343 343 0 0 1 350 7" stroke="url(#tail)" stroke-width="1.8" />
-                <circle cx="350" cy="7" r="3" fill="currentColor" />
-              </g>
-            </g>
-          </svg>
-          <div class="sky-mark">
-            <img src="/media/aurora.webp" fetchpriority="high" alt="" width="1389" height="1500" />
-            <span></span>
-          </div>
+        <Tunnel />
+      </div>
+      <div class="landing-foot shell">
+        <a href="#workbench" class="scroll-cue">
+          <i>
+            <ArrowDown size={17} />
+          </i>
+          {t('探索工作台', 'Explore the workbench')}
+        </a>
+        <div class="clip-strip" role="group" aria-label={t('视频章节', 'Film chapters')}>
+          {clips.map(([Icon, label, time]) => {
+            const [, zh, en] = chapters.find(([start]) => start === time)!;
+            return (
+              <a
+                href={'/media/encore-wide.mp4#t=' + time}
+                data-film={time}
+                aria-haspopup="dialog"
+                aria-label={label + ' · ' + t('观看演示', 'Watch demo') + ' · ' + t(zh, en)}
+              >
+                <Icon size={17} />
+                {label}
+                <span>
+                  <Play size={12} fill="currentColor" />
+                </span>
+              </a>
+            );
+          })}
         </div>
       </div>
-      <a class="scroll-cue" href="#workbench">
-        <span>{t('向下探索', 'Explore')}</span>
-        <i aria-hidden="true">
-          <ChevronDown size={14} />
-        </i>
-      </a>
     </section>
-
-    <Workbench lang={lang} />
+    <Workbench {lang} />
   </div>
 
   <section class="home-plugins shell" id="extensions">
@@ -149,14 +158,16 @@ const plugins = showcasePlugins(cards.map(([, id]) => id)).map(
         <ArrowRight size={17} />
       </a>
     </div>
+    <PaletteStudio {lang} {themes} />
     <div class="plug-grid">
-      {plugins.map(([Icon, id, name, copy]) => (
+      {plugins.map(({ Icon, id, name, copy, version }) => (
         <a href={href('hub', lang, 'plugins/' + id)}>
-          <div>
+          <div class="plugin-top">
             <span>
-              <Icon size={23} />
+              <Icon size={25} stroke-width={1.7} />
             </span>
-            <ArrowUpRight size={18} />
+            <small>v{version}</small>
+            <ArrowUpRight size={19} />
           </div>
           <h3>{name}</h3>
           <p>{copy}</p>
@@ -179,6 +190,6 @@ const plugins = showcasePlugins(cards.map(([, id]) => id)).map(
       <ArrowRight size={18} />
     </a>
   </section>
-  <Film lang={lang} />
+  <Film {lang} />
 </Frame>
 <script src="../../lib/home-motion.ts"></script>

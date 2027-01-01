@@ -1,16 +1,17 @@
-import { unit, between } from './progress.mjs';
-import '../styles/motion.css';
+import { unit, between, approach } from './progress.mjs';
 
 const get = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 const header = get('.landing');
 const intro = get('.intro');
-const emblem = get('.sky-mark');
-const sky = get('.sky');
+const title = get('#story-title');
+const rail = get('.story-rail');
+const cue = get('.scroll-cue');
+const clips = get('.clip-strip');
+const emblem = get('.tunnel-object');
+const stage = get('.tunnel');
 const port = get('.demo-chrome img');
 const navbar = get('.td-header');
-const cue = get('.scroll-cue');
-const [near, far] = document.querySelectorAll<SVGGElement>('.orbit');
-const light = get('.sky-background');
+const light = get('.tunnel-field');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const pointer = matchMedia('(pointer: fine)');
 let active = true;
@@ -26,44 +27,83 @@ function update(time: number) {
   if (!active || reduce.matches) return;
   const dt = Math.min(70, time - lastTime);
   lastTime = time;
-  const f = 1 - Math.exp(-dt / 95);
-  x += (targetX - x) * f;
-  y += (targetY - y) * f;
+  x = approach(x, targetX, dt, 95);
+  y = approach(y, targetY, dt, 95);
   const rect = header.getBoundingClientRect();
   const progress = unit((navbar.offsetHeight - rect.top) / rect.height);
-  const compact = rect.width <= 900;
   const p = between(progress, 0.02, 1);
-  const source = sky.getBoundingClientRect();
+  const source = stage.getBoundingClientRect();
   const dest = port.getBoundingClientRect();
-  const dx = dest.left + dest.width / 2 - (source.left + source.width / 2);
-  const dy = dest.top + dest.height / 2 - (source.top + source.height / 2);
-  // On narrow layouts travel around the chapter labels, along the left gutter.
-  const leave = between(progress, 0.03, 0.74);
-  const dock = between(progress, 0.82, 1);
-  const side = 10 - source.left - source.width / 2;
-  const tx = compact ? leave * side + dock * (dx - side) : dx * between(progress, 0.35, 1);
-  const ty = dy * between(progress, compact ? 0.32 : 0.08, 1);
-  const finish = dest.width / (source.width * 0.73);
-  const zoom = compact
-    ? 1 - 0.965 * leave + dock * (finish - 0.035)
-    : 1 - (1 - finish) * between(progress, 0.025, 0.96);
+  const mobile = rect.width <= 900;
+  const startX = source.left + source.width / 2;
+  const startY = source.top + source.height / 2;
+  const endX = dest.left + dest.width / 2;
+  const endY = dest.top + dest.height / 2;
+  const ty = (endY - startY) * between(progress, mobile ? 0.46 : 0.08, 0.99);
+  const centerY = startY + ty;
+  const foot = clips.getBoundingClientRect();
+  const heading = title.getBoundingClientRect();
+  const tabs = rail.getBoundingClientRect();
+  const copy = intro.getBoundingClientRect();
+  const left = cue.getBoundingClientRect().right;
+  // Move through the actual gaps between the copy, player links and tabs.
+  // Compact screens have full-width rows, so use the outside margin instead.
+  const size = mobile
+    ? 10
+    : Math.max(
+        16,
+        Math.min(
+          125,
+          (foot.left - left) * 0.48,
+          (foot.top - copy.bottom) * 0.76,
+          (heading.top - foot.bottom) * 0.72,
+        ),
+      );
+  const lane = mobile ? 9 : Math.min(foot.left - size * 0.86, Math.max(endX, left + size * 0.8));
+  const dockStart = mobile ? tabs.bottom + 5 : heading.bottom + size * 0.58;
+  const dock = between(centerY, Math.min(dockStart, endY - 1), endY);
+  const transit = size / (source.width * 0.53);
+  const finish = dest.width / (source.width * 0.53);
+  const aboveClips = foot.top - size * 0.65;
+  const shrink = mobile
+    ? between(progress, 0.03, 0.64)
+    : Math.max(
+        between(progress, 0.03, 0.49),
+        between(centerY, startY, Math.max(startY + 1, aboveClips)),
+      );
+  const zoom = 1 - (1 - transit) * shrink + (finish - transit) * dock;
+  const leave = mobile
+    ? between(progress, 0.14, 0.64)
+    : Math.max(
+        between(progress, 0.23, 0.54),
+        between(centerY, copy.bottom, Math.max(copy.bottom + 1, aboveClips)),
+      );
+  let centerX = startX + (lane - startX) * leave;
+  if (!mobile) {
+    const free = between(centerY - copy.bottom, 0, source.height * zoom * 0.5);
+    const safe = Math.min(startX, copy.right + source.width * zoom * 0.48);
+    centerX += Math.max(0, safe - centerX) * (1 - free);
+    const below = foot.bottom + size * 0.55;
+    const around = between(centerY, below, Math.max(below + 1, heading.top - size * 0.55));
+    const clear = Math.max(heading.right, tabs.right) + size * 0.85;
+    centerX += Math.max(0, clear - lane) * around;
+  }
+  const tx = centerX + (endX - centerX) * dock - startX;
   const turn = Math.sin(Math.PI * p);
-  const handoff = between(progress, 0.92, 0.995);
-  intro.style.transform = 'translate3d(0,' + p * 38 + 'px,0)';
-  intro.style.opacity = String(1 - 0.65 * between(progress, 0.39, 0.87));
-  emblem.style.transform = `translate3d(${tx + x * 14 * (1 - p)}px,${ty + y * 12 * (1 - p)}px,0)
-    perspective(1250px) scale(${zoom}) rotateY(${x * 10 * (1 - p) - turn * 31}deg)
-    rotateX(${-y * 8 * (1 - p) + turn * 12}deg) rotateZ(${turn * 11}deg)`;
+  const handoff = between(dock, 0.74, 1);
+  emblem.style.transform = `translate3d(${tx + x * 11 * (1 - p)}px,${ty + y * 9 * (1 - p)}px,0)
+    perspective(1250px) scale(${zoom}) rotateY(${x * 6 * (1 - p) - turn * 19}deg)
+    rotateX(${-y * 5 * (1 - p) + turn * 12}deg) rotateZ(${turn * 8}deg)`;
   emblem.style.opacity = String(1 - handoff);
+  const pulse = (1 - between(source.width * zoom, 25, 70)) * (1 - dock);
+  if (pulse > 0) emblem.style.setProperty('--signal', String(pulse));
+  else emblem.style.removeProperty('--signal');
   port.style.opacity = String(handoff);
-  cue.style.opacity = String(1 - between(progress, 0.32, 0.63));
-  cue.style.pointerEvents = progress > 0.6 ? 'none' : '';
-  near.style.transform = `rotate(${46 + 242 * p + 14 * x}deg)`;
-  far.style.transform = `rotate(${158 - 193 * p - 11 * y}deg)`;
+
   light.style.opacity = String(1 - between(progress, 0.2, 0.87));
   light.style.transform =
     'translate3d(' + -x * 8 + 'px,' + (-y * 9 + p * 30) + 'px,0) scale(' + (1.025 + p * 0.13) + ')';
-  if (Math.abs(x - targetX) + Math.abs(y - targetY) > 0.001) request();
+  if (x !== targetX || y !== targetY) request();
 }
 function request() {
   if (active && !raf && !reduce.matches) raf = requestAnimationFrame(update);
@@ -71,11 +111,12 @@ function request() {
 new IntersectionObserver(
   ([entry]) => {
     active = entry.isIntersecting;
+    stage.toggleAttribute('data-resting', !active);
     if (!active) {
       // An instant jump can skip the last animation frame.
       port.style.removeProperty('opacity');
-      emblem.style.removeProperty('transform');
-      emblem.style.removeProperty('opacity');
+      if (!reduce.matches) emblem.style.opacity = '0';
+      x = y = targetX = targetY = 0;
     } else request();
   },
   { rootMargin: '120px' },
@@ -94,18 +135,21 @@ header.addEventListener('pointerleave', () => {
   targetY = 0;
   request();
 });
-const magnets = document.querySelectorAll<HTMLElement>('.intro .cta, .latest,.last-stage .cta');
+const magnets = document.querySelectorAll<HTMLElement>(
+  '.intro .cta, .latest,.last-stage .cta, .scroll-cue',
+);
 for (const link of magnets) {
   const reset = () => link.style.removeProperty('translate');
   link.addEventListener('pointermove', (event) => {
     if (!pointer.matches || reduce.matches || event.pointerType === 'touch') return;
     const rect = link.getBoundingClientRect();
-    const dx = (event.clientX - rect.left - rect.width / 2) * 0.075;
+    const dx = (event.clientX - rect.left - rect.width / 2) * 0.055;
     const dy = (event.clientY - rect.top - rect.height / 2) * 0.14;
     link.style.translate = dx + 'px ' + dy + 'px';
   });
   link.addEventListener('pointerleave', reset);
   link.addEventListener('blur', reset);
+  link.addEventListener('pointercancel', reset);
 }
 for (const el of document.querySelectorAll<HTMLElement>('.plug-grid a,.intro .cta')) {
   el.addEventListener('pointermove', (ev) => {
@@ -135,9 +179,9 @@ for (const el of document.querySelectorAll('.plug-grid,.home-plugins .section-ro
   reveal.observe(el);
 reduce.addEventListener('change', () => {
   x = y = targetX = targetY = 0;
-  for (const el of [intro, emblem, light, port, near, far, cue, ...magnets]) {
-    for (const key of ['translate', 'transform', 'opacity', 'pointer-events'])
-      el.style.removeProperty(key);
+  emblem.style.removeProperty('--signal');
+  for (const el of [emblem, light, port, ...magnets]) {
+    for (const key of ['translate', 'transform', 'opacity']) el.style.removeProperty(key);
   }
   request();
 });
