@@ -235,7 +235,13 @@ export async function checkJourney(page, browser, live, catalog) {
   await checkLanding(page, 'forwarding', '.relay-core');
   await checkPorts(page);
   await checkLanding(page, 'forwarding', '.relay-core');
-  await page.locator('.scene-nav a[href="#extensions"]').click();
+  await page.locator('.scene-nav a[href="#extensions"]').click({ noWaitAfter: true });
+  assert.equal(
+    await page.locator('.home-story').getAttribute('data-scene-navigation'),
+    'extensions',
+    'Scene navigation must own the fragment transition',
+  );
+  await page.locator('.home-story').waitFor({ state: 'attached' });
   const palettes = page.locator('.studio-swatches input');
   const focus = (await palettes.count()) ? '.prism-core' : '.junction';
   await checkLanding(page, 'extensions', focus);

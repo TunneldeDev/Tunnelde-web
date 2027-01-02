@@ -44,7 +44,7 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = choose(lang);
 const descriptionText = t(
-  '用 SSH 连接主机，通过 SFTP 传输文件，在相邻标签页打开远程桌面。自由分栏，随时查看主机状态。',
+  '通过 SSH 连接主机，使用 SFTP 传输文件，并在标签页中打开远程桌面。灵活分栏，持续掌握主机状态。',
   'Connect over SSH, move files with SFTP and open remote desktops in tabs. Split the view to keep an eye on your servers.',
 );
 const cards = [
@@ -52,19 +52,22 @@ const cards = [
     SquareTerminal,
     'quick-commands',
     t(
-      '把常用指令保存下来，选好终端再运行。',
+      '保存常用指令，选择目标终端后即可执行。',
       'Save a command and choose which terminal should run it.',
     ),
   ],
   [
     Image,
     'file-previews',
-    t('选中远程图片，按下空格直接预览。', 'Press Space to preview a remote image in place.'),
+    t(
+      '选中远程图片并按下空格键，即可在当前视图中预览。',
+      'Press Space to preview a remote image in place.',
+    ),
   ],
   [
     FileCodeCorner,
     'prettier',
-    t('在文件编辑器里整理代码格式。', 'Format your code right inside the file editor.'),
+    t('直接在文件编辑器中完成代码格式化。', 'Format your code right inside the file editor.'),
   ],
 ] as const;
 const plugins = showcasePlugins(cards.map(([, id]) => id)).map((plugin) => {
@@ -86,16 +89,16 @@ const clips = [
 const scenes = [
   ['overview', 'Tunnelde'],
   ['forwarding', t('端口转发', 'Port forwarding')],
-  ['workbench', t('工作台演示', 'Workbench walkthrough')],
+  ['workbench', t('工作台概览', 'Workbench overview')],
   ['extensions', t('插件市场', 'Plugin Hub')],
   ['start', t('开始使用', 'Get started')],
 ];
 const tour = {
   start: t('开始滚动漫游', 'Start guided tour'),
-  pause: t('暂停漫游', 'Pause tour'),
-  resume: t('继续漫游', 'Resume tour'),
-  replay: t('重新漫游', 'Replay tour'),
-  complete: t('漫游已结束', 'Guided tour complete'),
+  pause: t('暂停漫游导览', 'Pause tour'),
+  resume: t('继续漫游导览', 'Resume tour'),
+  replay: t('重新播放漫游导览', 'Replay tour'),
+  complete: t('漫游导览已结束', 'Guided tour complete'),
 };
 ---
 
@@ -103,9 +106,9 @@ const tour = {
   app="site"
   {lang}
   path=""
-  title={t('Tunnelde · 不止于 SSH 与 SFTP', 'Tunnelde · Beyond SSH and SFTP')}
+  title={t('Tunnelde · 超越 SSH 与 SFTP', 'Tunnelde · Beyond SSH and SFTP')}
   description={t(
-    '开源的跨平台远程工作台。用 SSH 连接主机，通过 SFTP 管理文件，在标签页打开远程桌面。',
+    '开源的跨平台远程工作台。通过 SSH 连接主机，使用 SFTP 管理文件，并在标签页中打开远程桌面。',
     'An open-source desktop workbench for SSH, SFTP and remote desktops on Windows, macOS and Linux.',
   )}
 >
@@ -131,7 +134,7 @@ const tour = {
       <path stroke-width="5" stroke-opacity=".17" />
       <path stroke-width="1.6" stroke-opacity=".72" />
     </svg>
-    <nav class="scene-nav" aria-label={t('探索', 'Explore')}>
+    <nav class="scene-nav" aria-label={t('页面导航', 'Page navigation')}>
       {scenes.map(([id, title]) => (
         <a href={'#' + id} aria-label={title}>
           <span>{title}</span>
@@ -149,7 +152,7 @@ const tour = {
           <h1 id="main-title">
             Tunnelde<span aria-hidden="true"></span>
           </h1>
-          <p class="tagline">{t('远程工作，一个窗口', 'Remote work in one window')}</p>
+          <p class="tagline">{t('在一个窗口完成远程工作', 'Remote work in one window')}</p>
           <p class="promise">{descriptionText}</p>
           <div class="cta-row">
             <a class="cta primary" href={local(lang, 'download')}>
@@ -158,7 +161,7 @@ const tour = {
             </a>
             <a href="/media/encore-wide.mp4" data-film="" class="cta secondary" aria-haspopup="dialog">
               <Play size={15} fill="currentColor" />
-              {t('观看演示', 'Watch demo')}
+              {t('观看产品演示', 'Watch product demo')}
               <span>1:30</span>
             </a>
             <button type="button" class="tour-start" data-tour-start data-start={tour.start} hidden>
@@ -171,7 +174,7 @@ const tour = {
             </button>
           </div>
         </div>
-        <div class="clip-strip" role="group" aria-label={t('视频章节', 'Film chapters')}>
+        <div class="clip-strip" role="group" aria-label={t('产品演示章节', 'Film chapters')}>
           {clips.map(([model, label, time]) => {
             const [, zh, en] = chapters.find(([start]) => start === time)!;
             return (
@@ -179,7 +182,7 @@ const tour = {
                 href={'/media/encore-wide.mp4#t=' + time}
                 data-film={time}
                 aria-haspopup="dialog"
-                aria-label={label + ' · ' + t('观看演示', 'Watch demo') + ' · ' + t(zh, en)}
+                aria-label={label + ' · ' + t('观看产品演示', 'Watch product demo') + ' · ' + t(zh, en)}
               >
                 <div class="satellite">
                   <Device {model} eager />
@@ -199,28 +202,28 @@ const tour = {
             <GitBranch size={14} />
             {stable.tag}
           </span>
-          {t('查看新版变化', 'What’s new')}
+          {t('查看版本更新', 'View release updates')}
           <ChevronRight size={15} />
         </a>
         <a href="#workbench" class="scroll-cue">
           <i>
             <ArrowDown size={17} />
           </i>
-          {t('探索工作台', 'Explore the workbench')}
+          {t('查看工作台能力', 'Explore workbench capabilities')}
         </a>
         <div class="landing-meta">
           <p class="platforms">
             Windows <i>·</i> macOS <i>·</i> Linux <em></em>
-            {t('免费开源', 'Free & open source')}
+            {t('免费且开源', 'Free & open source')}
           </p>
           <button
             type="button"
             class="ambient-control"
             data-ambient-control
-            data-pause={t('暂停首屏动效', 'Pause hero motion')}
-            data-resume={t('继续首屏动效', 'Resume hero motion')}
-            aria-label={t('暂停首屏动效', 'Pause hero motion')}
-            title={t('暂停首屏动效', 'Pause hero motion')}
+            data-pause={t('暂停首屏动画', 'Pause hero motion')}
+            data-resume={t('继续首屏动画', 'Resume hero motion')}
+            aria-label={t('暂停首屏动画', 'Pause hero motion')}
+            title={t('暂停首屏动画', 'Pause hero motion')}
             hidden
           >
             <Pause size={16} />
@@ -234,9 +237,9 @@ const tour = {
     <Workbench {lang} />
     <section class="home-plugins shell" id="extensions">
       <div class="section-row">
-        <h2>{t('为工作台装上顺手的工具', 'Make it your own')}</h2>
+        <h2>{t('扩展工作台能力', 'Extend workbench capabilities')}</h2>
         <a class="more" href={href('hub', lang)}>
-          {t('浏览插件市场', 'Explore the Plugin Hub')}
+          {t('查看插件市场', 'Explore the Plugin Hub')}
           <ArrowRight size={17} />
         </a>
       </div>
@@ -310,11 +313,11 @@ const tour = {
         <Device model="dock" />
       </div>
       <div class="closing-copy">
-        <h2>{t('连接第一台主机', 'Connect your first host')}</h2>
+        <h2>{t('建立首个 SSH 连接', 'Establish your first SSH connection')}</h2>
         <p>
           {t(
-            '从创建 SSH 主机到核对主机密钥，跟着指南完成首次连接。',
-            'Follow the guide to add an SSH host and verify its host key.',
+            '创建 SSH 主机并完成主机密钥校验，开始首次连接。',
+            'Create an SSH host, verify its host key and start your first connection.',
           )}
         </p>
         <div class="cta-row">
@@ -323,7 +326,7 @@ const tour = {
             {t('下载 Tunnelde', 'Download Tunnelde')}
           </a>
           <a class="cta secondary" href={href('docs', lang)}>
-            {t('开始使用', 'Get started')}
+            {t('查看入门指南', 'View the getting-started guide')}
             <ArrowRight size={18} />
           </a>
         </div>

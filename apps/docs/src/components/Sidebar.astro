@@ -31,8 +31,10 @@ const chapters = [
     <details class="doc-version">
       <summary title={t('切换文档版本', 'Switch documentation version')}>
         <Layers size={16} />
-        <span>{channels[page.channel]}</span>
-        <code>{page.tag}</code>
+        <span class="version-info">
+          <span>{channels[page.channel]}</span>
+          <code>{page.tag}</code>
+        </span>
         <ChevronDown size={15} />
       </summary>
       <div>
@@ -41,7 +43,10 @@ const chapters = [
             href={switchUrl(page, channel, pages)}
             aria-current={channel === page.channel ? 'true' : undefined}
           >
-            {channels[channel]} <code>{tag}</code>
+            <span class="version-info">
+              <span>{channels[channel]}</span>
+              <code>{tag}</code>
+            </span>
             {page.channel === channel && <Check size={15} />}
           </a>
         ))}
@@ -101,6 +106,9 @@ const chapters = [
   function dismiss(event: Event) {
     const node = event.target;
     if (!(node instanceof Node)) return;
+    // WebKit can focus the enclosing main[tabindex] between pointerdown and link activation.
+    // Outside pointer presses are already handled independently of focus.
+    if (event.type === 'focusin' && node.contains(version)) return;
     if (!version.contains(node)) version.open = false;
     if (!button.contains(node) && !tree.contains(node)) menu(false);
   }

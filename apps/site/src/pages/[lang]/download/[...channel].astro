@@ -9,6 +9,7 @@ import {
   GitBranch,
   PackageOpen,
   Tag,
+  Terminal,
 } from '@lucide/astro';
 import Installers from '../../../components/Installers.astro';
 import { stable, beta, choose, dateLabel, source } from '../../../lib/site';
@@ -83,7 +84,24 @@ const description = t(
     )}
 
     {release ? (
-      <Installers {lang} {release} recommend />
+      <>
+        <Installers {lang} {release} recommend />
+        <aside class="cli-status" data-cli-only>
+          <span class="cli-icon">
+            <Terminal size={20} />
+          </span>
+          <div>
+            <h2>{t('独立命令行工具', 'Standalone CLI')}</h2>
+            <p>
+              {t('此版本未提供独立 CLI 安装包。', 'This release has no standalone CLI package.')}
+            </p>
+          </div>
+          <a class="more cli-link" href={release.url}>
+            {t('查看发布文件', 'View release files')}
+            <ArrowUpRight size={16} />
+          </a>
+        </aside>
+      </>
     ) : (
       <div class="empty-release">
         <PackageOpen size={32} />

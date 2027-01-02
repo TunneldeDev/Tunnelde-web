@@ -10,15 +10,21 @@ interface Props {
 const { release, lang, recommend = false } = Astro.props;
 const t = choose(lang);
 const platforms = [
-  ['windows', 'Windows', AppWindow, 'Windows 10 / 11 · x64', [['windows', 'Windows x64', '.exe']]],
+  [
+    'windows',
+    'Windows',
+    AppWindow,
+    'Windows 10 / 11 · x64',
+    [['windows', 'Windows x64', '.exe', 'x64']],
+  ],
   [
     'mac',
     'macOS',
     Laptop,
     'macOS 12+',
     [
-      ['armMac', 'Apple Silicon', '.dmg'],
-      ['intelMac', 'Intel', '.dmg'],
+      ['armMac', 'Apple Silicon', '.dmg', 'arm64'],
+      ['intelMac', 'Intel', '.dmg', 'x64'],
     ],
   ],
   [
@@ -27,8 +33,8 @@ const platforms = [
     Terminal,
     'x64 · WebKitGTK 4.1',
     [
-      ['linux', 'AppImage', '.AppImage'],
-      ['deb', 'Debian / Ubuntu', '.deb'],
+      ['linux', 'AppImage', '.AppImage', 'x64'],
+      ['deb', 'Debian / Ubuntu', '.deb', 'x64'],
     ],
   ],
 ] as const;
@@ -37,106 +43,134 @@ const platforms = [
 <div class="installers" data-suggest={recommend ? 'yes' : 'no'}>
   {platforms.map(([id, os, Icon, system, targets]) => (
     <section data-os={id}>
-      <header>
-        <span class="platform-icon">
-          <Icon size={24} stroke-width={1.7} />
-        </span>
-        <div>
-          <h2>{os}</h2>
-          <p>{system}</p>
+      <details class="platform-details" data-platform-details open>
+        <summary data-platform-summary>
+          <span class="platform-icon">
+            <Icon size={24} stroke-width={1.7} />
+          </span>
+          <span class="platform-summary-copy">
+            <strong>{os}</strong>
+            <span>{system}</span>
+          </span>
+          <span class="recommend" hidden>
+            {t('当前系统', 'Your OS')}
+          </span>
+          <ChevronDown class="platform-chevron" size={17} />
+        </summary>
+        <div class="assets">
+          {targets.map(([key, label, ext, arch]) => {
+            const file = release.assets[key];
+            return (
+              file && (
+                <div class="package" data-arch={arch}>
+                  <a
+                    href={file.url}
+                    data-install={key}
+                    title={file.name}
+                    aria-label={
+                      t('下载', 'Download') +
+                      ' ' +
+                      (label.startsWith(os) ? label : os + ' · ' + label) +
+                      ' · ' +
+                      ext +
+                      ' · ' +
+                      (file.size / 1048576).toFixed(1) +
+                      ' MiB'
+                    }
+                  >
+                    <span>
+                      {label}
+                      <small>
+                        {ext} · {(file.size / 1048576).toFixed(1)} MiB
+                      </small>
+                    </span>
+                    <Download size={18} />
+                  </a>
+                  <details>
+                    <summary>
+                      <ShieldCheck size={14} />
+                      {t('文件与校验值', 'File and checksum')}
+                      <ChevronDown size={14} />
+                    </summary>
+                    <div class="digest-body">
+                      <code>{file.name}</code>
+                      {file.digest ? (
+                        <>
+                          <button
+                            type="button"
+                            class="copy-digest"
+                            hidden
+                            data-copied={t('已复制', 'Copied')}
+                            data-manual={t('请手动复制', 'Copy selected text')}
+                          >
+                            <Copy size={14} />
+                            <span aria-live="polite">{t('复制 SHA-256', 'Copy SHA-256')}</span>
+                          </button>
+                          <code>{file.digest}</code>
+                        </>
+                      ) : (
+                        <a class="more" href={release.url}>
+                          GitHub Releases ↗
+                        </a>
+                      )}
+                    </div>
+                  </details>
+                </div>
+              )
+            );
+          })}
         </div>
-        <span class="recommend" hidden>
-          {t('当前系统', 'Your OS')}
-        </span>
-      </header>
-      <div class="assets">
-        {targets.map(([key, label, ext]) => {
-          const file = release.assets[key];
-          return (
-            file && (
-              <div class="package">
-                <a
-                  href={file.url}
-                  data-install={key}
-                  title={file.name}
-                  aria-label={
-                    t('下载', 'Download') +
-                    ' ' +
-                    (label.startsWith(os) ? label : os + ' · ' + label) +
-                    ' · ' +
-                    ext +
-                    ' · ' +
-                    (file.size / 1048576).toFixed(1) +
-                    ' MiB'
-                  }
-                >
-                  <span>
-                    {label}
-                    <small>
-                      {ext} · {(file.size / 1048576).toFixed(1)} MiB
-                    </small>
-                  </span>
-                  <Download size={18} />
-                </a>
-                <details>
-                  <summary>
-                    <ShieldCheck size={14} />
-                    {t('文件与校验值', 'File and checksum')}
-                    <ChevronDown size={14} />
-                  </summary>
-                  <div class="digest-body">
-                    <code>{file.name}</code>
-                    {file.digest ? (
-                      <>
-                        <button
-                          type="button"
-                          class="copy-digest"
-                          hidden
-                          data-copied={t('已复制', 'Copied')}
-                          data-manual={t('请手动复制', 'Copy selected text')}
-                        >
-                          <Copy size={14} />
-                          <span aria-live="polite">{t('复制 SHA-256', 'Copy SHA-256')}</span>
-                        </button>
-                        <code>{file.digest}</code>
-                      </>
-                    ) : (
-                      <a class="more" href={release.url}>
-                        GitHub Releases ↗
-                      </a>
-                    )}
-                  </div>
-                </details>
-              </div>
-            )
-          );
-        })}
-      </div>
+        {recommend && new Set(targets.map((target) => target[3])).size > 1 && (
+          <details class="other-architectures" hidden>
+            <summary>
+              {t('其他架构', 'Other architectures')}
+              <ChevronDown size={15} />
+            </summary>
+          </details>
+        )}
+      </details>
     </section>
   ))}
 </div>
 <script>
-  const system = navigator.userAgent;
-  const os =
-    /Android|iPad|iPhone|Mobile/i.test(system) ||
-    (/Macintosh/i.test(system) && navigator.maxTouchPoints > 1)
-      ? null
-      : /Windows/i.test(system)
-        ? 'windows'
-        : /Macintosh/i.test(system)
-          ? 'mac'
-          : /Linux/i.test(system)
-            ? 'linux'
-            : null;
-  if (os) {
-    const group = document.querySelector<HTMLElement>('.installers[data-suggest="yes"]');
-    const selected = group?.querySelector<HTMLElement>('[data-os="' + os + '"]');
-    if (selected && group) {
-      selected.classList.add('suggested');
-      selected.querySelector<HTMLElement>('.recommend')!.hidden = false;
-      group.prepend(selected);
+  import { installerTarget } from '../lib/installer-target';
+
+  async function recommendInstaller(group: HTMLElement) {
+    // A late hints response must not collapse a panel the visitor already opened.
+    let interacted = false;
+    const preserve = () => {
+      interacted = true;
+    };
+    const events = ['pointerdown', 'focusin', 'click'];
+    for (const event of events) group.addEventListener(event, preserve);
+    const target = await installerTarget(navigator);
+    for (const event of events) group.removeEventListener(event, preserve);
+    if (interacted || !target) return;
+
+    const section = group.querySelector<HTMLElement>('[data-os="' + target.os + '"]');
+    if (!section) return;
+    const packages = [...section.querySelectorAll<HTMLElement>('.package')];
+    const matches = packages.filter((item) => item.dataset.arch === target.arch);
+    if (!matches.length) return;
+
+    group.dataset.detection = 'known';
+    group.dataset.platform = target.os;
+    group.dataset.architecture = target.arch;
+    group.prepend(section);
+    section.classList.add('suggested');
+    section.querySelector<HTMLElement>('.recommend')!.hidden = false;
+    for (const details of group.querySelectorAll<HTMLDetailsElement>('[data-platform-details]')) {
+      details.open = section.contains(details);
+    }
+    for (const item of matches) item.classList.add('recommended-package');
+    const others = section.querySelector<HTMLDetailsElement>('.other-architectures');
+    if (others && matches.length < packages.length) {
+      others.append(...packages.filter((item) => !matches.includes(item)));
+      others.hidden = false;
     }
   }
+  const group = document.querySelector<HTMLElement>('.installers[data-suggest="yes"]');
+  if (group) void recommendInstaller(group);
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.copy-digest')) {
     btn.hidden = false;
     const label = btn.querySelector('span')!;
@@ -165,7 +199,7 @@ const platforms = [
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
-    align-items: stretch;
+    align-items: start;
   }
   .installers section {
     background: var(--surface);
@@ -175,12 +209,46 @@ const platforms = [
     position: relative;
     min-width: 0;
   }
-  .installers header {
+  .platform-details > summary {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px 14px;
     min-height: 60px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .platform-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .platform-details > summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 5px;
+    border-radius: 8px;
+  }
+  .platform-summary-copy {
+    min-width: 0;
+    flex: 1 1 120px;
+  }
+  .platform-summary-copy strong,
+  .platform-summary-copy span {
+    display: block;
+  }
+  .platform-summary-copy strong {
+    font-size: 22px;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+  .platform-summary-copy span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+  .platform-chevron {
+    flex: 0 0 auto;
+    color: var(--muted);
+    margin-inline-start: auto;
   }
   .platform-icon {
     width: 46px;
@@ -192,19 +260,27 @@ const platforms = [
     color: var(--text);
     background: linear-gradient(145deg, var(--raised), var(--surface));
   }
-  h2 {
-    font-size: 22px;
-    letter-spacing: -0.035em;
-  }
-  header p {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.5;
-    margin-top: 4px;
+  @media (min-width: 1001px) {
+    .installers[data-detection='known'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .suggested {
+      grid-column: 1 / -1;
+    }
+    .suggested .assets {
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
   }
   .installers section.suggested {
     border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
     background: linear-gradient(150deg, var(--accent-soft), transparent 68%), var(--surface);
+  }
+  .installers section.suggested .platform-chevron {
+    color: var(--accent);
+  }
+  .platform-details[open] .platform-chevron {
+    transform: rotate(0.5turn);
   }
   .suggested .platform-icon {
     background: var(--accent-soft);
@@ -261,16 +337,16 @@ const platforms = [
     color: var(--muted);
     margin-top: 4px;
   }
-  .suggested .package > a {
+  .recommended-package > a {
     color: white;
     background: #105dc9;
     border-color: #2f81f7;
     box-shadow: inset 0 1px #ffffff2b;
   }
-  .suggested .package > a:hover {
+  .recommended-package > a:hover {
     background: #0b53b6;
   }
-  .suggested .package :is(small, a svg) {
+  .recommended-package > a :is(small, svg) {
     color: #eef7ff;
   }
   .digest-body {
@@ -280,6 +356,7 @@ const platforms = [
     padding: 8px;
     margin: 2px 0 10px;
   }
+  .other-architectures > summary,
   .package summary,
   .copy-digest {
     display: flex;
@@ -293,15 +370,17 @@ const platforms = [
     list-style: none;
     padding: 6px 2px;
   }
+  .other-architectures > summary::-webkit-details-marker,
   .package summary::-webkit-details-marker {
     display: none;
   }
+  .other-architectures > summary:hover,
   .package summary:hover,
   .copy-digest,
   .package details[open] summary {
     color: var(--accent);
   }
-  details[open] summary svg:last-child {
+  details[open] > summary > svg:last-child {
     transform: rotate(0.5turn);
   }
   .package details code {
@@ -329,8 +408,11 @@ const platforms = [
     .package > a:active {
       transform: scale(0.982);
     }
-    details[open] .digest-body {
+    details[open] > .digest-body {
       animation: show-digest 0.26s ease-out;
+    }
+    .platform-details > summary .platform-chevron {
+      transition: transform 0.22s ease;
     }
     @keyframes show-digest {
       from {
@@ -355,7 +437,7 @@ const platforms = [
     .package:only-child {
       grid-column: 1/-1;
     }
-    .installers header {
+    .platform-details > summary {
       min-height: 52px;
     }
   }
@@ -367,7 +449,7 @@ const platforms = [
       grid-template-columns: 1fr;
       gap: 4px;
     }
-    h2 {
+    .platform-summary-copy strong {
       font-size: 20px;
     }
     .platform-icon {
@@ -375,11 +457,12 @@ const platforms = [
       height: 40px;
       border-radius: 10px;
     }
-    .installers header {
+    .platform-details > summary {
       gap: 8px 10px;
     }
   }
   @media (pointer: coarse) {
+    .other-architectures > summary,
     .package summary,
     .copy-digest {
       min-height: 44px;

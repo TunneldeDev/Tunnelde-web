@@ -161,6 +161,41 @@
   white-space: normal;
   padding-block: 8px;
 }
+.cli-status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 16px;
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 72%, var(--bg));
+}
+.cli-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  color: var(--channel);
+  background: color-mix(in srgb, var(--channel) 12%, var(--bg));
+}
+.cli-status h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.cli-status p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+.cli-link {
+  white-space: nowrap;
+  min-height: 40px;
+}
 .install-notes {
   border-top: 1px solid var(--line);
   margin-top: clamp(32px, 4vw, 50px);
@@ -297,6 +332,13 @@
     font-size: 13px;
     gap: 8px;
     padding: 12px;
+  }
+  .cli-status {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .cli-link {
+    grid-column: 1/-1;
+    justify-self: start;
   }
   .install-notes .cta-row {
     gap: 0 17px;

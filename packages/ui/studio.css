@@ -155,10 +155,11 @@
   .studio-swatches input:active + span {
     transform: scale(0.91);
   }
-  .studio-stage, .studio-window {
+  .studio-stage,
+  .studio-window {
     transition:
-      background-color 0.26s,
-      color 0.26s;
+      background-color 0.42s ease,
+      color 0.42s ease;
   }
 }
 @media (pointer: coarse) {
@@ -223,5 +224,7 @@
   .studio-stage {
     padding: 15px 10px;
   }
-  .studio-window { aspect-ratio: 1.32; }
+  .studio-window {
+    aspect-ratio: 1.32;
+  }
 }

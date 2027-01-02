@@ -3,6 +3,11 @@ import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import releases from '../packages/content/releases.json' with { type: 'json' };
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
+import {
+  checkInstallerDetection,
+  checkDownloadFallbacks,
+  checkReleases,
+} from './browser-downloads.mjs';
 import { checkDeployment } from './browser-live.mjs';
 import { checkLanguages } from './browser-languages.mjs';
 import { checkJourney } from './browser-journey.mjs';
@@ -145,6 +150,8 @@ async function checkInstallers(page, release) {
       .waitFor();
     return;
   }
+  assert.equal(await page.locator('[data-cli-only]').count(), 1);
+  assert.equal(await page.locator('[data-cli-only] .cli-link').getAttribute('href'), release.url);
   assert.equal(await page.locator('.release-link strong').textContent(), release.tag);
   for (const [id, file] of Object.entries(release.assets)) {
     const link = page.locator('[data-install="' + id + '"]');
@@ -191,7 +198,9 @@ async function checkNavigation(page) {
   await checkInstallers(page, releases.stable);
   const file = releases.stable.assets.windows;
   const section = page.locator('[data-os=windows]');
-  await section.locator('summary').click();
+  if (!(await section.locator('[data-platform-details]').evaluate((el) => el.open)))
+    await section.locator('[data-platform-summary]').click();
+  await section.locator('.package summary').first().click();
   if (file.digest && !live) {
     await section.locator('.copy-digest').click();
     await section.getByText('Copied', { exact: true }).waitFor();
@@ -204,6 +213,7 @@ async function checkNavigation(page) {
   await page.locator('.channels nav a').last().click();
   await page.waitForURL(roots.site + '/en-us/download/beta/');
   await checkInstallers(page, releases.beta);
+  await checkInstallerDetection(page.context());
   const menu = page.locator('#td-menu');
   await menu.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.matches('#td-links a')), true);
@@ -232,33 +242,6 @@ async function checkNavigation(page) {
     await page.getByRole('link', { name: 'Back home' }).click();
     await page.waitForURL(root + '/en-us/');
   }
-}
-
-async function checkReleases(page) {
-  await page.goto(roots.site + '/zh-cn/releases/');
-  for (const [channel, release] of [
-    ['stable', releases.stable],
-    ['beta', releases.beta],
-  ]) {
-    const link = page.locator('.tracks a[data-track="' + channel + '"]');
-    if (release) {
-      assert.equal(await link.locator('strong').textContent(), release.tag);
-      assert.equal(await link.getAttribute('href'), '/zh-cn/download/' + (release.beta ? 'beta/' : ''));
-    } else assert.equal(await link.count(), 0);
-    await page.locator('[data-channel="' + channel + '"]').click();
-    assert.equal(new URL(page.url()).searchParams.get('channel'), channel);
-    const visible = page.locator('#release-list [data-version]:visible h2');
-    const expected = releases.history
-      .filter((item) => item.beta === (channel === 'beta'))
-      .map((item) => item.tag);
-    assert.deepEqual(await visible.allTextContents(), expected);
-    if (channel === 'beta') {
-      await page.reload();
-      assert.deepEqual(await visible.allTextContents(), expected);
-    }
-  }
-  await page.locator('[data-channel="all"]').click();
-  assert.equal(await page.locator('#release-list a:visible').count(), releases.history.length);
 }
 
 async function checkThemeSwitch(page) {
@@ -365,6 +348,10 @@ try {
       ['Touch swipes, replay, linked charts and native scroll', () => checkTouch(browser, live)],
       ...(!live
         ? [
+            [
+              'Installer choices without scripts and with delayed hints',
+              () => checkDownloadFallbacks(browser),
+            ],
             [
               'Discrete wheel scrolling, workbench snap and three dock bounces',
               () => checkWheelScroll(browser),

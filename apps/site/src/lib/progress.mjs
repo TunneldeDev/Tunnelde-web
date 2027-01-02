@@ -34,10 +34,11 @@ export function approach(from, to, dt, tau) {
  * @param {number} velocity
  * @param {number} elapsed
  * @param {number} height
+ * @param {number} [speedLimit]
  */
-export function wheelStep(position, goal, velocity, elapsed, height) {
+export function wheelStep(position, goal, velocity, elapsed, height, speedLimit = Infinity) {
   const time = Math.max(0, Math.min(36, elapsed));
-  const limit = Math.min(1.32, Math.max(0.62, height * 0.0014));
+  const limit = Math.min(speedLimit, 1.32, Math.max(0.62, height * 0.0014));
   const tau = 46;
   // A clamp once per display frame gives queued ticks a different speed
   // at 60 and 144 Hz. Bound the integration step even on a busy frame.

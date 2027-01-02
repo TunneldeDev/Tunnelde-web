@@ -75,6 +75,7 @@ test('active channels require SHA-256 while historical records may lack it', () 
     [true, false, false],
   );
   const { windows, ...rest } = result.stable.assets;
+  assert.equal(hasCompleteInstallers({ ...rest, windows, cli: {} }), false);
   assert.equal(hasCompleteInstallers({ ...rest, other: windows }), false);
   assert.equal(hasCompleteInstallers({ ...rest, windows: { digest: 'bad' } }), false);
 });
