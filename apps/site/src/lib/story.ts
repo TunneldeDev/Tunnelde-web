@@ -242,6 +242,14 @@ const interrupt = () => {
   selectedGoal = null;
   navigating = false;
 };
+// Tabs and charts are interactive before the native chapter scroll has
+// finished. A tap or a horizontal drag belongs to the chapter already on
+// screen. Only hand it back to scroll position once a vertical pan starts.
+let chapterTouch: Touch | undefined;
+function stopChapterScroll() {
+  if (navigating) window.scrollTo({ top: scrollY, behavior: 'instant' });
+  interrupt();
+}
 for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#workbench"]')) {
   link.addEventListener('click', (event) => {
     if (
@@ -267,9 +275,8 @@ window.addEventListener(
 window.addEventListener(
   'pointerdown',
   (event) => {
-    const wasNavigating = navigating;
     touchScroll = event.pointerType === 'touch';
-    if (touchScroll && wasNavigating) window.scrollTo({ top: scrollY, behavior: 'instant' });
+    if (touchScroll) return;
     interrupt();
   },
   { passive: true },
@@ -285,17 +292,35 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener(
   'touchstart',
-  () => {
-    const wasNavigating = navigating;
+  (event) => {
     touchScroll = true;
     touching = true;
-    if (wasNavigating) window.scrollTo({ top: scrollY, behavior: 'instant' });
-    interrupt();
+    chapterTouch =
+      selectedGoal !== null && event.touches.length === 1 && stage.contains(event.target as Node)
+        ? event.touches[0]
+        : undefined;
+    if (!chapterTouch) stopChapterScroll();
   },
   { passive: true },
 );
-window.addEventListener('touchend', () => (touching = false), { passive: true });
-window.addEventListener('touchcancel', () => (touching = false), { passive: true });
+window.addEventListener(
+  'touchmove',
+  (event) => {
+    if (!chapterTouch) return;
+    const touch = event.touches[0];
+    const dy = Math.abs(touch.clientY - chapterTouch.clientY);
+    if (dy <= 9 || dy <= Math.abs(touch.clientX - chapterTouch.clientX)) return;
+    chapterTouch = undefined;
+    stopChapterScroll();
+  },
+  { passive: true },
+);
+function endTouch(event: TouchEvent) {
+  touching = event.touches.length > 0;
+  chapterTouch = undefined;
+}
+window.addEventListener('touchend', endTouch, { passive: true });
+window.addEventListener('touchcancel', endTouch, { passive: true });
 window.addEventListener(
   'scroll',
   () => {
