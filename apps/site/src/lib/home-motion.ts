@@ -3,7 +3,7 @@ import { createOrbits } from './orbits';
 import { createTrail } from './trail';
 import { get, isRemote, measureFlight, pinRoute, sceneEffects, trace, type Pose } from './journey';
 import { initGuidedScroll } from './guided-scroll';
-import { resizeHomeViewport, touchPanning } from './home-viewport';
+import { holdingInitialLayout, resizeHomeViewport, touchPanning } from './home-viewport';
 import { cancelWheelScroll, initWheelScroll } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
@@ -395,6 +395,9 @@ window.addEventListener('home-scroll-settled', () => {
   if (scrollY <= 0) syncViewport();
 });
 window.addEventListener('pageshow', () => {
+  // The initial load can finish after a swipe. A toolbar resize held during
+  // that gesture must not be applied here while the reader is below the fold.
+  if (holdingInitialLayout()) return;
   stopSceneNavigation();
   reverse = isRemote();
   resizeHomeViewport();
