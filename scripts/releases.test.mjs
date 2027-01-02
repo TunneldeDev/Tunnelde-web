@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filenames, collect, release, hasCompleteInstallers } from './releases.mjs';
 import { origins, isPublicOrigin } from '../packages/ui/origins.mjs';
+import { betaDownload } from '../apps/site/src/lib/installers.mjs';
 
 function fake(tag = 'v1.2.3') {
   const base = 'https://github.com/TunneldeDev/Tunnelde/releases';
@@ -54,6 +55,22 @@ test('invalid asset sources, incomplete packages and mismatched tags stop a refr
   prerelease.assets.pop();
   assert.throws(() => collect(fake(), [prerelease]), /incomplete/);
 });
+test('Beta downloads keep the newest complete archive without reactivating a retired channel', () => {
+  const missingDigest = fake('v1.2.3-beta.12');
+  delete missingDigest.assets[0].digest;
+  const missingPackage = fake('v1.2.3-beta.11');
+  missingPackage.assets.pop();
+  const old = [missingDigest, missingPackage, { ...fake('v1.2.3-beta.13'), draft: true }];
+  assert.equal(betaDownload(collect(fake(), old)), null);
+  old.push(fake('v1.2.3-beta.2'), fake('v1.2.3-beta.10'), fake('v1.2.2-beta.1'));
+  const archived = collect(fake(), old);
+  assert.equal(betaDownload(archived).tag, 'v1.2.3-beta.10');
+  assert.equal(archived.beta, null);
+  const active = collect(fake(), [...old, fake('v1.3.0-beta.1')]);
+  assert.equal(betaDownload(active), active.beta);
+  assert.equal(active.beta.tag, 'v1.3.0-beta.1');
+});
+
 test('active channels require SHA-256 while historical records may lack it', () => {
   const stable = fake();
   delete stable.assets[0].digest;
