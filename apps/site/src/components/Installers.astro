@@ -151,11 +151,11 @@ const platforms = [
     if (!section) return;
     const packages = [...section.querySelectorAll<HTMLElement>('.package')];
     const matches = packages.filter((item) => item.dataset.arch === target.arch);
-    if (!matches.length) return;
+    if (!packages.length || (target.arch && !matches.length)) return;
 
     group.dataset.detection = 'known';
     group.dataset.platform = target.os;
-    group.dataset.architecture = target.arch;
+    if (target.arch) group.dataset.architecture = target.arch;
     group.prepend(section);
     section.classList.add('suggested');
     section.querySelector<HTMLElement>('.recommend')!.hidden = false;
@@ -164,7 +164,7 @@ const platforms = [
     }
     for (const item of matches) item.classList.add('recommended-package');
     const others = section.querySelector<HTMLDetailsElement>('.other-architectures');
-    if (others && matches.length < packages.length) {
+    if (others && matches.length && matches.length < packages.length) {
       others.append(...packages.filter((item) => !matches.includes(item)));
       others.hidden = false;
     }
