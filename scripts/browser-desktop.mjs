@@ -84,7 +84,7 @@ export async function transferred(page, done = true) {
 export async function inspectPlots(page, move) {
   const frame = desktop(page);
   const plots = frame.locator('.monitor-grid .monitor-chart__plot');
-  await frame.locator('.monitor-grid [role=tooltip] time').nth(3).waitFor();
+  await plots.last().waitFor();
   const values = () =>
     plots.evaluateAll((list) => list.map((plot) => plot.getAttribute('aria-valuenow')));
   const before = await values();
@@ -104,6 +104,7 @@ export async function inspectPlots(page, move) {
     height: height * rect.height,
   }));
   await move(boxes);
+  await frame.locator('.monitor-grid [role=tooltip] time').nth(3).waitFor();
   await plots.first().evaluate(
     (plot, old) =>
       new Promise((resolve, reject) => {
