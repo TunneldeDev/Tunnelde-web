@@ -113,6 +113,10 @@ export function mountDesktop(target: HTMLElement) {
       if (data?.type === 'ready') {
         ready = true;
         target.dataset.ready = '';
+        // The parent may have received an interaction before the isolated
+        // frame installed its MessagePort handler. Replay the latest state
+        // after the frame reports its rendered target.
+        port?.postMessage(state);
       }
       if (data?.type === 'plots' && Array.isArray(data.boxes)) client.plots = data.boxes;
     };
