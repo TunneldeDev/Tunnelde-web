@@ -51,6 +51,50 @@ async function fling(device, direction) {
   await send('touchEnd');
 }
 
+export async function checkFlingBeforeFonts(page, device, site) {
+  const fonts = '**/_astro/*.woff2';
+  const ready = Promise.withResolvers();
+  await page.route(fonts, async (route) => {
+    await ready.promise;
+    await route.fallback();
+  });
+  try {
+    await page.goto(site + '/zh-cn/', { waitUntil: 'domcontentloaded' });
+    await page.locator('.port-route.pinned').waitFor();
+    await page.locator('.story.flowing').waitFor();
+    const position = await page.evaluate(() => {
+      const target = document.querySelector('#extensions').getBoundingClientRect().top + scrollY;
+      scrollTo({ top: target, behavior: 'instant' });
+      return target;
+    });
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
+    await fling(device, 1);
+    // Force a fit change independent of the runner's fallback font metrics.
+    // Unpinning either section would replace the chapter currently in view.
+    await page.evaluate(() => {
+      for (const selector of ['.route-scene', '.story-shell'])
+        document.querySelector(selector).style.minHeight = '100svh';
+    });
+    ready.resolve();
+    await page.waitForLoadState('load');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(
+      () => !document.querySelector('.home-story').hasAttribute('data-scroll-active'),
+    );
+    const after = await page.evaluate(() => ({
+      y: scrollY,
+      target: document.querySelector('#extensions').getBoundingClientRect().top + scrollY,
+    }));
+    assert.ok(after.y > position && Math.abs(after.target - position) < 2, JSON.stringify(after));
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.locator('.port-route:not(.pinned)').waitFor();
+    await page.locator('.story:not(.flowing)').waitFor();
+  } finally {
+    ready.resolve();
+    await page.unroute(fonts);
+  }
+}
+
 export async function checkFling(page, device, site) {
   await page.goto(site + '/zh-cn/');
   await page.locator('.story.flowing').waitFor();

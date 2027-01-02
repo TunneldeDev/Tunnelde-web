@@ -2,7 +2,7 @@ import { checkVersionMenu } from './browser-library.mjs';
 import { rendered, transferred, inspectPlots } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
-import { checkFling } from './browser-fling.mjs';
+import { checkFling, checkFlingBeforeFonts } from './browser-fling.mjs';
 
 async function checkCompactMenus(page) {
   await page.goto(roots.docs + '/de-de/guide/terminal/');
@@ -129,6 +129,7 @@ export async function checkTouch(browser, live) {
     await page.locator('#tab-ssh-terminal[aria-selected=true]').waitFor();
   }
   try {
+    if (!live) await checkFlingBeforeFonts(page, device, roots.site);
     await checkFling(page, device, roots.site);
     await page.goto(roots.site + '/zh-cn/');
     await page.locator('.story.flowing').waitFor();
