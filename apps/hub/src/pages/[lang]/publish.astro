@@ -27,7 +27,7 @@ const steps = [
     Icon: FileCode,
   },
   {
-    heading: t('Publish a versioned release', '发布带版本号的版本'),
+    heading: t('Publish a versioned release', '创建版本标签并发布'),
     description: t('Publish a GitHub Release under a matching vX.Y.Z tag, with a plugin ZIP, marketplace.json and SHA256SUMS. Installation must work without running scripts or fetching dependencies.',
       '使用匹配的 vX.Y.Z 标签发布 GitHub Release，附上插件 ZIP、marketplace.json 和 SHA256SUMS。安装过程中不得运行脚本或下载依赖。'),
     followUp: t('For an update, publish a new version. Each recorded release URL and checksum stay associated with their original bytes.',
@@ -72,7 +72,7 @@ const steps = [
         <BookOpen size={25} aria-hidden="true"/>
         <h2>{t('Before you submit', '提交前检查')}</h2>
         <p>{t('Include the license, required manifest, and README. Hub checks the published ZIP, checksum, package identity and archive safety.',
-          '请附上许可证、必需的插件清单和 README。Hub 会核验已发布的 ZIP、校验和、包身份及压缩包安全性。')}</p>
+          '请提供许可证、插件清单和 README。Hub 会核对已发布的 ZIP 文件、校验和与插件标识，并检查压缩包安全性。')}</p>
         <p>{t('First releases require a catalog PR. The Hub’s update workflow proposes subsequent releases for review.',
           '首次发布需要提交目录拉取请求。后续版本由 Hub 更新工作流提出，经审核后收录。')}</p>
         <a href={contributing} class="hub-text-link">{t('Hub contribution guide', 'Hub 贡献指南')}<ArrowUpRight size={16} aria-hidden="true"/></a>

@@ -11,8 +11,8 @@ const { lang } = Astro.props;
 const t = (english: string, chinese: string) => translate(lang, english, chinese);
 const labels = [t('Working directory', '当前目录'), t('Repository status', '仓库状态')];
 const hint = t(
-  'Try the sample commands here. Nothing runs on your computer.',
-  '可以试试下面的示例，不会在你的电脑上执行命令。',
+  'This preview shows sample commands and output. No commands run on this device.',
+  '示例仅展示命令和输出，不会在本机执行。',
 );
 ---
 

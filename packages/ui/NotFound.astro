@@ -49,7 +49,7 @@ const { app } = Astro.props;
     <p id="td-error">
       {langs.map((lang) => (
         <span data-locale={lang} lang={tag(lang)} hidden={lang !== 'en-us'}>
-          {translateLabel(lang, '找不到这个页面。', "We couldn't find this page.")}
+          {translateLabel(lang, '页面不存在或已移除。', "We couldn't find this page.")}
         </span>
       ))}
     </p>

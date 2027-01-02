@@ -1,10 +1,10 @@
 WEBVTT
 
 00:00:00.180 --> 00:00:02.820
-Still switching windows with Alt + Tab?
+Remote sessions often span multiple windows.
 
 00:00:02.910 --> 00:00:04.420
-Bring it all into view.
+Manage them in one workspace.
 
 00:00:04.620 --> 00:00:06.480
 Tunnelde goes beyond SSH and SFTP.
@@ -43,10 +43,10 @@ See four performance charts together.
 Hover to inspect a CPU spike.
 
 00:00:35.380 --> 00:00:37.680
-Need a jump host to&#10;reach a private network?
+Jump hosts provide access to private networks.
 
 00:00:37.770 --> 00:00:40.290
-Route your SSH connection&#10;through a jump host.
+Route SSH through the jump host.
 
 00:00:40.660 --> 00:00:43.190
 Forward a remote site to your local port.
@@ -73,7 +73,7 @@ Open the plugin marketplace&#10;in the sidebar.
 Find Quick Commands and open its details.
 
 00:01:01.120 --> 00:01:03.390
-Save frequent commands and&#10;run them with a click.
+Save commands for reuse in a terminal.
 
 00:01:03.510 --> 00:01:05.920
 See the archive size in the terminal.
@@ -94,7 +94,7 @@ Press Alt + Shift + F to&#10;format the file with Prettier.
 Keep the terminal, charts&#10;and files in split panes.
 
 00:01:20.350 --> 00:01:23.850
-Make the workspace yours&#10;with Studio Themes.
+Apply a theme with Studio Themes.
 
 00:01:24.350 --> 00:01:26.960
 Tunnelde brings remote work&#10;into one open-source app.

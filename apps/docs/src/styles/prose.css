@@ -281,6 +281,12 @@
     }
   }
 }
+.doc-prose.quick > p > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
 .doc-prose.quick ol {
   list-style: none;
   padding: 0;

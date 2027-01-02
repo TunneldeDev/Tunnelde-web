@@ -49,7 +49,7 @@ const desc = slug
         'Explore the plugin development guides, examples and host API catalogue.',
       )
     : t(
-        '使用 Tunnelde 连接第一台 SSH 主机，管理文件并了解更多连接方式。',
+        '配置 SSH 连接、验证主机身份并管理远程文件。',
         'Connect to your first SSH host in Tunnelde, manage files and explore other connection methods.',
       );
 const headings = slug
@@ -61,7 +61,7 @@ const headings = slug
       ]
     : [
         { id: 'connect', title: t('连接 SSH 主机', 'Connect to an SSH host'), depth: 2 },
-        { id: 'explore', title: t('接下来做什么', 'Where to go next'), depth: 2 },
+        { id: 'explore', title: t('相关操作指南', 'Related guides'), depth: 2 },
       ];
 const github = 'https://github.com/' + repo;
 const edit = github + '/edit/' + (sdk ? 'main' : 'dev') + '/' + source;

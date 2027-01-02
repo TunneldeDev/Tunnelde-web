@@ -20,8 +20,9 @@ import DemoScreen from './DemoScreen.astro';
 import '../styles/story.css';
 interface Props {
   lang: Lang;
+  title: string;
 }
-const { lang } = Astro.props;
+const { lang, title } = Astro.props;
 const t = choose(lang);
 // The static marketplace screenshot shows these five listings.
 const showMarketplace = ['file-icons', 'file-previews', 'prettier', 'sshfs', 'sshfs-lite'].every(
@@ -32,9 +33,9 @@ const examples = [
     'ssh-terminal',
     SquareTerminal,
     t('SSH 终端', 'Terminal'),
-    t('连接第一台主机', 'Open a terminal'),
+    t('SSH 连接与认证', 'SSH authentication'),
     t(
-      '从主机列表选择 Atlas，核对主机密钥后登录。在终端里查看准备部署的文件。',
+      '选择示例主机 Atlas，核对主机密钥指纹。登录后，在终端中查看远程目录。',
       'Choose Atlas, verify the host key and sign in. Check which files are already on the server.',
     ),
     'terminal',
@@ -43,9 +44,9 @@ const examples = [
     'files',
     Files,
     t('文件管理', 'Files'),
-    t('拖到远端，传输开始', 'Drop a file to upload'),
+    t('SFTP 文件传输', 'SFTP file transfers'),
     t(
-      '在左右两栏对照目录，把 atlas.zip 拖到远端。切回终端时，后台任务会继续传输。',
+      '将 atlas.zip 从本地目录拖至远程目录。切换到终端后，文件仍在后台传输。',
       'Drag atlas.zip from the local folder to the server. The transfer continues while you work in the terminal.',
     ),
     'files',
@@ -54,9 +55,9 @@ const examples = [
     'monitor',
     ChartNoAxesCombined,
     t('主机监控', 'Monitoring'),
-    t('回看负载变化', 'Inspect a spike'),
+    t('主机性能分析', 'Host performance'),
     t(
-      '在任一曲线上移动指针或滑动手指，对照同一时刻的 CPU、内存、网络与磁盘读数。',
+      '在图表上移动指针或滑动手指，对比同一时刻的 CPU、内存、网络和磁盘指标。',
       'Move or drag across a chart to compare CPU, memory, network and disk readings at the same instant.',
     ),
     'monitoring',
@@ -65,10 +66,10 @@ const examples = [
     'plugins',
     PanelsTopLeft,
     t('插件市场', 'Plugins'),
-    quick ? t('保存常用命令', 'Keep commands handy') : t('审查插件权限', 'Review plugin permissions'),
+    quick ? t('保存常用命令', 'Saved commands') : t('审查插件权限', 'Review plugin permissions'),
     quick
       ? t(
-          '搜索 Quick Commands，查看插件来源和权限。安装并授权后，就能在选定的终端里运行常用命令。',
+          '安装 Quick Commands 前，请核对插件来源与权限。授权后，可在指定终端执行已保存的命令。',
           'Find Quick Commands and check its source and permissions. Once installed and approved, it can run a saved command in the terminal you choose.',
         )
       : t(
@@ -93,7 +94,7 @@ const examples = [
     </div>
     <div class="shell story-shell">
       <div class="section-row">
-        <h2 id="story-title">{t('看看工作台', 'Explore the workbench')}</h2>
+        <h2 id="story-title">{title}</h2>
         <a class="more" href={local(lang, 'features')}>
           {t('全部功能', 'All features')}
           <ArrowRight size={17} />
@@ -202,7 +203,7 @@ const examples = [
       class="zoom-view"
       tabindex="0"
       role="region"
-      aria-label={t('点按图片放大，滚动查看细节', 'Tap to zoom and scroll to pan')}
+      aria-label={t('点击放大，滚动查看细节', 'Tap to zoom and scroll to pan')}
     >
       {examples
         .filter(([id]) => id !== 'plugins' || showMarketplace)

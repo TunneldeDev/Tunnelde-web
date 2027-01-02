@@ -107,6 +107,11 @@
   align-items: center;
   gap: 13px;
 }
+.hub-featured-top > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .hub-featured-top h2 {
   font-size: clamp(1.29rem, 2.7vw, 1.9rem);
   letter-spacing: -0.045em;
@@ -118,6 +123,7 @@
   color: var(--muted);
 }
 .featured-arrow {
+  flex: none;
   margin-inline-start: auto;
   padding: 6px;
   border-radius: 6px;

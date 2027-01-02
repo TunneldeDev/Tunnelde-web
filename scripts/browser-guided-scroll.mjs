@@ -275,7 +275,7 @@ export async function checkGuidedScroll(browser) {
     await page.goto(roots.site + '/zh-cn/');
     const desktopTour = await completeTour(
       page,
-      page.getByRole('button', { name: '开始滚动漫游' }),
+      page.getByRole('button', { name: '开始导览', exact: true }),
       'desktop',
     );
     const offscreen = await sampleHero(page, 600);

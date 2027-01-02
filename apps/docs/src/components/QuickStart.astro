@@ -16,7 +16,7 @@ const guide = (slug: string) => local(lang, route(channel, 'guide/' + slug));
 
 <p class="doc-lead">
   {t(
-    '用 Tunnelde 内置终端登录 SSH 主机，再用文件管理器浏览和传输文件。',
+    '通过内置终端登录 SSH 主机，使用文件管理器浏览和传输远程文件。',
     'Sign in to an SSH host from Tunnelde’s built-in terminal, then browse and transfer files.',
   )}
 </p>
@@ -42,7 +42,7 @@ const guide = (slug: string) => local(lang, route(channel, 'guide/' + slug));
   </h2>
   <p>
     {t(
-      '开始前，请准备好主机地址和登录凭据。',
+      '连接前请准备主机地址和登录凭据。',
       'Have your host address and sign-in credentials ready. ',
     )}
     <a href={href('site', lang, 'download')}>
@@ -51,7 +51,7 @@ const guide = (slug: string) => local(lang, route(channel, 'guide/' + slug));
   </p>
   <ol>
     <li>
-      <strong>{t('打开连接方式', 'Open Connection methods')}</strong>
+      <strong>{t('选择连接方式', 'Open Connection methods')}</strong>
       <p>
         {t(
           '在欢迎页选择「连接方式」，或按 ',
@@ -65,8 +65,8 @@ const guide = (slug: string) => local(lang, route(channel, 'guide/' + slug));
       <strong>{t('选择 SSH 主机', 'Choose an SSH host')}</strong>
       <p>
         {t(
-          '选择 SSH，然后选中已保存的主机。如果是第一次连接，请选择「新建主机」，填写主机信息。',
-          'Choose SSH and select a saved host. For your first connection, choose New host and enter the host details.',
+          '选择 SSH，再选择已保存的主机。若尚未添加主机，请点击「新建主机」并填写连接信息。',
+          'Select SSH and a saved host. To add a host, select New host and enter the connection details.',
         )}
       </p>
     </li>
@@ -74,14 +74,14 @@ const guide = (slug: string) => local(lang, route(channel, 'guide/' + slug));
       <strong>{t('核对主机密钥并登录', 'Verify the host key and sign in')}</strong>
       <p>
         {t(
-          '点击「连接」。请先向管理员核对主机密钥指纹，确认一致后再按提示登录。',
+          '点击「连接」，通过可信渠道与管理员核对主机密钥指纹。确认一致后，选择信任该主机并按提示登录。',
           'Select Connect. Check the host key fingerprint with your administrator before accepting it, then follow the sign-in prompts.',
         )}
       </p>
     </li>
   </ol>
   <h2 id="explore">
-    <a href="#explore">{t('接下来做什么', 'Where to go next')}</a>
+    <a href="#explore">{t('相关操作指南', 'Related guides')}</a>
   </h2>
   <div class="doc-topics">
     {[
