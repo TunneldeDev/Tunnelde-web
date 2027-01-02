@@ -33,6 +33,41 @@ async function scroll(page, y) {
   await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
 }
 
+async function checkDockDoesNotBounceDuringScroll(page, home) {
+  await page.goto(home + '/zh-cn/');
+  await page.locator('.home-story.in-flight').waitFor();
+  await page.evaluate(() =>
+    scrollTo({ top: document.documentElement.scrollHeight - innerHeight - 700, behavior: 'instant' }),
+  );
+  await page.waitForTimeout(180);
+  await page.mouse.move(720, 420);
+  const during = [];
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(70);
+    during.push(
+      await page.evaluate(() => ({
+        active: document.querySelector('.home-story').hasAttribute('data-scroll-active'),
+        arrived: document.querySelector('.last-stage').hasAttribute('data-arrived'),
+        translate: getComputedStyle(document.querySelector('.tunnel-object')).translate,
+      })),
+    );
+  }
+  const activeLanding = during.find(({ active, arrived }) => active && arrived);
+  assert.equal(activeLanding, undefined, JSON.stringify(during));
+  assert.equal(
+    during.some(({ active, translate }) => active && translate !== 'none' && translate !== '0px'),
+    false,
+    'The landing bounce must not run while the page is scrolling',
+  );
+  await page.waitForTimeout(220);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.last-stage').hasAttribute('data-arrived') &&
+      getComputedStyle(document.querySelector('.tunnel-object')).animationName.includes('td-dock'),
+  );
+}
+
 export async function checkMotion(page, home) {
   for (const [width, height, lang] of [
     [1360, 840, 'zh-cn'],
@@ -126,6 +161,7 @@ export async function checkMotion(page, home) {
       () => document.querySelector('#extensions h2').getBoundingClientRect().top < innerHeight * 0.7,
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (width > 900) await checkDockDoesNotBounceDuringScroll(page, home);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });

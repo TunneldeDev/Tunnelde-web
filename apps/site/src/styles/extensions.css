@@ -446,6 +446,9 @@
     --dock-hop: clamp(12px, 2svh, 18px);
     animation: td-dock 1.26s ease-in-out;
   }
+  .home-story[data-scroll-active]:has(.last-stage[data-arrived]) .tunnel-object {
+    animation-play-state: paused;
+  }
   @keyframes td-dock {
     0%,
     43%,

@@ -25,6 +25,7 @@ const nav = [...document.querySelectorAll<HTMLAnchorElement>('.scene-nav a')];
 const sections = nav.map((link) => get(link.hash));
 const dock = get('.last-stage');
 const studio = apps.querySelector<HTMLElement>('.studio-scene');
+const root = get('.home-story');
 let studioOffset = 0;
 let prismTopAtFocus = 0;
 let relayOffset = 0;
@@ -130,6 +131,16 @@ export function trace(_view: Journey, position: number, reverse: number) {
 
 let current = -1;
 let dockReached = false;
+let dockPending = false;
+
+function revealDockLanding() {
+  if (!dockPending || root.hasAttribute('data-scroll-active')) return;
+  dockPending = false;
+  dock.setAttribute('data-arrived', '');
+}
+
+window.addEventListener('home-scroll-settled', revealDockLanding);
+
 export function sceneEffects(view: Journey, idle: boolean) {
   const { entry, release, header, viewport, junction, arrival, chapter, width, sweep, cards } = view;
   const section = Math.max(0, chapter);
@@ -200,10 +211,12 @@ export function sceneEffects(view: Journey, idle: boolean) {
   // extra wheel ticks near the dock must leave the same landing animation alive.
   if (dockReached && arrival.y > header + viewport * 1.18) {
     dockReached = false;
+    dockPending = false;
     dock.removeAttribute('data-arrived');
   } else if (!dockReached && arrival.y <= view.dockY) {
     dockReached = true;
-    dock.setAttribute('data-arrived', '');
+    if (root.hasAttribute('data-scroll-active')) dockPending = true;
+    else dock.setAttribute('data-arrived', '');
   }
 }
 

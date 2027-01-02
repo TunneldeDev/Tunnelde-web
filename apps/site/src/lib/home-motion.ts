@@ -47,6 +47,7 @@ let lastNetwork = 0;
 let lastPaint = 0;
 let sceneFrame = 0;
 let sceneNavigation = 0;
+let scrollIdleTimer = 0;
 const safari =
   /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(navigator.userAgent);
 const snap = 1 / Math.min(2, Math.max(1, devicePixelRatio || 1));
@@ -249,6 +250,16 @@ function refresh() {
   dirty = true;
   request();
 }
+
+function markScrollActive() {
+  root.setAttribute('data-scroll-active', '');
+  window.clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = window.setTimeout(() => {
+    root.removeAttribute('data-scroll-active');
+    window.dispatchEvent(new Event('home-scroll-settled'));
+  }, 140);
+}
+
 function resize() {
   trail.reset();
   pinRoute(prefersReducedMotion());
@@ -357,7 +368,17 @@ get('.route-switch').addEventListener('change', () => {
   }
   refresh();
 });
-window.addEventListener('scroll', refresh, { passive: true });
+window.addEventListener(
+  'scroll',
+  () => {
+    markScrollActive();
+    refresh();
+  },
+  { passive: true },
+);
+window.addEventListener('wheel', markScrollActive, { passive: true });
+window.addEventListener('touchstart', markScrollActive, { passive: true });
+window.addEventListener('touchmove', markScrollActive, { passive: true });
 window.addEventListener('resize', resize);
 window.addEventListener('pageshow', () => {
   stopSceneNavigation();

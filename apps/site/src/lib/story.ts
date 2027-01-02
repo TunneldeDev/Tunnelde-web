@@ -44,6 +44,10 @@ let stopTimer = 0;
 let direction = 0;
 let previous = window.scrollY;
 let touching = false;
+// Native touch scrolling belongs to the reader. Keep the touch input source
+// across the compositor's momentum frames so scrollend cannot start a second
+// programmatic chapter scroll on top of it.
+let touchScroll = false;
 let navigating = false;
 let linkFrom: number | null = null;
 let startY = 0;
@@ -220,6 +224,7 @@ function settle() {
     !enabled ||
     !inView ||
     touching ||
+    touchScroll ||
     atGuidedPosition() ||
     isWheelScrolling() ||
     document.querySelector('dialog[open]')
@@ -251,19 +256,40 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#workbe
       linkFrom = scrollY;
   });
 }
-window.addEventListener('wheel', interrupt, { passive: true });
-window.addEventListener('pointerdown', interrupt, { passive: true });
+window.addEventListener(
+  'wheel',
+  () => {
+    touchScroll = false;
+    interrupt();
+  },
+  { passive: true },
+);
+window.addEventListener(
+  'pointerdown',
+  (event) => {
+    const wasNavigating = navigating;
+    touchScroll = event.pointerType === 'touch';
+    if (touchScroll && wasNavigating) window.scrollTo({ top: scrollY, behavior: 'instant' });
+    interrupt();
+  },
+  { passive: true },
+);
 window.addEventListener('keydown', (event) => {
   if (
     !event.defaultPrevented &&
     ['PageUp', 'PageDown', 'Home', 'End', 'ArrowDown', 'ArrowUp', ' '].includes(event.key)
-  )
+  ) {
+    touchScroll = false;
     interrupt();
+  }
 });
 window.addEventListener(
   'touchstart',
   () => {
+    const wasNavigating = navigating;
+    touchScroll = true;
     touching = true;
+    if (wasNavigating) window.scrollTo({ top: scrollY, behavior: 'instant' });
     interrupt();
   },
   { passive: true },
