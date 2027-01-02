@@ -106,7 +106,8 @@ export async function checkTouch(browser, live) {
     await page.waitForTimeout(800);
     const trace = await page.evaluate(() => window.__touchTrace);
     const finalY = await page.evaluate(() => scrollY);
-    const scrollEnds = trace.filter(({ type }) => type === 'scrollend');
+    const touchEnd = trace.findIndex(({ type }) => type === 'touchend');
+    const scrollEnds = trace.slice(Math.max(0, touchEnd)).filter(({ type }) => type === 'scrollend');
     assert.ok(
       trace.some(({ type }) => type === 'touchend'),
       JSON.stringify(trace),
