@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import releases from '../packages/content/releases.json' with { type: 'json' };
 import { mountBuild, roots } from './browser-fixture.mjs';
+import { betaDownload } from '../apps/site/src/lib/installers.mjs';
 
 const download = roots.site + '/en-us/download/';
 const allFiles = Object.keys(releases.stable.assets).sort();
@@ -126,11 +127,17 @@ export async function checkReleases(page) {
   await page.goto(roots.site + '/zh-cn/releases/');
   for (const [channel, release] of [
     ['stable', releases.stable],
-    ['beta', releases.beta],
+    ['beta', betaDownload(releases)],
   ]) {
     const link = page.locator('.tracks a[data-track="' + channel + '"]');
     if (release) {
       assert.equal(await link.locator('strong').textContent(), release.tag);
+      if (release.beta) {
+        assert.equal(
+          await link.locator('div span').textContent(),
+          releases.beta ? 'Beta' : '历史 Beta 版',
+        );
+      }
       assert.equal(await link.getAttribute('href'), '/zh-cn/download/' + (release.beta ? 'beta/' : ''));
     } else assert.equal(await link.count(), 0);
     await page.locator('[data-channel="' + channel + '"]').click();

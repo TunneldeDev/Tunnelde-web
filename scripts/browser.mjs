@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import releases from '../packages/content/releases.json' with { type: 'json' };
+import { betaDownload } from '../apps/site/src/lib/installers.mjs';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 import {
   checkInstallerDetection,
@@ -212,7 +213,15 @@ async function checkNavigation(page) {
   }
   await page.locator('.channels nav a').last().click();
   await page.waitForURL(roots.site + '/en-us/download/beta/');
-  await checkInstallers(page, releases.beta);
+  const beta = betaDownload(releases);
+  await checkInstallers(page, beta);
+  const archive = page.locator('.download-warning[data-archived]');
+  assert.equal(await archive.count(), beta && !releases.beta ? 1 : 0);
+  if (beta && !releases.beta) {
+    assert.equal(await archive.locator('strong').textContent(), 'Archived Beta');
+    assert.equal(await archive.locator('a').getAttribute('href'), '/en-us/download/');
+    assert.ok((await archive.locator('a').textContent()).includes(releases.stable.tag));
+  }
   await checkInstallerDetection(page.context());
   const menu = page.locator('#td-menu');
   await menu.press('Enter');

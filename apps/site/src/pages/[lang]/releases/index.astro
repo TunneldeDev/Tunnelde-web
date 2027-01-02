@@ -6,7 +6,8 @@ import { releaseSummary, releaseText } from '../../../lib/translated-notes.mjs';
 import { translation } from '@tunnelde/ui/dictionary';
 import {
   stable,
-  beta,
+  downloadableBeta,
+  archivedBeta,
   history,
   choose,
   dateLabel,
@@ -24,7 +25,10 @@ const description = t(
   '查看近期发布的功能与修复，下载指定版本的安装包。',
   'Review recent improvements and fixes or download a specific version.',
 );
-const tracks = [stable, beta].filter((release): release is DesktopRelease => Boolean(release));
+const tracks = [stable, downloadableBeta].filter((release): release is DesktopRelease =>
+  Boolean(release),
+);
+const betaLabel = archivedBeta ? t('历史 Beta 版', 'Archived Beta') : 'Beta';
 const rows = history.map((item, index) => {
   const summary = releaseSummary(item, history[index + 1]);
   return {
@@ -52,7 +56,7 @@ const rows = history.map((item, index) => {
             {release.beta ? <FlaskConical size={21} /> : <Tag size={21} />}
           </span>
           <div>
-            <span>{release.beta ? 'Beta' : t('稳定版', 'Stable')}</span>
+            <span>{release.beta ? betaLabel : t('稳定版', 'Stable')}</span>
             <strong>{release.tag}</strong>
           </div>
           <span class="track-download">

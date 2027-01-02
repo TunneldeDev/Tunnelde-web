@@ -12,7 +12,7 @@ import {
   Terminal,
 } from '@lucide/astro';
 import Installers from '../../../components/Installers.astro';
-import { stable, beta, choose, dateLabel, source } from '../../../lib/site';
+import { stable, downloadableBeta, archivedBeta, choose, dateLabel, source } from '../../../lib/site';
 import '../../../styles/site.css';
 import '../../../styles/download.css';
 
@@ -22,7 +22,7 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = choose(lang);
 const trial = Astro.params.channel === 'beta';
-const release = trial ? beta : stable;
+const release = trial ? downloadableBeta : stable;
 const path = trial ? 'download/beta' : 'download';
 const title = t('下载 Tunnelde', 'Download Tunnelde');
 const description = t(
@@ -72,14 +72,28 @@ const description = t(
     </div>
 
     {trial && release && (
-      <aside class="download-warning">
+      <aside class="download-warning" data-archived={archivedBeta || undefined}>
         <FlaskConical size={17} />
-        <p>
-          {t(
-            '公测版可能不稳定，请先备份重要数据。如需持续接收公测更新，请在设置中选择 Beta 更新渠道。',
-            'Beta builds may be unstable. Back up important data and select the Beta channel in Settings to keep receiving beta updates.',
-          )}
-        </p>
+        {archivedBeta ? (
+          <p>
+            <strong>{t('历史 Beta 版', 'Archived Beta')}</strong>
+            {' · '}
+            {t(
+              '此版本早于当前稳定版。安装前请备份重要数据。',
+              'This Beta predates the current stable release. Back up important data before installing.',
+            )}{' '}
+            <a href={local(lang, 'download')}>
+              {t('下载稳定版', 'Download stable')} {stable.tag}
+            </a>
+          </p>
+        ) : (
+          <p>
+            {t(
+              '公测版可能不稳定，请先备份重要数据。如需持续接收公测更新，请在设置中选择 Beta 更新渠道。',
+              'Beta builds may be unstable. Back up important data and select the Beta channel in Settings to keep receiving beta updates.',
+            )}
+          </p>
+        )}
       </aside>
     )}
 
@@ -92,9 +106,7 @@ const description = t(
           </span>
           <div>
             <h2>{t('独立命令行工具', 'Standalone CLI')}</h2>
-            <p>
-              {t('此版本未提供独立 CLI 安装包。', 'This release has no standalone CLI package.')}
-            </p>
+            <p>{t('此版本未提供独立 CLI 安装包。', 'This release has no standalone CLI package.')}</p>
           </div>
           <a class="more cli-link" href={release.url}>
             {t('查看发布文件', 'View release files')}
@@ -107,8 +119,8 @@ const description = t(
         <PackageOpen size={32} />
         <p>
           {t(
-            '本页暂未收录比稳定版更新的 Beta。刚发布的版本可以先到 GitHub Releases 查看。',
-            'This page has no beta newer than stable yet. Check GitHub Releases for newly published builds.',
+            '暂无安装包和校验值完整的 Beta 版本。可在 GitHub Releases 查看发布记录。',
+            'No Beta release has a complete set of installers and checksums. See GitHub Releases for the release history.',
           )}
         </p>
         <div class="cta-row">
