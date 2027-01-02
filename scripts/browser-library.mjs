@@ -46,7 +46,57 @@ async function noOverflow(page) {
   assert.ok(documentWidth <= viewport, page.url() + ' overflows at 375px (' + documentWidth + 'px)');
 }
 
+export async function checkVersionMenu(page, root, action = 'click') {
+  const menu = page.locator('.doc-version');
+  const summary = menu.locator('summary');
+  const open = async () => {
+    await summary[action]();
+    await menu.locator('div').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await menu.locator('summary, a').evaluateAll((items) =>
+      items
+        .filter((item) => {
+          const label = item.querySelector('.version-info span').getBoundingClientRect();
+          const tag = item.querySelector('code').getBoundingClientRect();
+          const box = item.getBoundingClientRect();
+          return (
+            item.scrollWidth > item.clientWidth + 1 ||
+            box.left < 0 ||
+            box.right > innerWidth + 1 ||
+            tag.bottom > box.bottom ||
+            (label.bottom > tag.top && label.right > tag.left)
+          );
+        })
+        .map((item) => item.innerText),
+    );
+    assert.deepEqual(overflow, [], page.url());
+  };
+  for (const lang of ['zh-cn', 'ru-ru']) {
+    await visit(page, root + '/' + lang + '/guide/shortcuts/');
+    for (const channel of ['beta', 'sdk']) {
+      await open();
+      const link = menu.locator('a[href*="/' + channel + '/"]');
+      if (!(await link.count()) && channel === 'beta') {
+        await page.keyboard.press('Escape');
+        continue;
+      }
+      const target = await link.evaluate((el) => el.href);
+      await link.locator('code')[action]();
+      await page.waitForURL(target);
+      assert.equal(await menu.locator('a[aria-current]').evaluate((el) => el.href), target);
+    }
+    await open();
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.evaluate((el) => el.open), false);
+    assert.ok(await summary.evaluate((el) => el === document.activeElement));
+    await open();
+    await page.locator(action === 'tap' ? '#doc-menu' : 'h1')[action]();
+    assert.equal(await menu.evaluate((el) => el.open), false);
+  }
+}
+
 async function checkDocs(page, root) {
+  await checkVersionMenu(page, root);
   await visit(page, root + '/zh-cn/');
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
   const dialog = page.getByRole('dialog', { name: '搜索文档' });

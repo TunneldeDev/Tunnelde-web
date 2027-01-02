@@ -11,7 +11,7 @@ export type DesktopRelease = {
   url: string;
   highlights: string[];
   notes: string;
-  assets: Partial<Record<'windows' | 'armMac' | 'intelMac' | 'linux' | 'deb' | 'cli', Installer>>;
+  assets: Partial<Record<'windows' | 'armMac' | 'intelMac' | 'linux' | 'deb', Installer>>;
 };
 export const stable: DesktopRelease = data.stable;
 export const beta: DesktopRelease | null = data.beta;

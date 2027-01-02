@@ -6,13 +6,12 @@ export const filenames = Object.freeze({
   deb: 'amd64.deb',
 });
 const platforms = Object.keys(filenames);
-const optionalAssets = ['cli'];
 
 /** @param {Record<string, {digest: string | null}> | undefined} assets */
 export function hasCompleteInstallers(assets) {
   return (
     !!assets &&
-    Object.keys(assets).every((asset) => platforms.includes(asset) || optionalAssets.includes(asset)) &&
+    Object.keys(assets).length === platforms.length &&
     platforms.every((platform) => {
       const digest = assets[platform]?.digest;
       return (

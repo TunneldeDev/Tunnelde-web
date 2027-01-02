@@ -1,3 +1,4 @@
+import { checkVersionMenu } from './browser-library.mjs';
 import { rendered, transferred, inspectPlots } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
@@ -119,6 +120,7 @@ export async function checkTouch(browser, live) {
     await drag('.demo-window', 104, 3);
     await page.locator('#tab-ssh-terminal[aria-selected=true]').waitFor();
     assert.equal(await page.locator('.demo-canvas').evaluate((el) => el.style.translate), '');
+    await checkVersionMenu(page, roots.docs, 'tap');
     await checkCompactMenus(page);
     assert.deepEqual(errors, []);
   } catch (error) {

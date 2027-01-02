@@ -76,6 +76,15 @@
   border: 1px solid var(--line);
   padding: 0 10px 0 13px;
 }
+#doc-search span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#doc-search svg,
+.doc-version svg {
+  flex: none;
+}
 #doc-search kbd {
   font-size: 11px;
   margin-left: auto;
@@ -89,8 +98,17 @@
   position: relative;
 }
 .doc-version summary {
-  padding: 0 12px;
+  padding: 7px 12px;
+  height: auto;
+  min-height: 41px;
   color: var(--text);
+}
+.doc-version .version-info {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  line-height: 1.35;
+  white-space: nowrap;
 }
 .doc-version code {
   font-size: 12px;
@@ -490,8 +508,13 @@
     width: auto;
     padding: 0 6px;
   }
+  .doc-version summary .version-info {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
   .doc-version div {
-    width: 227px;
+    width: min(227px, calc(100vw - 2 * var(--edge) - 44px));
     left: auto;
     max-height: calc(100svh - var(--header-height) - 52px - env(safe-area-inset-bottom));
     overflow-y: auto;
@@ -536,8 +559,8 @@
     display: none;
   }
 }
-@media (max-width: 390px) {
-  .doc-version summary span {
+@media (max-width: 420px) {
+  .doc-version summary .version-info span {
     display: none;
   }
 }
