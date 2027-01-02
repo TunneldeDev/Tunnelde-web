@@ -12,7 +12,7 @@
   display: grid;
   align-items: center;
   min-height: min(1000px, var(--view));
-  padding: clamp(48px, 7svh, 120px) 0;
+  padding: clamp(48px, var(--home-height) * 0.07, 120px) 0;
   overflow: clip;
   background: radial-gradient(
     ellipse 68% 44% at 50% 55%,
@@ -28,14 +28,14 @@
 .route-scene h2 {
   max-width: min(68vw, 22em);
   margin-inline: auto;
-  font-size: clamp(32px, min(4.3vw, 6.9svh), 86px);
+  font-size: clamp(32px, min(4.3vw, var(--home-height) * 0.069), 86px);
   font-weight: 760;
   letter-spacing: -0.045em;
 }
 .route-switch {
   display: inline-flex;
   justify-content: center;
-  margin-top: clamp(19px, 3svh, 36px);
+  margin-top: clamp(19px, var(--home-height) * 0.03, 36px);
   border-radius: 16px;
   padding: 4px;
   background: color-mix(in srgb, var(--surface) 76%, transparent);
@@ -95,7 +95,7 @@
   justify-content: space-between;
   width: min(100%, 2520px);
   padding-inline: 12%;
-  margin: clamp(28px, 5.5svh, 78px) auto 0;
+  margin: clamp(28px, var(--home-height) * 0.055, 78px) auto 0;
 }
 .route-floor {
   position: absolute;
@@ -145,7 +145,7 @@
   display: block;
 }
 .machine strong {
-  margin-top: clamp(12px, 2svh, 26px);
+  margin-top: clamp(12px, var(--home-height) * 0.02, 26px);
 }
 .machine code {
   color: color-mix(in srgb, var(--muted) 83%, var(--text));
@@ -271,7 +271,7 @@
   position: relative;
   font-size: clamp(16px, 1.45vw, 22px);
   font-weight: 550;
-  margin: clamp(25px, 4.6svh, 66px) auto 0;
+  margin: clamp(25px, var(--home-height) * 0.046, 66px) auto 0;
   max-width: min(92%, 55ch);
   text-wrap: balance;
 }
@@ -290,7 +290,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .port-route.pinned {
-    --travel: clamp(320px, 70svh, 840px);
+    --travel: clamp(320px, var(--home-height) * 0.7, 840px);
     height: calc(var(--view) + var(--travel));
     /* A fragment link lands on the relay, halfway through its crossing. */
     scroll-margin-top: calc(-24px - var(--travel) / 2);

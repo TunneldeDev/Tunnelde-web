@@ -2,6 +2,7 @@ import { unit, between, magneticTarget, approach, chapterProgress } from './prog
 import { mountDesktop, showDesktop } from '@tunnelde/ui/desktop-preview';
 import { enableSwiping } from './demo-controls';
 import { atGuidedPosition } from './guided-scroll';
+import { homeHeight, touchPanning } from './home-viewport';
 import { isWheelScrolling } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 const stage = document.querySelector<HTMLElement>('.story')!;
@@ -142,7 +143,7 @@ function measure() {
   }
   const compact = narrow.matches;
   track.setAttribute('aria-orientation', compact ? 'horizontal' : 'vertical');
-  enabled = !prefersReducedMotion() && innerWidth >= 310 && innerHeight >= (compact ? 670 : 640);
+  enabled = !prefersReducedMotion() && innerWidth >= 310 && homeHeight >= (compact ? 670 : 640);
   stage.classList.toggle('flowing', enabled);
   if (
     enabled &&
@@ -161,7 +162,7 @@ function measure() {
     ? distance !== oldDistance || Math.abs(startY - nextStart) > 1
     : oldDistance > 0;
   startY = nextStart;
-  if (anchor !== null && changed) {
+  if (anchor !== null && changed && !touchPanning && !stage.closest('[data-scene-navigation]')) {
     window.scrollTo({ top: startY + (enabled ? anchor * distance : 0), behavior: 'instant' });
   }
   direction = 0;
@@ -225,6 +226,7 @@ function settle() {
     !inView ||
     touching ||
     touchScroll ||
+    stage.closest('[data-scene-navigation]') ||
     atGuidedPosition() ||
     isWheelScrolling() ||
     document.querySelector('dialog[open]')
@@ -360,8 +362,7 @@ onMotionPreferenceChange(() => {
   measure();
 });
 new ResizeObserver(measure).observe(document.querySelector('.port-route')!);
-window.addEventListener('resize', measure);
-window.addEventListener('pageshow', measure);
+stage.addEventListener('home-layout-change', measure);
 void document.fonts.ready.then(measure);
 measure();
 enableSwiping(canvas, seek, () => step, last);

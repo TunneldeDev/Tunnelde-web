@@ -3,6 +3,7 @@ import { createOrbits } from './orbits';
 import { createTrail } from './trail';
 import { get, isRemote, measureFlight, pinRoute, sceneEffects, trace, type Pose } from './journey';
 import { initGuidedScroll } from './guided-scroll';
+import { resizeHomeViewport, touchPanning } from './home-viewport';
 import { cancelWheelScroll, initWheelScroll } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
@@ -47,7 +48,6 @@ let lastNetwork = 0;
 let lastPaint = 0;
 let sceneFrame = 0;
 let sceneNavigation = 0;
-let scrollIdleTimer = 0;
 const safari =
   /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(navigator.userAgent);
 const snap = 1 / Math.min(2, Math.max(1, devicePixelRatio || 1));
@@ -189,10 +189,8 @@ function request() {
 function stopSceneNavigation() {
   if (sceneFrame) cancelAnimationFrame(sceneFrame);
   sceneFrame = 0;
-  if (sceneNavigation) {
-    sceneNavigation = 0;
-    root.removeAttribute('data-scene-navigation');
-  }
+  sceneNavigation = 0;
+  root.removeAttribute('data-scene-navigation');
 }
 
 function sceneScrollTarget(target: HTMLElement) {
@@ -203,8 +201,19 @@ function sceneScrollTarget(target: HTMLElement) {
   return Math.max(0, Math.min(max, target.getBoundingClientRect().top + scrollY - padding - margin));
 }
 
+function followsLink(event: MouseEvent) {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
 function navigateScene(link: HTMLAnchorElement, event: MouseEvent) {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!followsLink(event)) return;
   const target = document.querySelector<HTMLElement>(link.hash);
   if (!target) return;
   event.preventDefault();
@@ -249,15 +258,6 @@ function navigateScene(link: HTMLAnchorElement, event: MouseEvent) {
 function refresh() {
   dirty = true;
   request();
-}
-
-function markScrollActive() {
-  root.setAttribute('data-scroll-active', '');
-  window.clearTimeout(scrollIdleTimer);
-  scrollIdleTimer = window.setTimeout(() => {
-    root.removeAttribute('data-scroll-active');
-    window.dispatchEvent(new Event('home-scroll-settled'));
-  }, 140);
 }
 
 function resize() {
@@ -368,27 +368,51 @@ get('.route-switch').addEventListener('change', () => {
   }
   refresh();
 });
-window.addEventListener(
-  'scroll',
-  () => {
-    markScrollActive();
+window.addEventListener('scroll', refresh, { passive: true });
+function resizeScenes() {
+  // The route precedes the workbench. Finish pinning it before restoring a
+  // chapter, otherwise browser scroll anchoring can apply the offset twice.
+  resize();
+  story.dispatchEvent(new Event('home-layout-change'));
+}
+function syncViewport() {
+  if (!resizeHomeViewport()) return;
+  resizeScenes();
+  // Rotation can leave a smooth fragment scroll heading for the old layout.
+  // Only a pending link activation can retarget it, never a lingering hash.
+  const id = root.dataset.sceneNavigation;
+  if (id && !touchPanning && location.hash === '#' + id) {
+    stopSceneNavigation();
+    window.scrollTo({ top: sceneScrollTarget(get('#' + id)), behavior: 'instant' });
     refresh();
-  },
-  { passive: true },
-);
-window.addEventListener('wheel', markScrollActive, { passive: true });
-window.addEventListener('touchstart', markScrollActive, { passive: true });
-window.addEventListener('touchmove', markScrollActive, { passive: true });
-window.addEventListener('resize', resize);
+  }
+}
+window.addEventListener('resize', syncViewport);
+window.addEventListener('home-scroll-settled', () => {
+  if (!sceneNavigation) root.removeAttribute('data-scene-navigation');
+  // A webview may have kept its new size. Reconcile it at the top, where
+  // changing the scroll distance of later sections cannot move the reader.
+  if (scrollY <= 0) syncViewport();
+});
 window.addEventListener('pageshow', () => {
   stopSceneNavigation();
   reverse = isRemote();
-  resize();
+  resizeHomeViewport();
+  resizeScenes();
 });
 for (const event of ['wheel', 'touchstart', 'pointerdown'])
   window.addEventListener(event, stopSceneNavigation, { capture: true, passive: true });
+window.addEventListener('keydown', stopSceneNavigation);
 window.addEventListener('blur', stopSceneNavigation);
 for (const link of nav) link.addEventListener('click', (event) => navigateScene(link, event));
+// Keep native link behavior, focus and history for the inline chapter links.
+for (const link of root.querySelectorAll<HTMLAnchorElement>(
+  '.scroll-cue, .skip-story, .gallery-skip',
+)) {
+  link.addEventListener('click', (event) => {
+    if (followsLink(event)) root.dataset.sceneNavigation = link.hash.slice(1);
+  });
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopSceneNavigation();
   lastTime = 0;
@@ -500,7 +524,12 @@ if (location.hash === '#extensions') {
   document.addEventListener(
     'scrollend',
     () => {
-      if (sceneNavigation || location.hash !== '#extensions' || Math.abs(scrollY - original) >= 1.5)
+      if (
+        touchPanning ||
+        sceneNavigation ||
+        location.hash !== '#extensions' ||
+        Math.abs(scrollY - original) >= 1.5
+      )
         return;
       const top = sceneScrollTarget(target);
       if (Math.abs(top - scrollY) >= 1.5) window.scrollTo({ top, behavior: 'instant' });
