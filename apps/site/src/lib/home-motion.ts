@@ -235,8 +235,9 @@ function navigateScene(link: HTMLAnchorElement, event: MouseEvent) {
     if (progress < 1) sceneFrame = requestAnimationFrame(step);
     else {
       sceneFrame = 0;
-      window.scrollTo({ top: to, behavior: 'instant' });
       resize();
+      // A font swap or a resize may have moved the destination during the jump.
+      window.scrollTo({ top: sceneScrollTarget(target), behavior: 'instant' });
       refresh();
       root.removeAttribute('data-scene-navigation');
       sceneNavigation = 0;
@@ -470,6 +471,22 @@ onMotionPreferenceChange(() => {
   void enableDepth();
 });
 resize();
+// A native fragment scroll can finish at the offset measured before web fonts
+// loaded. Correct only that first landing, never later scrolls with a stale hash.
+if (location.hash === '#extensions') {
+  const target = get('.home-plugins');
+  const original = sceneScrollTarget(target);
+  document.addEventListener(
+    'scrollend',
+    () => {
+      if (sceneNavigation || location.hash !== '#extensions' || Math.abs(scrollY - original) >= 1.5)
+        return;
+      const top = sceneScrollTarget(target);
+      if (Math.abs(top - scrollY) >= 1.5) window.scrollTo({ top, behavior: 'instant' });
+    },
+    { once: true },
+  );
+}
 void document.fonts.ready.then(resize);
 void enableDepth();
 showAmbientControl();

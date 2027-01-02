@@ -514,8 +514,10 @@ export function buildFlight(shift: number, relayOffset = 0) {
   const route = section('.port-route', '.route-pin', header, relayOffset);
   const bench = section('.story', '.story-pin', header);
   const focus = scrollY + box('.home-plugins').top + shift - header;
-  const center = document.querySelector('.prism-core');
+  const center = document.querySelector<HTMLElement>('.prism-core');
   const dest = middle(center?.getBoundingClientRect() ?? box('.junction'));
+  // The orbit can be mid-rotation when a jump or resize rebuilds the path.
+  if (center) dest.size = center.offsetWidth;
   dest.y += scrollY - focus;
   const checkpoint = checkpoints(screen, bench);
   const bridges = [1, -1].map((direction) => {

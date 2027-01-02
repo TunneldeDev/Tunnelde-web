@@ -15,6 +15,9 @@
    in the measured transform. This avoids fixed-layer resampling differences
    during momentum scrolling in Safari. */
 .in-flight .tunnel-object {
+  /* The mark follows the scroll position. Anchoring to it can move the
+     viewport again after a chapter jump in WebKit. */
+  overflow-anchor: none;
   will-change: transform;
 }
 .flight-trail {

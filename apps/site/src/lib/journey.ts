@@ -26,6 +26,7 @@ const sections = nav.map((link) => get(link.hash));
 const dock = get('.last-stage');
 const studio = apps.querySelector<HTMLElement>('.studio-scene');
 let studioOffset = 0;
+let prismTopAtFocus = 0;
 let relayOffset = 0;
 let aligned: HTMLElement | undefined;
 
@@ -62,8 +63,7 @@ export function measureFlight() {
   const chapter = sections.findLastIndex(
     (section) => section.getBoundingClientRect().top < header + viewport * 0.45,
   );
-  const palette = prism?.getBoundingClientRect();
-  const plugins = apps.getBoundingClientRect();
+  const toStudio = apps.getBoundingClientRect().top + studioOffset - header;
   // Retain a fragment across reflow only while the reader is at its actual
   // destination. The URL alone is stale as soon as they scroll away.
   aligned = undefined;
@@ -72,8 +72,7 @@ export function measureFlight() {
     Math.abs(passage.top + transit / 2 + relayOffset - header) < 1.5
   )
     aligned = route;
-  if (location.hash === '#extensions' && Math.abs(plugins.top + studioOffset - header) < 1.5)
-    aligned = apps;
+  if (location.hash === '#extensions' && Math.abs(toStudio) < 1.5) aligned = apps;
   const junction = waypoint('.junction');
   const grid = rect('.plug-grid');
   const arrival = waypoint('.arrival-core');
@@ -93,7 +92,7 @@ export function measureFlight() {
   const dockY = Math.min(header + viewport * 0.44, bend - 20);
   const cards = examples.map((item) => grid.top + item.offsetTop);
   return {
-    plugins,
+    toStudio,
     sweep,
     sweepDistance: distance,
     released,
@@ -114,7 +113,6 @@ export function measureFlight() {
     pin,
     out,
     chapter,
-    palette,
     junction,
     grid,
     arrival,
@@ -133,8 +131,7 @@ export function trace(_view: Journey, position: number, reverse: number) {
 let current = -1;
 let dockReached = false;
 export function sceneEffects(view: Journey, idle: boolean) {
-  const { entry, release, header, viewport, palette, junction, arrival, chapter, width, sweep, cards } =
-    view;
+  const { entry, release, header, viewport, junction, arrival, chapter, width, sweep, cards } = view;
   const section = Math.max(0, chapter);
   if (current !== section) {
     nav[current]?.removeAttribute('aria-current');
@@ -158,8 +155,14 @@ export function sceneEffects(view: Journey, idle: boolean) {
     String(between(entry, 0.5, 0.993) * (1 - between(release, 0.1, 0.64))),
   );
   route.toggleAttribute('data-energized', entry > 0.74 && release < 0.22);
-  const refraction = palette
-    ? between(palette.top, header + viewport * 0.94, header + viewport * 0.46)
+  // Keep the original reveal, but finish no later than the chapter landing.
+  // Allow for scroll rounding at fractional zoom and a small nudge at rest.
+  const refraction = prism
+    ? between(
+        view.toStudio,
+        viewport * 0.94 - prismTopAtFocus,
+        Math.max(6, viewport * 0.46 - prismTopAtFocus),
+      )
     : 1;
   studio?.style.setProperty('--refract', String(refraction));
   gallery.style.setProperty(
@@ -226,6 +229,8 @@ export function pinRoute(lowMotion: boolean) {
   const depth = focus.top + focus.height / 2 - apps.getBoundingClientRect().top;
   const shift = Math.max(0, depth - (innerHeight - header) * 0.64);
   studioOffset = Math.round(shift);
+  // Palette switches rotate and scale the orbit. Use its untransformed size.
+  if (prism) prismTopAtFocus = depth - studioOffset - prism.offsetHeight / 2;
   apps.style.setProperty('--focus-offset', studioOffset + 'px');
   if (aligned && location.hash === '#' + aligned.id)
     aligned.scrollIntoView({ behavior: 'instant', block: 'start' });
