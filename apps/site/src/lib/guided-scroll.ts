@@ -1,4 +1,5 @@
 import { guidedLeg } from './flight-pace';
+import { homeHeight } from './home-viewport';
 import { flightPath, isRemote } from './journey';
 import { cancelWheelScroll, homeOverlayOpen } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
@@ -45,7 +46,7 @@ export function initGuidedScroll() {
 
   function measure() {
     const inset = header.offsetHeight;
-    const room = innerHeight - inset;
+    const room = homeHeight - inset;
     const max = document.documentElement.scrollHeight - innerHeight;
     const y = (el: HTMLElement) => el.getBoundingClientRect().top + scrollY;
     const center = (el: HTMLElement, fraction: number) =>
@@ -153,7 +154,7 @@ export function initGuidedScroll() {
     if (!previous || !leg) {
       const path = flightPath();
       const reverse = isRemote();
-      leg = guidedLeg(from, point.top, innerWidth, innerHeight - header.offsetHeight, (top) =>
+      leg = guidedLeg(from, point.top, innerWidth, homeHeight - header.offsetHeight, (top) =>
         path.follow(top, reverse),
       );
     } else elapsed += Math.min(36, time - previous);
@@ -258,7 +259,7 @@ export function initGuidedScroll() {
     remeasure = true;
   });
   for (const section of [header, route, track, extensions, showcase, closing]) layout.observe(section);
-  window.addEventListener('resize', () => {
+  track.addEventListener('home-layout-change', () => {
     remeasure = true;
   });
   onMotionPreferenceChange(() => {

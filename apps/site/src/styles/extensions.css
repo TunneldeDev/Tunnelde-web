@@ -1,7 +1,7 @@
 .home-plugins {
   width: min(84%, 1720px);
   scroll-margin-top: calc(-24px - var(--focus-offset, 0px));
-  padding-block: clamp(72px, 14svh, 170px) 0;
+  padding-block: clamp(72px, var(--home-height) * 0.14, 170px) 0;
   position: relative;
   --refract: 1;
   --beam-color: var(--accent);
@@ -9,7 +9,7 @@
 .home-plugins .section-row {
   position: relative;
   z-index: 1;
-  margin-bottom: clamp(58px, 8svh, 100px);
+  margin-bottom: clamp(58px, var(--home-height) * 0.08, 100px);
 }
 .studio-scene {
   position: relative;
@@ -362,7 +362,8 @@
   text-align: center;
   position: relative;
   isolation: isolate;
-  padding: clamp(76px, 14svh, 176px) 22px clamp(36px, 6svh, 76px);
+  padding: clamp(76px, var(--home-height) * 0.14, 176px) 22px
+    clamp(36px, var(--home-height) * 0.06, 76px);
   --land: 1;
 }
 .arrival {
@@ -492,7 +493,7 @@
 }
 .closing-copy .cta-row {
   justify-content: center;
-  margin-top: clamp(24px, 4.1svh, 46px);
+  margin-top: clamp(24px, var(--home-height) * 0.041, 46px);
 }
 @media (min-width: 1650px) {
   .plug-grid h3 {
@@ -599,7 +600,7 @@
   }
   .last-stage {
     /* Leave room to finish the flight even on tall, narrow windows. */
-    min-height: max(min(80svh, 658px), var(--view) - 200px);
+    min-height: max(min(var(--home-height) * 0.8, 658px), var(--view) - 200px);
     padding-inline: 18px;
     padding-bottom: 34px;
   }

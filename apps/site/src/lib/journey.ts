@@ -1,5 +1,6 @@
 import { between, unit } from './progress.mjs';
 import { buildFlight } from './flight-layout';
+import { homeHeight, touchPanning } from './home-viewport';
 import { mix, pose } from './flight-path';
 export type { Pose } from './flight-path';
 
@@ -33,7 +34,7 @@ let aligned: HTMLElement | undefined;
 
 export function measureFlight() {
   const header = rect('.td-header').height;
-  const viewport = innerHeight - header;
+  const viewport = homeHeight - header;
   const width = document.documentElement.clientWidth;
   const compact = width <= 760;
   const touch = width <= 900;
@@ -223,15 +224,16 @@ export function sceneEffects(view: Journey, idle: boolean) {
 export function pinRoute(lowMotion: boolean) {
   flight = undefined;
   const header = get('.td-header').offsetHeight;
-  const fit = get('.route-scene').offsetHeight <= innerHeight - header - 50;
-  route.classList.toggle('pinned', !lowMotion && fit && innerHeight >= 640);
+  const viewport = homeHeight - header;
+  const fit = get('.route-scene').offsetHeight <= viewport - 50;
+  route.classList.toggle('pinned', !lowMotion && fit && homeHeight >= 640);
   const core = rect('.relay-core');
   const relayDepth = core.top + core.height / 2 - rect('.route-pin').top;
   relayOffset = route.classList.contains('pinned')
     ? 0
-    : Math.max(0, Math.round(relayDepth - (innerHeight - header) * 0.64));
+    : Math.max(0, Math.round(relayDepth - viewport * 0.64));
   route.style.setProperty('--relay-offset', relayOffset + 'px');
-  const room = innerHeight - header - gallery.offsetHeight;
+  const room = viewport - gallery.offsetHeight;
   const sticky = !lowMotion && innerWidth > 900 && room > 48 && examples.length >= 2;
   showcase.classList.toggle('sequenced', sticky);
   if (sticky) showcase.style.setProperty('--dock', Math.round(room * 0.4) + 'px');
@@ -240,12 +242,12 @@ export function pinRoute(lowMotion: boolean) {
   // visible while retaining the heading whenever both fit.
   const focus = (prism ?? get('.junction')).getBoundingClientRect();
   const depth = focus.top + focus.height / 2 - apps.getBoundingClientRect().top;
-  const shift = Math.max(0, depth - (innerHeight - header) * 0.64);
+  const shift = Math.max(0, depth - viewport * 0.64);
   studioOffset = Math.round(shift);
   // Palette switches rotate and scale the orbit. Use its untransformed size.
   if (prism) prismTopAtFocus = depth - studioOffset - prism.offsetHeight / 2;
   apps.style.setProperty('--focus-offset', studioOffset + 'px');
-  if (aligned && location.hash === '#' + aligned.id)
+  if (!touchPanning && aligned && location.hash === '#' + aligned.id)
     aligned.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 export const isRemote = () => Number(endpoint.checked);

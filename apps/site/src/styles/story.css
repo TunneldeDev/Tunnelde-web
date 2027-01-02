@@ -17,10 +17,10 @@
   overflow: clip;
 }
 .story.flowing {
-  height: calc(100svh - var(--header-height) + min(204svh, 2160px));
+  height: calc(var(--view) + min(var(--home-height) * 2.04, 2160px));
 }
 .flowing .story-pin {
-  height: calc(100svh - var(--header-height));
+  height: var(--view);
   position: sticky;
   top: var(--header-height);
   padding-block: 0;
@@ -405,7 +405,7 @@ html:has(#zoom[open]) {
     font-size: 12px;
   }
   .flowing .story-shell {
-    max-width: min(660px, calc((100svh - 443px) * 1.61));
+    max-width: min(660px, calc((var(--home-height) - 443px) * 1.61));
   }
   .story-position {
     justify-content: flex-start;

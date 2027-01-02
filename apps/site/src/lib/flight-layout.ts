@@ -1,4 +1,5 @@
 import { between, unit } from './progress.mjs';
+import { homeHeight } from './home-viewport';
 import { connect, curve, key, mix, pose, type Pose } from './flight-path';
 
 const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -510,7 +511,7 @@ function galleryPath(screen: Screen, focus: number, dest: Pose, hasPalette: bool
 export function buildFlight(shift: number, relayOffset = 0) {
   const header = box('.td-header').height;
   const w = document.documentElement.clientWidth;
-  const screen = { w, header, h: innerHeight - header, touch: w <= 900 };
+  const screen = { w, header, h: homeHeight - header, touch: w <= 900 };
   const route = section('.port-route', '.route-pin', header, relayOffset);
   const bench = section('.story', '.story-pin', header);
   const focus = scrollY + box('.home-plugins').top + shift - header;
