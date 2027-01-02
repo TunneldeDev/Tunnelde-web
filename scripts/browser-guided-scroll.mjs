@@ -81,6 +81,7 @@ async function recordStops(page) {
           return rect && [Math.round(rect.top), Math.round(rect.bottom)];
         };
         const icon = document.querySelector('.tunnel-object').getBoundingClientRect();
+        const studio = document.querySelector('.studio-scene');
         const error = (selector) => {
           const slot = document.querySelector(selector)?.getBoundingClientRect();
           return (
@@ -101,6 +102,7 @@ async function recordStops(page) {
           relay: bounds('.relay-core'),
           relayError: error('.relay-core'),
           paletteError: error('.prism-core'),
+          paletteProgress: studio && Number(getComputedStyle(studio).getPropertyValue('--refract')),
           workbench: bounds('.demo-window'),
           palette: bounds('.prism-core'),
           plugins: [...document.querySelectorAll('.plug-grid > a')].map((el) => [
@@ -163,7 +165,7 @@ async function completeTour(page, start, name) {
   assert.ok(stops.slice(1, 5).every((stop) => inView(stop.workbench, stop)));
   if (paletteCount)
     assert.ok(
-      inView(stops[5].palette, stops[5]) && stops[5].paletteError < 2,
+      inView(stops[5].palette, stops[5]) && stops[5].paletteError < 2 && stops[5].paletteProgress === 1,
       JSON.stringify(stops[5]),
     );
   assert.ok(stops.slice(5 + paletteCount, -1).every((stop, i) => inView(stop.plugins[i], stop)));

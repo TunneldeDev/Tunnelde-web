@@ -58,7 +58,8 @@
   transform: perspective(1300px) translateX(calc((1 - var(--refract)) * var(--dx)))
     rotateY(calc((var(--refract) - 1) * 24deg)) rotateZ(calc((var(--refract) - 1) * var(--turn)))
     scale(0.94);
-  opacity: calc(0.04 + 0.96 * var(--refract));
+  /* Fade the backing cards out as they fold under the desktop. */
+  opacity: min(0.04 + 0.96 * var(--refract), 5 * (1 - var(--refract)));
   --dx: -16%;
   --turn: 9deg;
 }
@@ -317,11 +318,6 @@
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .home-plugins .studio-window,
-  .home-plugins .studio-stage::before,
-  .home-plugins .studio-stage::after {
-    transition: opacity 0.24s ease-out;
-  }
   .showcase.sequenced::after {
     content: '';
     display: block;

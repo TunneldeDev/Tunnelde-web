@@ -1,4 +1,4 @@
-import { previewCards } from './browser-desktop.mjs';
+import { paletteApplied, previewCards } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 
@@ -15,6 +15,22 @@ async function mark(page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, size: box.width };
 }
 
+async function studioFrame(page) {
+  return page.locator('.home-plugins .studio-stage').evaluate((stage) => {
+    const panel = stage.querySelector('.studio-window');
+    const windowBox = panel.getBoundingClientRect();
+    const bounds = stage.getBoundingClientRect();
+    return {
+      progress: Number(getComputedStyle(panel).getPropertyValue('--refract')),
+      opacity: Number(getComputedStyle(panel).opacity),
+      layers: ['::before', '::after'].map((layer) => Number(getComputedStyle(stage, layer).opacity)),
+      gap: Math.max(
+        ...['top', 'bottom', 'left', 'right'].map((side) => Math.abs(windowBox[side] - bounds[side])),
+      ),
+    };
+  });
+}
+
 async function checkLanding(page, fragment, target) {
   await page.waitForFunction(
     ([id, slot]) => {
@@ -24,6 +40,7 @@ async function checkLanding(page, fragment, target) {
       const box = document.querySelector(slot).getBoundingClientRect();
       return (
         location.hash === '#' + id &&
+        !document.querySelector('.home-story').hasAttribute('data-scene-navigation') &&
         Math.abs(section.getBoundingClientRect().top - inset - margin) < 1.5 &&
         box.top >= document.querySelector('.td-header').getBoundingClientRect().bottom &&
         box.bottom <= innerHeight
@@ -42,6 +59,13 @@ async function checkLanding(page, fragment, target) {
   assert.ok(Math.hypot(dx, dy) < 2, fragment + ' missed its focal point by ' + [dx, dy]);
   assert.ok(Math.abs(icon.size * 0.53 - slot.width) < 2, fragment + ' stopped mid-transition');
   assert.equal(await page.locator('.scene-nav [aria-current]').getAttribute('href'), '#' + fragment);
+  if (target === '.prism-core') {
+    const frame = await studioFrame(page);
+    assert.equal(frame.progress, 1, JSON.stringify(frame));
+    assert.equal(frame.opacity, 1);
+    assert.deepEqual(frame.layers, [0, 0]);
+    assert.ok(frame.gap < 1, JSON.stringify(frame));
+  }
 }
 
 async function checkOrbit(page, width, height) {
@@ -245,6 +269,16 @@ export async function checkJourney(page, browser, live, catalog) {
   const palettes = page.locator('.studio-swatches input');
   const focus = (await palettes.count()) ? '.prism-core' : '.junction';
   await checkLanding(page, 'extensions', focus);
+  if (focus === '.prism-core') {
+    await paletteApplied(page);
+    // A stale fragment must not keep the cards closed on the return trip.
+    const landing = await page.evaluate(() => scrollY);
+    await seek(page, landing - 180);
+    const open = await studioFrame(page);
+    assert.ok(open.layers.every((opacity) => opacity > 0) && open.gap > 1, JSON.stringify(open));
+    await page.locator('.scene-nav a[href="#extensions"]').click({ noWaitAfter: true });
+    await checkLanding(page, 'extensions', focus);
+  }
   await page.setViewportSize({ width: 1366, height: 640 });
   await checkLanding(page, 'extensions', focus);
   await page.setViewportSize({ width: 2048, height: 1001 });
