@@ -7,9 +7,20 @@ const readHeight = () => parseFloat(getComputedStyle(home).minHeight) || innerHe
 let width = innerWidth;
 export let homeHeight = readHeight();
 export let touchPanning = false;
+// Programmatic scene navigation also marks the root as scroll-active. Only a
+// native touch gesture must defer layout work until its momentum has finished.
+export const homeScrollActive = () => touchPanning;
 let fingerDown = false;
 let awaitingScrollEnd = false;
 let idleTimer = 0;
+let scrollEndFallback = 0;
+let pendingViewportResize = false;
+
+// Native momentum can pause for more than a frame on mobile WebKit. A short
+// idle window releases the layout while the compositor is still moving.
+const settleDelay = 320;
+const scrollEndFallbackDelay = 960;
+const supportsScrollEnd = 'onscrollend' in document;
 
 // A first swipe can outrun the web fonts. A different line count may then add
 // an entire sticky section above the reader, even after momentum has stopped.
@@ -47,9 +58,20 @@ function settle() {
   // as well as idle, except for horizontal gestures and older browsers.
   if (fingerDown || awaitingScrollEnd || idleTimer) return;
   touchPanning = false;
+  clearTimeout(scrollEndFallback);
+  scrollEndFallback = 0;
   if (!home.hasAttribute('data-scroll-active')) return;
   home.removeAttribute('data-scroll-active');
   window.dispatchEvent(new Event('home-scroll-settled'));
+}
+function armScrollEndFallback() {
+  clearTimeout(scrollEndFallback);
+  if (!awaitingScrollEnd) return;
+  scrollEndFallback = window.setTimeout(() => {
+    scrollEndFallback = 0;
+    awaitingScrollEnd = false;
+    settle();
+  }, scrollEndFallbackDelay);
 }
 function markActive() {
   home.setAttribute('data-scroll-active', '');
@@ -57,15 +79,23 @@ function markActive() {
   idleTimer = window.setTimeout(() => {
     idleTimer = 0;
     settle();
-  }, 140);
+  }, settleDelay);
 }
 function onTouch(event: TouchEvent) {
   fingerDown = event.touches.length > 0;
   // Another finger landing can interrupt momentum without a final scrollend.
-  if (event.type === 'touchstart') awaitingScrollEnd = false;
+  if (event.type === 'touchstart') {
+    awaitingScrollEnd = false;
+    clearTimeout(scrollEndFallback);
+    scrollEndFallback = 0;
+  }
   if (event.type === 'touchmove' && !touchPanning) {
     holdInitialLayout();
     touchPanning = true;
+  }
+  if ((event.type === 'touchend' || event.type === 'touchcancel') && !fingerDown) {
+    awaitingScrollEnd = event.type === 'touchend' && touchPanning && supportsScrollEnd;
+    armScrollEndFallback();
   }
   // A pause with the finger still down may outlast the idle timer. Allow
   // the first momentum frame to arrive after lift before settling.
@@ -77,31 +107,41 @@ window.addEventListener('wheel', markActive, { passive: true });
 window.addEventListener(
   'scroll',
   () => {
-    awaitingScrollEnd = touchPanning && 'onscrollend' in document;
+    awaitingScrollEnd = !fingerDown && touchPanning && supportsScrollEnd;
+    armScrollEndFallback();
     markActive();
   },
   { passive: true },
 );
 window.addEventListener('scrollend', () => {
   awaitingScrollEnd = false;
+  clearTimeout(scrollEndFallback);
+  scrollEndFallback = 0;
   settle();
 });
 window.addEventListener('pagehide', () => {
   clearTimeout(idleTimer);
+  clearTimeout(scrollEndFallback);
   idleTimer = 0;
+  scrollEndFallback = 0;
   fingerDown = awaitingScrollEnd = touchPanning = false;
   releaseInitialLayout();
   home.removeAttribute('data-scroll-active');
 });
 
 export function resizeHomeViewport() {
-  if (width === innerWidth && touchPanning) return false;
   const height = readHeight();
+  if (homeScrollActive()) {
+    pendingViewportResize = width !== innerWidth || height !== homeHeight;
+    return false;
+  }
   const backAtTop = holdingInitialLayout() && scrollY <= 0;
-  if (width === innerWidth && height === homeHeight && !backAtTop) return false;
+  if (width === innerWidth && height === homeHeight && !backAtTop && !pendingViewportResize)
+    return false;
   // Rotation requires the new geometry immediately, but does not end a pan.
   width = innerWidth;
   homeHeight = height;
+  pendingViewportResize = false;
   releaseInitialLayout();
   applyHeight();
   return true;

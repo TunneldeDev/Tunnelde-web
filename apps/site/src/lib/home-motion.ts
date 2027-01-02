@@ -3,7 +3,12 @@ import { createOrbits } from './orbits';
 import { createTrail } from './trail';
 import { get, isRemote, measureFlight, pinRoute, sceneEffects, trace, type Pose } from './journey';
 import { initGuidedScroll } from './guided-scroll';
-import { holdingInitialLayout, resizeHomeViewport, touchPanning } from './home-viewport';
+import {
+  holdingInitialLayout,
+  homeScrollActive,
+  resizeHomeViewport,
+  touchPanning,
+} from './home-viewport';
 import { cancelWheelScroll, initWheelScroll } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 
@@ -48,6 +53,7 @@ let lastNetwork = 0;
 let lastPaint = 0;
 let sceneFrame = 0;
 let sceneNavigation = 0;
+let deferredResize = false;
 const safari =
   /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Android/.test(navigator.userAgent);
 const snap = 1 / Math.min(2, Math.max(1, devicePixelRatio || 1));
@@ -261,6 +267,11 @@ function refresh() {
 }
 
 function resize() {
+  if (holdingInitialLayout() || homeScrollActive()) {
+    deferredResize = true;
+    return;
+  }
+  deferredResize = false;
   trail.reset();
   pinRoute(prefersReducedMotion());
   refresh();
@@ -370,13 +381,18 @@ get('.route-switch').addEventListener('change', () => {
 });
 window.addEventListener('scroll', refresh, { passive: true });
 function resizeScenes() {
+  if (holdingInitialLayout() || homeScrollActive()) {
+    deferredResize = true;
+    return;
+  }
   // The route precedes the workbench. Finish pinning it before restoring a
   // chapter, otherwise browser scroll anchoring can apply the offset twice.
   resize();
   story.dispatchEvent(new Event('home-layout-change'));
 }
 function syncViewport() {
-  if (!resizeHomeViewport()) return;
+  const changed = resizeHomeViewport();
+  if (!changed && !deferredResize) return;
   resizeScenes();
   // Rotation can leave a smooth fragment scroll heading for the old layout.
   // Only a pending link activation can retarget it, never a lingering hash.
