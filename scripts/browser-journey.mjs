@@ -1,4 +1,4 @@
-import { paletteApplied, previewCards } from './browser-desktop.mjs';
+import { desktop, paletteApplied, previewCards, rendered } from './browser-desktop.mjs';
 import assert from 'node:assert/strict';
 import { mountBuild, observeLive, roots } from './browser-fixture.mjs';
 
@@ -182,6 +182,9 @@ async function checkFallbacks(browser, live) {
       const { requests, errors } = live ? observeLive(context) : await mountBuild(context);
       if (javaScriptEnabled)
         await context.addInitScript(() => {
+          // Exercise xterm's DOM font measurement in the embedded previews.
+          if (window !== window.top)
+            Object.defineProperty(window, 'OffscreenCanvas', { value: undefined });
           const get = HTMLCanvasElement.prototype.getContext;
           HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
             return kind.startsWith('webgl') ? null : get.call(this, kind, ...args);
@@ -206,6 +209,14 @@ async function checkFallbacks(browser, live) {
       await page.locator('.route-switch').scrollIntoViewIfNeeded();
       await checkPorts(page);
       if (javaScriptEnabled) {
+        await page.goto(roots.site + '/en-us/#workbench');
+        await rendered(page, 0);
+        const probe = desktop(page).locator('.xterm-char-measure-element');
+        assert.ok(
+          await probe.evaluate((el) => el.offsetWidth > 0 && el.offsetHeight > 0),
+          'The terminal must still be able to measure its font',
+        );
+        assert.equal(await probe.isVisible(), false, 'The font probe overlaps the terminal output');
         await page.goto(roots.site + '/en-us/#extensions');
         const focus = (await page.locator('.prism-core').count()) ? '.prism-core' : '.junction';
         await checkLanding(page, 'extensions', focus);

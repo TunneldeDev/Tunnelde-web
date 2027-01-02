@@ -2,6 +2,10 @@
 #root {
   isolation: isolate;
 }
+/* xterm's DOM fallback needs the inline font metrics even when the probe is hidden. */
+#root .xterm-char-measure-element {
+  visibility: hidden;
+}
 #root .monitor-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
