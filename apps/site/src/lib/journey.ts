@@ -1,6 +1,6 @@
 import { between, unit } from './progress.mjs';
 import { buildFlight } from './flight-layout';
-import { holdingInitialLayout, homeHeight, touchPanning } from './home-viewport';
+import { holdingInitialLayout, homeHeight, homeScrollActive, touchPanning } from './home-viewport';
 import { mix, pose } from './flight-path';
 export type { Pose } from './flight-path';
 
@@ -223,7 +223,7 @@ export function sceneEffects(view: Journey, idle: boolean) {
 
 export function pinRoute(lowMotion: boolean) {
   flight = undefined;
-  if (holdingInitialLayout()) return;
+  if (holdingInitialLayout() || homeScrollActive()) return;
   const header = get('.td-header').offsetHeight;
   const viewport = homeHeight - header;
   const fit = get('.route-scene').offsetHeight <= viewport - 50;

@@ -2,7 +2,7 @@ import { unit, between, magneticTarget, approach, chapterProgress } from './prog
 import { mountDesktop, showDesktop } from '@tunnelde/ui/desktop-preview';
 import { enableSwiping } from './demo-controls';
 import { atGuidedPosition } from './guided-scroll';
-import { holdingInitialLayout, homeHeight, touchPanning } from './home-viewport';
+import { holdingInitialLayout, homeHeight, homeScrollActive, touchPanning } from './home-viewport';
 import { isWheelScrolling } from './wheel-scroll';
 import { onMotionPreferenceChange, prefersReducedMotion } from './motion-preference';
 const stage = document.querySelector<HTMLElement>('.story')!;
@@ -130,7 +130,7 @@ function draw(p: number) {
 }
 
 function measure() {
-  if (holdingInitialLayout()) return;
+  if (holdingInitialLayout() || homeScrollActive()) return;
   const top = Number.parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue('--header-height'),
   );
