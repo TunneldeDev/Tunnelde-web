@@ -93,6 +93,12 @@ export async function checkLanguages(page, roots, live, { id, term, query }) {
     }
     if (!live || lang === 'ko-kr') {
       await page.goto(roots.site + '/' + lang + '/');
+      const chapter = await page.locator('#story-title').innerText();
+      assert.equal(
+        await page.locator('.scene-nav a[href="#workbench"]').getAttribute('aria-label'),
+        chapter.trim(),
+        lang + ' workbench navigation and heading',
+      );
       assert.equal(await page.locator('#film-subtitles option').count(), langs.length + 1);
       if (lang === 'ko-kr') {
         await page.locator('[data-film=""]').click();
@@ -114,6 +120,26 @@ export async function checkLanguages(page, roots, live, { id, term, query }) {
       }
       await page.setViewportSize({ width: 390, height: 844 });
     }
+  }
+  if (!live) {
+    await page.setViewportSize({ width: 320, height: 680 });
+    for (const [url, selector] of [
+      [roots.site + '/ru-ru/privacy/', '.page-intro h1'],
+      [roots.hub + '/de-de/', '.hub-featured-top'],
+    ]) {
+      await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+      const overflow = await page.evaluate((selector) => {
+        const width = document.documentElement.clientWidth;
+        const section = document.querySelector(selector);
+        return Math.max(
+          document.documentElement.scrollWidth - width,
+          section ? section.scrollWidth - section.clientWidth : 0,
+        );
+      }, selector);
+      assert.ok(overflow <= 1, 'Narrow layout overflow on ' + url + ' by ' + overflow + 'px');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
   }
   // Compare against this release's source, allowing the upstream table to evolve.
   for (const [lang, sequences] of terminalSequences) {

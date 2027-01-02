@@ -15,16 +15,16 @@ const modes = [
     ArrowRight,
     t('本地转发', 'Local forwarding'),
     t(
-      '在本机连接 15432 端口，就能访问 Atlas 上的数据库。',
-      'Connect to port 15432 on your computer to reach the database on Atlas.',
+      '在本机连接 127.0.0.1:15432，访问 Atlas 上的数据库。',
+      'Connect to 127.0.0.1:15432 on your computer to access the database on Atlas.',
     ),
   ],
   [
     ArrowLeft,
     t('远程转发', 'Remote forwarding'),
     t(
-      '在 Atlas 上打开 8080 端口，就能预览本机运行的网站。',
-      'Open port 8080 on Atlas to preview the site running on your computer.',
+      '在 Atlas 上访问 127.0.0.1:8080，预览本机运行的网站。',
+      'On Atlas, open 127.0.0.1:8080 to preview the website running on your computer.',
     ),
   ],
 ] as const;
@@ -37,7 +37,7 @@ const endpoints = [
 <section class="port-route" id="forwarding" aria-labelledby="route-title">
   <div class="route-pin">
     <div class="route-scene">
-      <h2 id="route-title">{t('把端口转发到需要的地方', 'Forward a port in either direction')}</h2>
+      <h2 id="route-title">{t('本地与远程端口转发', 'Local and remote forwarding')}</h2>
       <div role="radiogroup" class="route-switch" aria-label={t('端口转发', 'Port forwarding')}>
         {modes.map(([Icon, label], i) => (
           <label>

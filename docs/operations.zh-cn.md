@@ -40,7 +40,9 @@
 
 [语言清单](../packages/ui/languages.mjs)定义十种语言的路由。网址中明确指定的语言优先。未指定语言的入口和错误页依次检查跨站偏好、本站偏好、浏览器语言列表，最后回退到英语。中文明确指定简繁体（`Hans` 或 `Hant`）时优先于地区。切换语言时，若目标页有对应内容，会保留当前页面、查询参数和章节位置。
 
-界面词条和字幕分别位于 `packages/ui/translations` 与 `apps/site/public/media`。按原句校订的正文保存在 `apps/docs/translations`，也包括英文插件指南中夹杂的中文段落。校订时保留行内占位符、命令、版本号和专有名称。各语言的搜索索引根据译文生成。
+面向远程运维和开发人员，标题直接说明功能或任务，如“工作台展示”“SFTP 文件传输”。按钮说明点击后的动作，操作指引写明操作对象和结果。沿用客户端的功能名称，涉及连接和转发时区分本机与远程主机。避免口语化邀请、宣传口号和不必要的术语。
+
+简体中文和英文界面原文位于各站点组件和共享界面代码中。调整章节名称时，同步核对目录、无障碍名称和演示字幕。其他语言的界面词条位于 `packages/ui/translations`，各语言字幕位于 `apps/site/public/media`。按原句校订的正文保存在 `apps/docs/translations`，也包括英文插件指南中夹杂的中文段落。校订时保留行内占位符、命令、版本号和专有名称。各语言的搜索索引根据译文生成。
 
 执行 `pnpm sync` 后运行 `pnpm check:translations` 和 `python scripts/translate.py --check`（Python 3.11 及以上）。如有新增文本，在虚拟环境中运行 `python -m pip install --only-binary=:all: --require-hashes -r scripts/translation-requirements.txt` 安装固定版本的依赖，再运行 `pnpm translate`。首次生成会下载并校验约 3 GB 的本地模型。检查改动词条，尤其注意权限和可能修改用户数据的操作说明，构建前重新执行检查。
 

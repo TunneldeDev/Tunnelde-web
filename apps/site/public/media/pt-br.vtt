@@ -1,10 +1,10 @@
 WEBVTT
 
 00:00:00.180 --> 00:00:02.820
-Ainda alterna janelas com Alt + Tab?
+Alternância frequente entre janelas
 
 00:00:02.910 --> 00:00:04.420
-Tudo à vista, em uma só tela.
+Um espaço de trabalho unificado
 
 00:00:04.620 --> 00:00:06.480
 O Tunnelde vai além de SSH e SFTP.
@@ -50,7 +50,7 @@ Veja quatro gráficos de desempenho.
 Passe o mouse sobre um pico de CPU.
 
 00:00:35.380 --> 00:00:37.680
-Host de salto para uma rede privada?
+Acesso à rede privada por um host de salto
 
 00:00:37.770 --> 00:00:40.290
 Conecte-se via SSH
@@ -85,7 +85,7 @@ Busque Quick Commands
 e abra os detalhes.
 
 00:01:01.120 --> 00:01:03.390
-Salve comandos frequentes e rode com um clique.
+Execute os comandos salvos no terminal.
 
 00:01:03.510 --> 00:01:05.920
 Veja o tamanho do arquivo

@@ -24,7 +24,7 @@ const t = (english: string, chinese: string) => translate(lang, english, chinese
 const title = t('Tunnelde Plugin Hub', 'Tunnelde 插件市场');
 const introduction = t(
   'Browse plugins for your SSH workspace. Check compatibility and permissions before you install.',
-  '为 SSH 工作区挑选插件，安装前请查看兼容性和所需权限。',
+  '按功能筛选插件，安装前请核对版本兼容性与所需权限。',
 );
 const showcase = showcasePlugins(['studio-themes', 'file-previews', 'prettier'], quick);
 const pluginIndex = local(lang, 'plugins');
@@ -35,7 +35,7 @@ const pluginIndex = local(lang, 'plugins');
     <div class="shell hub-hero-layout">
       <section class="hub-introduction">
         <p class="eyebrow">{title}</p>
-        <h1>{t('Make Tunnelde yours.', '打造你的 SSH 工作区')}</h1>
+        <h1>{t('SSH workspace extensions', 'SSH 工作区扩展')}</h1>
         <p class="hero-description">{introduction}</p>
         <form
           action={pluginIndex}
@@ -53,7 +53,7 @@ const pluginIndex = local(lang, 'plugins');
               maxlength="300"
               placeholder={
                 quick
-                  ? t('Search plugins, e.g. quick', '搜索插件，例如：快捷命令')
+                  ? t('Search plugins, e.g. quick', '搜索插件，例如「快捷命令」')
                   : t('Search plugins', '搜索插件')
               }
             />
@@ -107,7 +107,7 @@ const pluginIndex = local(lang, 'plugins');
     {showcase.length > 0 && (
       <section class="hub-section" aria-labelledby="discover-heading">
         <div class="section-heading">
-          <h2 id="discover-heading">{t('Explore the catalog', '探索插件目录')}</h2>
+          <h2 id="discover-heading">{t('Explore the catalog', '插件目录')}</h2>
           <a class="hub-text-link" href={pluginIndex}>
             {t('All plugins', '全部插件')}
             <ArrowRight size={16} aria-hidden="true" />

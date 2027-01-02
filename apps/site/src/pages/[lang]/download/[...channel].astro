@@ -26,7 +26,7 @@ const release = trial ? downloadableBeta : stable;
 const path = trial ? 'download/beta' : 'download';
 const title = t('下载 Tunnelde', 'Download Tunnelde');
 const description = t(
-  '选择适合你的桌面安装包。所有文件均来自 Tunnelde 的 GitHub Releases。',
+  '按操作系统和处理器架构选择安装包。文件由 Tunnelde 通过 GitHub Releases 发布。',
   'Choose the installer for your computer. All files are hosted on the Tunnelde GitHub Releases page.',
 );
 ---
@@ -141,7 +141,7 @@ const description = t(
       </h2>
       <p>
         {t(
-          'macOS 请根据「关于本机」中的芯片选择安装包，安装时将应用移到「应用程序」文件夹。Linux 的 deb 包后续需手动更新。',
+          'macOS 可在「关于本机」中查看芯片或处理器型号。安装时将应用移至「应用程序」文件夹。Linux 的 .deb 安装包需要手动更新。',
           'On macOS, check the chip in About This Mac and move Tunnelde to Applications. Linux deb packages need manual updates.',
         )}
       </p>

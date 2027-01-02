@@ -44,15 +44,15 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = choose(lang);
 const descriptionText = t(
-  '通过 SSH 连接主机，使用 SFTP 传输文件，并在标签页中打开远程桌面。灵活分栏，持续掌握主机状态。',
-  'Connect over SSH, move files with SFTP and open remote desktops in tabs. Split the view to keep an eye on your servers.',
+  '在同一窗口管理 SSH 会话、SFTP 文件传输和远程桌面。分栏显示终端、文件与主机监控。',
+  'Manage SSH sessions, SFTP transfers and remote desktops in one window. Use split views to monitor hosts alongside terminals and files.',
 );
 const cards = [
   [
     SquareTerminal,
     'quick-commands',
     t(
-      '保存常用指令，选择目标终端后即可执行。',
+      '保存常用命令，在指定终端中执行。',
       'Save a command and choose which terminal should run it.',
     ),
   ],
@@ -60,14 +60,14 @@ const cards = [
     Image,
     'file-previews',
     t(
-      '选中远程图片并按下空格键，即可在当前视图中预览。',
+      '选中远程图片后按空格键，在当前视图中预览。',
       'Press Space to preview a remote image in place.',
     ),
   ],
   [
     FileCodeCorner,
     'prettier',
-    t('直接在文件编辑器中完成代码格式化。', 'Format your code right inside the file editor.'),
+    t('在文件编辑器中格式化代码。', 'Format code in the file editor.'),
   ],
 ] as const;
 const plugins = showcasePlugins(cards.map(([, id]) => id)).map((plugin) => {
@@ -86,19 +86,20 @@ const clips = [
   ['desktop', 'RDP', 12],
   ['relay', t('端口转发', 'Port forwarding'), 40],
 ] as const;
+const workbenchTitle = t('工作台展示', 'Workbench overview');
 const scenes = [
   ['overview', 'Tunnelde'],
   ['forwarding', t('端口转发', 'Port forwarding')],
-  ['workbench', t('工作台概览', 'Workbench overview')],
+  ['workbench', workbenchTitle],
   ['extensions', t('插件市场', 'Plugin Hub')],
   ['start', t('开始使用', 'Get started')],
 ];
 const tour = {
-  start: t('开始滚动漫游', 'Start guided tour'),
-  pause: t('暂停漫游导览', 'Pause tour'),
-  resume: t('继续漫游导览', 'Resume tour'),
-  replay: t('重新播放漫游导览', 'Replay tour'),
-  complete: t('漫游导览已结束', 'Guided tour complete'),
+  start: t('开始导览', 'Start guided tour'),
+  pause: t('暂停导览', 'Pause tour'),
+  resume: t('继续导览', 'Resume tour'),
+  replay: t('重新播放导览', 'Replay tour'),
+  complete: t('导览已结束', 'Guided tour complete'),
 };
 ---
 
@@ -106,7 +107,7 @@ const tour = {
   app="site"
   {lang}
   path=""
-  title={t('Tunnelde · 超越 SSH 与 SFTP', 'Tunnelde · Beyond SSH and SFTP')}
+  title={t('Tunnelde · 多协议远程工作台', 'Tunnelde · SSH, SFTP and Remote Desktop')}
   description={t(
     '开源的跨平台远程工作台。通过 SSH 连接主机，使用 SFTP 管理文件，并在标签页中打开远程桌面。',
     'An open-source desktop workbench for SSH, SFTP and remote desktops on Windows, macOS and Linux.',
@@ -152,7 +153,7 @@ const tour = {
           <h1 id="main-title">
             Tunnelde<span aria-hidden="true"></span>
           </h1>
-          <p class="tagline">{t('在一个窗口完成远程工作', 'Remote work in one window')}</p>
+          <p class="tagline">{t('多协议远程工作台', 'Remote workspace')}</p>
           <p class="promise">{descriptionText}</p>
           <div class="cta-row">
             <a class="cta primary" href={local(lang, 'download')}>
@@ -209,7 +210,7 @@ const tour = {
           <i>
             <ArrowDown size={17} />
           </i>
-          {t('查看工作台能力', 'Explore workbench capabilities')}
+          {t('浏览工作台功能', 'Explore workbench capabilities')}
         </a>
         <div class="landing-meta">
           <p class="platforms">
@@ -234,10 +235,10 @@ const tour = {
       <span class="tour-status" role="status" data-complete={tour.complete}></span>
     </section>
     <PortRoute {lang} />
-    <Workbench {lang} />
+    <Workbench {lang} title={workbenchTitle} />
     <section class="home-plugins shell" id="extensions">
       <div class="section-row">
-        <h2>{t('扩展工作台能力', 'Extend workbench capabilities')}</h2>
+        <h2>{t('工作台扩展', 'Extend workbench capabilities')}</h2>
         <a class="more" href={href('hub', lang)}>
           {t('查看插件市场', 'Explore the Plugin Hub')}
           <ArrowRight size={17} />
@@ -313,10 +314,10 @@ const tour = {
         <Device model="dock" />
       </div>
       <div class="closing-copy">
-        <h2>{t('建立首个 SSH 连接', 'Establish your first SSH connection')}</h2>
+        <h2>{t('SSH 连接入门', 'Establish your first SSH connection')}</h2>
         <p>
           {t(
-            '创建 SSH 主机并完成主机密钥校验，开始首次连接。',
+            '添加 SSH 主机，核对主机密钥指纹并完成首次登录。',
             'Create an SSH host, verify its host key and start your first connection.',
           )}
         </p>

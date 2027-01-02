@@ -25,7 +25,7 @@ const t = (english: string, chinese: string) => translate(lang, english, chinese
 const title = t('Browse plugins', '浏览插件');
 const introduction = t(
   'Browse plugins for your SSH workspace. Check compatibility and permissions before you install.',
-  '为 SSH 工作区挑选插件，安装前请查看兼容性和所需权限。',
+  '按功能筛选插件，安装前请核对版本兼容性与所需权限。',
 );
 const listing = local(lang, 'plugins');
 const example = order[0];
@@ -91,7 +91,7 @@ const categoryOptions = [
         </button>
       </div>
       <p id="catalog-help" class="search-help">
-        <span>{t('Try', '试试')}</span>
+        <span>{t('Search examples', '搜索示例')}</span>
         {[term, qualified, phrase].map((query) => (
           <a href={listing + '?q=' + encodeURIComponent(query)} data-search-example={query}>
             <code dir="ltr">{query}</code>
@@ -157,7 +157,7 @@ const categoryOptions = [
       <p class="search-help">
         {t(
           'Interactive filters require JavaScript. You can still browse every entry below.',
-          '交互筛选需要 JavaScript。你仍可浏览下方的全部插件。',
+          '启用 JavaScript 后可使用筛选功能。下方列出全部插件。',
         )}
       </p>
     </noscript>
@@ -174,8 +174,8 @@ const categoryOptions = [
       <h2>{t('No matching plugins', '没有找到匹配的插件')}</h2>
       <p>
         {t(
-          'Try a shorter search, choose a different category, or clear your filters.',
-          '试试缩短关键词、更换类别，或清除筛选条件。',
+          'Shorten the search term, change the category or clear the filters.',
+          '可缩短关键词、更换类别或清除筛选条件。',
         )}
       </p>
       <button class="hub-button" data-reset-filters type="button">

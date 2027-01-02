@@ -32,7 +32,7 @@ const curated: Record<
   'quick-commands': [
     'workflow',
     '快捷命令',
-    '保存常用 Shell 命令，插入或运行于当前活动的 SSH 终端，也可手动选择目标。',
+    '保存常用 Shell 命令，在当前终端或指定的 SSH 终端中插入或执行。',
     'amber',
   ],
   prettier: [
@@ -44,7 +44,7 @@ const curated: Record<
   'syntax-highlighting': [
     'workflow',
     '语法高亮',
-    '为本地或 SSH 上的常见源代码、配置和标记语言文件提供离线语法高亮。',
+    '为本地或 SSH 主机上的源代码、配置文件和标记语言提供离线语法高亮。',
     'mint',
   ],
   sshfs: ['files', 'SSHFS', '管理已保存的 SSHFS 规则，使用专用连接并共享挂载状态。', 'cyan'],
@@ -57,13 +57,13 @@ const curated: Record<
   'file-previews': [
     'files',
     '常用文件预览',
-    '快速预览本地或 SSH 上的图片、音频、视频、PDF、Markdown 和文本。',
+    '预览本地或 SSH 主机上的图片、音频、视频、PDF、Markdown 和文本。',
     'rose',
   ],
   'studio-themes': [
     'appearance',
     'Studio 主题',
-    '十二套深浅工作区与终端配色，灵感来自 VS Code、One Dark Pro、Dracula 等主题。',
+    '提供十二套适用于工作区和终端的深色与浅色配色方案，设计参考 VS Code、One Dark Pro 和 Dracula 等主题。',
     'lilac',
   ],
   'file-icons': [
@@ -75,13 +75,13 @@ const curated: Record<
   'application-icons': [
     'appearance',
     'Tunnelde 应用图标',
-    '从银色图标更新前的经典设计开始，为 Tunnelde 提供可选的应用图标。',
+    '提供可替换的 Tunnelde 应用图标，包括银色图标发布前的经典设计。',
     'sky',
   ],
   'tunnelde-ai': [
     'assistants',
     'Tunnelde AI',
-    '通过 API 聊天，按授权范围使用工具，并可选用可恢复的远程助手。',
+    '通过 API 接入对话服务，按授权范围调用工具，支持恢复远程助手会话。',
     'cyan',
   ],
   'tunnelde-claude-code': [
