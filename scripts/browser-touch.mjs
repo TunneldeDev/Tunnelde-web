@@ -70,7 +70,7 @@ export async function checkTouch(browser, live) {
   const page = await context.newPage();
   page.setDefaultTimeout(live ? 45000 : 9000);
   const device = await context.newCDPSession(page);
-  async function drag(selector, dx, dy) {
+  async function drag(selector, dx, dy, hold = false) {
     const { x, y, width, height } =
       typeof selector === 'string' ? await page.locator(selector).first().boundingBox() : selector;
     const start = { x: x + width * (dx < 0 ? 0.75 : 0.25), y: y + height * 0.55 };
@@ -81,6 +81,9 @@ export async function checkTouch(browser, live) {
       });
     await send('touchStart', 0);
     for (let i = 1; i <= 8; i++) await send('touchMove', i / 8);
+    // End the gesture at rest so platform fling velocity cannot carry the
+    // page past the magnetic range under test or into the next scenario.
+    if (hold) await page.waitForTimeout(180);
     await send('touchEnd', 1);
   }
   async function checkNativeTouchDoesNotSnap() {
@@ -102,25 +105,27 @@ export async function checkTouch(browser, live) {
     });
     // Stop inside the magnetic range of the first chapter. A native touch
     // release must remain there instead of starting a second smooth scroll.
-    await drag('.demo-window', 0, -Math.round(metrics.distance * 0.76));
-    await page.waitForTimeout(800);
+    await drag('.demo-window', 0, -Math.round(metrics.distance * 0.8), true);
+    await page.waitForFunction(() => {
+      const trace = window.__touchTrace;
+      const lift = trace.findIndex(({ type }) => type === 'touchend');
+      return lift >= 0 && trace.slice(lift).some(({ type }) => type === 'scrollend');
+    });
+    await page.waitForTimeout(400);
     const trace = await page.evaluate(() => window.__touchTrace);
     const finalY = await page.evaluate(() => scrollY);
     const touchEnd = trace.findIndex(({ type }) => type === 'touchend');
     const scrollEnds = trace.slice(Math.max(0, touchEnd)).filter(({ type }) => type === 'scrollend');
+    const progress = (finalY - metrics.start) / metrics.distance;
+    assert.ok(progress > 0.73 && progress < 0.95, JSON.stringify({ progress, trace }));
+    // Chromium may report the same native settling event more than once.
     assert.ok(
-      trace.some(({ type }) => type === 'touchend'),
-      JSON.stringify(trace),
+      scrollEnds.every(({ y }) => Math.abs(y - finalY) <= 3),
+      'Touch scrolling moved after native scrollend ' + JSON.stringify({ trace, finalY }),
     );
-    if (scrollEnds.length) {
-      // Chromium may report the same native settling event more than once.
-      // A real regression changes the final position after the first settle.
-      assert.ok(
-        scrollEnds.every(({ y }) => Math.abs(y - finalY) <= 3),
-        'Touch scrolling moved after native scrollend ' + JSON.stringify({ trace, finalY }),
-      );
-    }
     await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), metrics.start);
+    await page.waitForFunction((top) => Math.abs(scrollY - top) < 2, metrics.start);
+    await page.locator('#tab-ssh-terminal[aria-selected=true]').waitFor();
   }
   try {
     await page.goto(roots.site + '/zh-cn/');
