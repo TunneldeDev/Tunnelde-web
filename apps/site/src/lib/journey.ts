@@ -156,12 +156,12 @@ export function sceneEffects(view: Journey, idle: boolean) {
   );
   route.toggleAttribute('data-energized', entry > 0.74 && release < 0.22);
   // Keep the original reveal, but finish no later than the chapter landing.
-  // Leave two CSS pixels for fractional scroll positions and tour rounding.
+  // Allow for scroll rounding at fractional zoom and a small nudge at rest.
   const refraction = prism
     ? between(
         view.toStudio,
         viewport * 0.94 - prismTopAtFocus,
-        Math.max(2, viewport * 0.46 - prismTopAtFocus),
+        Math.max(6, viewport * 0.46 - prismTopAtFocus),
       )
     : 1;
   studio?.style.setProperty('--refract', String(refraction));

@@ -273,6 +273,8 @@ export async function checkJourney(page, browser, live, catalog) {
     await paletteApplied(page);
     // A stale fragment must not keep the cards closed on the return trip.
     const landing = await page.evaluate(() => scrollY);
+    await seek(page, landing - 1);
+    assert.equal((await studioFrame(page)).progress, 1);
     await seek(page, landing - 180);
     const open = await studioFrame(page);
     assert.ok(open.layers.every((opacity) => opacity > 0) && open.gap > 1, JSON.stringify(open));
@@ -287,6 +289,16 @@ export async function checkJourney(page, browser, live, catalog) {
   if ((await palettes.count()) > 1) {
     await palettes.last().check();
     palette = await palettes.last().inputValue();
+    // Rebuilding the flight while the palette rotates must not cache a larger icon.
+    await page.locator('.scene-nav a[href="#extensions"]').click({ noWaitAfter: true });
+    await page
+      .locator('.studio-scene :is(.prism, .studio-window)')
+      .evaluateAll((elements) =>
+        Promise.all(
+          elements.flatMap((el) => el.getAnimations().map((animation) => animation.finished)),
+        ),
+      );
+    await checkLanding(page, 'extensions', focus);
   }
   const cards = page.locator('.plug-grid > a');
   assert.equal(await cards.count(), Math.min(3, catalog.ids.length));
