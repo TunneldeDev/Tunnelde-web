@@ -43,9 +43,7 @@
   .intro h1,
   .intro .tagline,
   .intro .promise,
-  .intro .cta-row,
-  .intro .platforms,
-  .latest {
+  .intro .cta-row {
     animation: td-rise 0.72s cubic-bezier(0.16, 0.76, 0.23, 1) backwards;
   }
   .intro h1 {
@@ -109,9 +107,6 @@
   }
   .intro .cta-row {
     animation-delay: 0.215s;
-  }
-  .intro .platforms {
-    animation-delay: 0.26s;
   }
   .plug-grid a {
     isolation: isolate;
