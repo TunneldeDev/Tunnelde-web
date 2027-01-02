@@ -44,10 +44,12 @@ export async function installerTarget(browser: Browser) {
       const hints = await data.getHighEntropyValues?.(['architecture', 'bitness']);
       arch = architecture(hints ?? data);
     } catch {
-      return;
+      // Denied architecture hints still leave the platform available.
     }
   } else {
     arch = legacyArchitecture(ua);
   }
   if (arch) return { os, arch };
+  // Safari reports MacIntel on both Intel and Apple Silicon. Offer both builds.
+  if (os === 'mac') return { os };
 }

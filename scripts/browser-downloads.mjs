@@ -23,15 +23,16 @@ export async function checkInstallerDetection(context) {
     ['Reduced UA', windows],
     ['Apple Silicon', mac, { architecture: 'arm', bitness: '64' }, ['armMac']],
     ['Intel Mac', mac, { architecture: 'x86', bitness: '64' }, ['intelMac']],
-    ['Mac unknown width', mac, { architecture: 'arm' }],
-    ['Mac Safari', mac],
+    ['Mac unknown width', mac, { architecture: 'arm' }, [], ['armMac', 'intelMac']],
+    ['Mac hints denied', mac, { denied: true }, [], ['armMac', 'intelMac']],
+    ['Mac Safari', mac, undefined, [], ['armMac', 'intelMac']],
     ['Desktop iPadOS', { ...mac, touch: 5 }, { architecture: 'arm64' }],
     ['Linux x64', linux, undefined, ['deb', 'linux']],
     ['Linux ARM without a build', linux, { architecture: 'arm64' }],
     ['Android', { ...linux, ua: 'Android Linux x86_64' }],
     ['Unknown OS', { platform: 'Other', ua: 'Other x64' }],
   ];
-  for (const [name, system, hints, matches = []] of cases) {
+  for (const [name, system, hints, matches = [], expectedVisible = matches] of cases) {
     const probe = await context.newPage();
     try {
       await probe.addInitScript(
@@ -53,20 +54,27 @@ export async function checkInstallerDetection(context) {
       );
       await probe.goto(download);
       const visible = '[data-install]:visible';
-      assert.deepEqual(await files(probe, visible), matches.length ? matches : allFiles, name);
+      const suggested = expectedVisible.length > 0;
+      assert.deepEqual(await files(probe, visible), suggested ? expectedVisible : allFiles, name);
       assert.deepEqual(await files(probe, '.recommended-package > a'), matches, name);
       assert.equal(
         await probe.locator('.suggested .recommend:visible').count(),
-        matches.length ? 1 : 0,
+        suggested ? 1 : 0,
         name,
       );
       assert.equal(
         await probe.locator('[data-platform-details][open]').count(),
-        matches.length ? 1 : 3,
+        suggested ? 1 : 3,
         name,
       );
-      if (matches.length) {
-        if (system === mac) {
+      if (suggested) {
+        assert.equal(await probe.locator('.installers > .suggested:first-child').count(), 1, name);
+        if (!matches.length) {
+          const group = probe.locator('.installers');
+          assert.equal(await group.getAttribute('data-platform'), 'mac', name);
+          assert.equal(await group.getAttribute('data-architecture'), null, name);
+          assert.equal(await group.locator('.other-architectures:visible').count(), 0, name);
+        } else if (system === mac) {
           await probe.locator('.other-architectures > summary').click();
           assert.deepEqual(await files(probe, visible), ['armMac', 'intelMac'], name);
           assert.deepEqual(await files(probe, '.recommended-package > a'), matches, name);
