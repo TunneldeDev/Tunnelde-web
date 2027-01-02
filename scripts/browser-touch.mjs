@@ -83,6 +83,43 @@ export async function checkTouch(browser, live) {
     for (let i = 1; i <= 8; i++) await send('touchMove', i / 8);
     await send('touchEnd', 1);
   }
+  async function checkNativeTouchDoesNotSnap() {
+    const metrics = await page.evaluate(() => {
+      const story = document.querySelector('.story');
+      const header = document.querySelector('.td-header');
+      const pin = document.querySelector('.story-pin');
+      return {
+        start: scrollY + story.getBoundingClientRect().top - header.offsetHeight,
+        distance: (story.offsetHeight - pin.offsetHeight) / 3,
+      };
+    });
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), metrics.start);
+    await page.waitForFunction((top) => Math.abs(scrollY - top) < 2, metrics.start);
+    await page.evaluate(() => {
+      window.__touchTrace = [];
+      for (const type of ['touchend', 'scrollend'])
+        addEventListener(type, () => window.__touchTrace.push({ type, y: scrollY }), { passive: true });
+    });
+    // Stop inside the magnetic range of the first chapter. A native touch
+    // release must remain there instead of starting a second smooth scroll.
+    await drag('.demo-window', 0, -Math.round(metrics.distance * 0.76));
+    await page.waitForTimeout(800);
+    const trace = await page.evaluate(() => window.__touchTrace);
+    const finalY = await page.evaluate(() => scrollY);
+    const scrollEnds = trace.filter(({ type }) => type === 'scrollend');
+    assert.ok(
+      trace.some(({ type }) => type === 'touchend'),
+      JSON.stringify(trace),
+    );
+    if (scrollEnds.length) {
+      assert.equal(scrollEnds.length, 1, 'Touch scrolling emitted a second settling scroll');
+      assert.ok(
+        Math.abs(scrollEnds[0].y - finalY) <= 3,
+        'Touch scrolling moved after native scrollend ' + JSON.stringify({ trace, finalY }),
+      );
+    }
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), metrics.start);
+  }
   try {
     await page.goto(roots.site + '/zh-cn/');
     await page.locator('.story.flowing').waitFor();
@@ -94,6 +131,7 @@ export async function checkTouch(browser, live) {
             document.querySelector('.td-header').offsetHeight,
         ) < 2,
     );
+    await checkNativeTouchDoesNotSnap();
     await rendered(page, 0);
     await drag('.demo-window', -117, 6);
     await page.locator('#tab-files[aria-selected=true]').waitFor();
