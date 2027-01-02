@@ -117,18 +117,24 @@ const rows = history.map((item, index) => {
     versions.forEach((item) => (item.hidden = value !== 'all' && item.dataset.version !== value));
     document.querySelector<HTMLElement>('.empty')!.hidden = versions.some((item) => !item.hidden);
   }
-  controls.forEach((button) =>
-    button.addEventListener('click', () => {
-      const channel = button.dataset.channel!;
-      const url = new URL(location.href);
-      if (channel === 'all') url.searchParams.delete('channel');
-      else url.searchParams.set('channel', channel);
-      window.history.replaceState(null, '', url);
-      filter(channel);
-    }),
+  const controlsGroup = document.querySelector<HTMLElement>('.controls [role=group]');
+  controlsGroup?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-channel]');
+    if (!button || !controlsGroup.contains(button)) return;
+    event.preventDefault();
+    const channel = button.dataset.channel!;
+    const url = new URL(location.href);
+    if (channel === 'all') url.searchParams.delete('channel');
+    else url.searchParams.set('channel', channel);
+    window.history.replaceState(null, '', url);
+    filter(channel);
+    button.focus({ preventScroll: true });
+  });
+  window.addEventListener('popstate', () =>
+    filter(new URL(location.href).searchParams.get('channel') ?? 'all'),
   );
   filter(new URL(location.href).searchParams.get('channel') ?? 'all');
-  document.querySelector<HTMLElement>('.controls [role=group]')!.hidden = false;
+  controlsGroup!.hidden = false;
 </script>
 <style>
   .inner-page {
@@ -197,10 +203,14 @@ const rows = history.map((item, index) => {
     font-weight: 700;
     color: var(--tone);
   }
+  .tracks a > div {
+    min-width: 0;
+  }
   .tracks strong {
     display: block;
     font: 650 clamp(16px, 1.8vw, 20px)/1.48 var(--mono);
     overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .track-download {
     margin-left: auto;
@@ -314,12 +324,14 @@ const rows = history.map((item, index) => {
     .tracks a {
       padding: 12px 15px;
       gap: 8px 12px;
+      align-items: flex-start;
     }
     .track-icon {
       padding: 9px;
     }
     .track-download {
       font-size: 13px;
+      flex: 0 0 auto;
     }
     .controls {
       padding-block: 12px;

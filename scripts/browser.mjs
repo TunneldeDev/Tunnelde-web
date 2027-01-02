@@ -145,8 +145,14 @@ async function checkInstallers(page, release) {
       .waitFor();
     return;
   }
+  assert.equal(await page.locator('[data-cli-only]').count(), 1);
+  assert.equal(
+    await page.locator('[data-cli-only] .cli-link').getAttribute('href'),
+    release.assets.cli?.url ?? release.url,
+  );
   assert.equal(await page.locator('.release-link strong').textContent(), release.tag);
   for (const [id, file] of Object.entries(release.assets)) {
+    if (id === 'cli') continue;
     const link = page.locator('[data-install="' + id + '"]');
     assert.equal(await link.getAttribute('href'), file.url);
     assert.equal(await link.getAttribute('title'), file.name);
@@ -158,6 +164,96 @@ async function checkInstallers(page, release) {
           .textContent(),
         file.digest,
       );
+  }
+}
+
+async function checkInstallerDetection(page) {
+  const cases = [
+    {
+      name: 'Windows x64',
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/140.0',
+      platform: 'Win32',
+      userAgentData: { platform: 'Windows', architecture: 'x86' },
+      os: 'windows',
+      arch: 'x64',
+    },
+    {
+      name: 'Apple Silicon macOS',
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/19 Safari/605.1.15',
+      platform: 'MacIntel',
+      userAgentData: { platform: 'macOS', architecture: 'arm' },
+      os: 'mac',
+      arch: 'arm64',
+    },
+    {
+      name: 'Unknown platform',
+      userAgent: 'TunneldeTest/1.0',
+      platform: 'TunneldeOS',
+      userAgentData: undefined,
+      os: null,
+      arch: null,
+    },
+  ];
+  for (const test of cases) {
+    const probe = await page.context().newPage();
+    await probe.addInitScript((input) => {
+      Object.defineProperty(navigator, 'userAgent', { configurable: true, value: input.userAgent });
+      Object.defineProperty(navigator, 'platform', { configurable: true, value: input.platform });
+      Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 0 });
+      if (input.userAgentData) {
+        Object.defineProperty(navigator, 'userAgentData', {
+          configurable: true,
+          value: {
+            platform: input.userAgentData.platform,
+            architecture: input.userAgentData.architecture,
+            getHighEntropyValues: async () => input.userAgentData,
+          },
+        });
+      } else {
+        Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: undefined });
+      }
+    }, test);
+    await probe.goto(roots.site + '/en-us/download/');
+    if (test.os) {
+      await probe.locator('.installers[data-detection="known"]').waitFor();
+      assert.equal(
+        await probe
+          .locator('[data-os="' + test.os + '"]')
+          .evaluate((element) => element.classList.contains('suggested')),
+        true,
+        test.name,
+      );
+      assert.equal(
+        await probe
+          .locator('[data-os="' + test.os + '"] [data-arch="' + test.arch + '"]')
+          .evaluate((element) => element.classList.contains('recommended-package')),
+        true,
+        test.name,
+      );
+      assert.equal(
+        await probe.locator('[data-os="' + test.os + '"] [data-platform-details]').getAttribute('open'),
+        '',
+        test.name,
+      );
+      assert.equal(
+        await probe
+          .locator('.installers [data-os]:not([data-os="' + test.os + '"]) [data-platform-details]')
+          .evaluateAll((elements) => elements.every((element) => !element.hasAttribute('open'))),
+        true,
+        test.name,
+      );
+    } else {
+      assert.equal(await probe.locator('.installers[data-detection]').count(), 0, test.name);
+      assert.equal(
+        await probe
+          .locator('[data-platform-details]')
+          .evaluateAll((elements) => elements.every((element) => element.hasAttribute('open'))),
+        true,
+        test.name,
+      );
+    }
+    await probe.close();
   }
 }
 
@@ -191,7 +287,7 @@ async function checkNavigation(page) {
   await checkInstallers(page, releases.stable);
   const file = releases.stable.assets.windows;
   const section = page.locator('[data-os=windows]');
-  await section.locator('summary').click();
+  await section.locator('.package summary').first().click();
   if (file.digest && !live) {
     await section.locator('.copy-digest').click();
     await section.getByText('Copied', { exact: true }).waitFor();
@@ -204,6 +300,7 @@ async function checkNavigation(page) {
   await page.locator('.channels nav a').last().click();
   await page.waitForURL(roots.site + '/en-us/download/beta/');
   await checkInstallers(page, releases.beta);
+  await checkInstallerDetection(page);
   const menu = page.locator('#td-menu');
   await menu.press('Enter');
   assert.equal(await page.evaluate(() => document.activeElement.matches('#td-links a')), true);
@@ -257,6 +354,13 @@ async function checkReleases(page) {
       assert.deepEqual(await visible.allTextContents(), expected);
     }
   }
+  await page.locator('[data-channel="stable"] small').click();
+  assert.deepEqual(
+    await page
+      .locator('#release-list [data-version]:visible')
+      .evaluateAll((items) => items.map((item) => item.dataset.version)),
+    releases.history.filter((item) => !item.beta).map(() => 'stable'),
+  );
   await page.locator('[data-channel="all"]').click();
   assert.equal(await page.locator('#release-list a:visible').count(), releases.history.length);
 }

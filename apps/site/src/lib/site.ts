@@ -2,12 +2,16 @@ import data from '../../../../packages/content/releases.json';
 import type { Lang } from '@tunnelde/ui/links';
 import { translateLabel } from '@tunnelde/ui/locale';
 
-export type Installer = {name:string;url:string;size:number;digest:string|null};
+export type Installer = { name: string; url: string; size: number; digest: string | null };
 export type DesktopRelease = {
-  tag: string; version: string; beta: boolean; date: string; url: string;
+  tag: string;
+  version: string;
+  beta: boolean;
+  date: string;
+  url: string;
   highlights: string[];
   notes: string;
-  assets: Partial<Record<'windows'|'armMac'|'intelMac'|'linux'|'deb', Installer>>;
+  assets: Partial<Record<'windows' | 'armMac' | 'intelMac' | 'linux' | 'deb' | 'cli', Installer>>;
 };
 export const stable: DesktopRelease = data.stable;
 export const beta: DesktopRelease | null = data.beta;
@@ -15,7 +19,12 @@ export const history: DesktopRelease[] = data.history;
 export const source = 'https://github.com/TunneldeDev/Tunnelde';
 export const choose = (lang: Lang) => (zh: string, en: string) => translateLabel(lang, zh, en);
 export function dateLabel(date: string, lang: Lang) {
-  return new Intl.DateTimeFormat(lang, {year:'numeric', month:'short', day:'numeric',timeZone:'UTC'}).format(new Date(date));
+  return new Intl.DateTimeFormat(lang, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(date));
 }
 export const chapters = [
   [0, '少切几个窗口', 'One workspace'],

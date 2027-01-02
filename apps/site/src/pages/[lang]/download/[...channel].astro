@@ -9,6 +9,7 @@ import {
   GitBranch,
   PackageOpen,
   Tag,
+  Terminal,
 } from '@lucide/astro';
 import Installers from '../../../components/Installers.astro';
 import { stable, beta, choose, dateLabel, source } from '../../../lib/site';
@@ -83,7 +84,34 @@ const description = t(
     )}
 
     {release ? (
-      <Installers {lang} {release} recommend />
+      <>
+        <Installers {lang} {release} recommend />
+        <aside class="cli-status" data-cli-only>
+          <span class="cli-icon">
+            <Terminal size={20} />
+          </span>
+          <div>
+            <h2>{t('CLI-only', 'CLI-only')}</h2>
+            <p>
+              {release.assets.cli
+                ? t(
+                    '当前版本提供独立 CLI 包。',
+                    'A standalone CLI package is available for this release.',
+                  )
+                : t(
+                    '独立 CLI 包暂未作为 Release 资产发布。你可以在原始发布页查看实际资产状态。',
+                    'A standalone CLI package is not published as a Release asset yet. Check the original release page for the current asset list.',
+                  )}
+            </p>
+          </div>
+          <a class="more cli-link" href={release.assets.cli?.url ?? release.url}>
+            {release.assets.cli
+              ? t('下载 CLI', 'Download CLI')
+              : t('查看 Release 资产', 'View Release assets')}
+            <ArrowUpRight size={16} />
+          </a>
+        </aside>
+      </>
     ) : (
       <div class="empty-release">
         <PackageOpen size={32} />
